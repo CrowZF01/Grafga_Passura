@@ -10,25 +10,74 @@ html,
 body {
     width: 100%;
     height: 100%;
-    background: #0a0a0f;
+    background:
+        radial-gradient(circle at 50% 42%, rgba(74, 22, 34, 0.28) 0%, rgba(20, 14, 28, 0.72) 48%, #050408 100%),
+        #050408;
     display: flex;
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-family: 'Cinzel', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
     touch-action: none;
     user-select: none;
+    position: relative;
+}
+
+/* Subtle arcane mist & ember vignette backdrop */
+body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(circle at 18% 20%, rgba(180, 130, 50, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 82% 78%, rgba(139, 26, 42, 0.12) 0%, transparent 48%),
+        radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.78) 100%);
+    z-index: 0;
 }
 
 #wrapper {
     position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+    border: 2px solid rgba(184, 142, 68, 0.45);
+    border-radius: 6px;
+    background: #09080c;
+    box-shadow:
+        0 0 0 1px rgba(14, 11, 18, 0.95),
+        0 0 0 4px rgba(48, 37, 26, 0.55),
+        0 0 42px rgba(155, 34, 48, 0.22),
+        0 20px 60px rgba(0, 0, 0, 0.88);
+}
+
+/* Ornate corner accents outside the canvas */
+#wrapper::before,
+#wrapper::after {
+    content: '';
+    position: absolute;
+    inset: -7px;
+    pointer-events: none;
+    border-radius: 8px;
+}
+
+#wrapper::before {
+    border: 1px solid rgba(212, 175, 55, 0.22);
+    box-shadow: inset 0 0 18px rgba(212, 175, 55, 0.08);
+}
+
+#wrapper::after {
+    background:
+        linear-gradient(135deg, rgba(212, 175, 55, 0.55) 0%, transparent 16px) top left / 22px 22px no-repeat,
+        linear-gradient(225deg, rgba(212, 175, 55, 0.55) 0%, transparent 16px) top right / 22px 22px no-repeat,
+        linear-gradient(45deg, rgba(212, 175, 55, 0.55) 0%, transparent 16px) bottom left / 22px 22px no-repeat,
+        linear-gradient(315deg, rgba(212, 175, 55, 0.55) 0%, transparent 16px) bottom right / 22px 22px no-repeat;
+    opacity: 0.7;
 }
 
 #gameCanvas {
     display: block;
     cursor: crosshair;
+    border-radius: 4px;
 }
