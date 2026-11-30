@@ -375,29 +375,62 @@ function updatePuddles(dt) {
     }
 }
 function drawPuddles() {
+    const now = Date.now() * 0.004;
     for (const p of puddles) {
-        const alpha = clamp(p.duration / p.maxDuration * 1.5, 0, 0.85);
+        const alpha = clamp(p.duration / p.maxDuration * 1.5, 0, 0.88);
+        const pulse = 1 + 0.04 * Math.sin(now * 2 + p.x);
         ctx.save();
         ctx.globalAlpha = alpha;
         if (p.type === 'lava') {
-            ctx.fillStyle = '#ff3838';
-            ctx.strokeStyle = '#ff9f43';
+            // Outer warm glow
+            const lavaGlow = ctx.createRadialGradient(p.x, p.y, p.radius * 0.2, p.x, p.y, p.radius * 1.25);
+            lavaGlow.addColorStop(0, 'rgba(255, 107, 43, 0.5)');
+            lavaGlow.addColorStop(1, 'rgba(255, 56, 56, 0)');
+            ctx.fillStyle = lavaGlow;
+            ctx.beginPath();
+            ctx.ellipse(p.x, p.y, p.radius * 1.25, p.radius * 0.88, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Cooled volcanic crust edge + crimson magma fill
+            ctx.fillStyle = '#e11d48';
+            ctx.strokeStyle = '#fb923c';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.ellipse(p.x, p.y, p.radius * pulse, p.radius * 0.7 * pulse, 0, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+
+            // Bright molten golden center & bubbling hot spots
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.ellipse(p.x, p.y, p.radius * 0.52, p.radius * 0.34, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#fef9c3';
+            ctx.beginPath();
+            ctx.arc(p.x + Math.sin(now + p.y) * p.radius * 0.25, p.y - 2, 3.2, 0, Math.PI * 2);
+            ctx.arc(p.x - Math.cos(now * 1.3 + p.x) * p.radius * 0.2, p.y + 3, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+        } else {
+            // Lush forest bog / mud pool with moss rim & ripples
+            ctx.fillStyle = '#4a321d';
+            ctx.strokeStyle = '#26381c';
             ctx.lineWidth = 2.5;
             ctx.beginPath();
             ctx.ellipse(p.x, p.y, p.radius, p.radius * 0.7, 0, 0, Math.PI * 2);
             ctx.fill(); ctx.stroke();
 
-            ctx.fillStyle = '#f1c40f';
+            ctx.strokeStyle = 'rgba(139, 108, 72, 0.55)';
+            ctx.lineWidth = 1.5;
+            const rip = (now * 0.6 + p.x * 0.05) % 1;
             ctx.beginPath();
-            ctx.ellipse(p.x, p.y, p.radius * 0.5, p.radius * 0.35, 0, 0, Math.PI * 2);
+            ctx.ellipse(p.x, p.y, p.radius * (0.25 + rip * 0.55), p.radius * 0.68 * (0.25 + rip * 0.55), 0, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.fillStyle = '#6f4e30';
+            ctx.beginPath();
+            ctx.arc(p.x - p.radius * 0.2, p.y + 2, 3, 0, Math.PI * 2);
+            ctx.arc(p.x + p.radius * 0.25, p.y - 3, 2.2, 0, Math.PI * 2);
             ctx.fill();
-        } else {
-            ctx.fillStyle = '#4b2810';
-            ctx.strokeStyle = '#2d1505';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.ellipse(p.x, p.y, p.radius, p.radius * 0.7, 0, 0, Math.PI * 2);
-            ctx.fill(); ctx.stroke();
         }
         ctx.restore();
     }
@@ -419,16 +452,19 @@ function castSpell(type) {
             spawnFloat(player.x, player.y - 32, `⏳ ${spell.name} Cooldown (${currentCd.toFixed(1)}s)`, '#ffa502', 0.85);
         }
         if (typeof doShake === 'function') doShake(1.5, 0.05);
+        if (typeof SoundSystem !== 'undefined') SoundSystem.playError();
         return;
     }
 
     const manaCost = 10 + player.queue.length * 6;
     if (player.mana < manaCost) {
         spawnFloat(player.x, player.y - 30, 'Mana Kurang!', '#3498db');
+        if (typeof SoundSystem !== 'undefined') SoundSystem.playError();
         return;
     }
     player.mana -= manaCost;
 
+    if (typeof SoundSystem !== 'undefined') SoundSystem.playSpellCast(key, spell);
     executeSpell(spell, type);
 
     // ── Apply Recipe Cooldown into Map ──
@@ -1375,6 +1411,7 @@ function updateSpells(dt) {
             s.progress += dt / s.duration;
             if (s.progress >= 1) {
                 doShake(6, 0.25);
+                if (typeof SoundSystem !== 'undefined') SoundSystem.playExplosion(true);
                 spawnBurst(s.targetX, s.targetY, '#c0392b', 24, 220, 8, 0.65);
                 spawnBurst(s.targetX, s.targetY, '#f1c40f', 16, 160, 5, 0.4);
                 spawnPuddle(s.targetX, s.targetY, 34, 'lava', 4.5, 12);
@@ -1398,6 +1435,7 @@ function updateSpells(dt) {
             s.progress += dt / s.duration;
             if (s.progress >= 1) {
                 doShake(5.0, 0.2);
+                if (typeof SoundSystem !== 'undefined') SoundSystem.playExplosion(true);
                 spawnBurst(s.x, s.y, '#c0392b', 18, 180, 6, 0.5);
                 spawnBurst(s.x, s.y, '#f39c12', 12, 120, 4, 0.35);
                 spawnPuddle(s.x, s.y, 28, 'lava', 4.0, 10);
@@ -1720,6 +1758,7 @@ function updateSpells(dt) {
 
 // ─── Spell Explosion Physics (Shrapnel, Clusters, AOE) ───────
 function explodeSpell(s) {
+    if (typeof SoundSystem !== 'undefined') SoundSystem.playExplosion((s.aoe || 0) >= 85);
     spawnBurst(s.x, s.y, s.color, 14, 130, s.radius * 0.7, 0.45);
     spawnBurst(s.x, s.y, s.glow, 8, 90, s.radius * 0.5, 0.3);
     doShake(3.5, 0.14);
@@ -1809,6 +1848,7 @@ function doChainLightning(x, y, range, chains, damage, color, alreadyHit) {
     if (!nearest) return;
     alreadyHit.add(nearest.id);
 
+    if (typeof SoundSystem !== 'undefined') SoundSystem.playLightning();
     lightningFlashes.push({ x1: x, y1: y, x2: nearest.x, y2: nearest.y, color, life: 0.16, maxLife: 0.16 });
     hitEnemy(nearest, damage, color);
     doChainLightning(nearest.x, nearest.y, range * 0.9, chains - 1, damage * 0.85, color, alreadyHit);
@@ -1831,12 +1871,14 @@ function applySpellHit(s, e) {
 
 // ─── Custom Canvas 2D Drawing per Spell Output ───────────────
 function drawSpells() {
+    const now = Date.now() * 0.005;
     for (const s of spells) {
         // ── 1. Projectiles, Helix & Shards ──
         if (s.kind === 'projectile' || s.kind === 'helix' || s.kind === 'homing_shard' || s.kind === 'cyclone') {
             for (let t = 0; t < (s.trail ? s.trail.length : 0); t++) {
-                const alpha = (t / s.trail.length) * 0.45;
-                const r = s.radius * (t / s.trail.length) * 0.8;
+                const ratio = (t + 1) / s.trail.length;
+                const alpha = ratio * 0.5;
+                const r = s.radius * ratio * 0.85;
                 ctx.globalAlpha = alpha;
                 ctx.fillStyle = s.glow || s.color;
                 ctx.beginPath();
@@ -1848,66 +1890,82 @@ function drawSpells() {
             ctx.save();
             ctx.translate(s.x, s.y);
 
+            // Soft luminous halo behind spell projectile
+            const aura = ctx.createRadialGradient(0, 0, 1, 0, 0, s.radius * 2.0);
+            aura.addColorStop(0, s.glow || s.color);
+            aura.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.globalAlpha = 0.45;
+            ctx.fillStyle = aura;
+            ctx.beginPath();
+            ctx.arc(0, 0, s.radius * 2.0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+
             // Cyclone visual
             if (s.kind === 'cyclone') {
                 ctx.rotate((s.animTime || 0) * 12);
+                ctx.lineCap = 'round';
                 ctx.strokeStyle = '#74b9ff';
-                ctx.lineWidth = 3.5;
+                ctx.lineWidth = 3.8;
                 ctx.beginPath();
-                ctx.arc(0, 0, s.radius, 0, Math.PI * 1.3);
+                ctx.arc(0, 0, s.radius, 0, Math.PI * 1.35);
                 ctx.stroke();
 
                 ctx.strokeStyle = '#e056fd';
-                ctx.lineWidth = 2.5;
+                ctx.lineWidth = 2.8;
                 ctx.beginPath();
-                ctx.arc(0, 0, s.radius * 0.65, Math.PI * 0.7, Math.PI * 1.9);
+                ctx.arc(0, 0, s.radius * 0.68, Math.PI * 0.7, Math.PI * 1.95);
+                ctx.stroke();
+
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.arc(0, 0, s.radius * 0.36, 0, Math.PI * 1.2);
                 ctx.stroke();
 
             // Magma ball / Dripper
             } else if (s.visual === 'magma_dripper') {
-                ctx.fillStyle = '#ff793f';
-                ctx.beginPath(); ctx.arc(0, 0, s.radius * 1.35, 0, Math.PI * 2); ctx.fill();
-                ctx.fillStyle = '#d63031';
+                ctx.fillStyle = '#fb923c';
+                ctx.beginPath(); ctx.arc(0, 0, s.radius * 1.38, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#ef4444';
                 ctx.beginPath(); ctx.arc(0, 0, s.radius * 1.05, 0, Math.PI * 2); ctx.fill();
-                ctx.fillStyle = '#532f1d';
-                ctx.strokeStyle = '#181b22';
-                ctx.lineWidth = 2.5;
+                ctx.fillStyle = '#431407';
+                ctx.strokeStyle = '#fef08a';
+                ctx.lineWidth = 2;
                 ctx.beginPath(); ctx.arc(0, 0, s.radius * 0.65, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
             // Water Jets
             } else if (s.visual === 'aqua_jets') {
                 ctx.rotate(s.angle);
-                ctx.fillStyle = '#00a8ff';
-                ctx.strokeStyle = '#ffffff';
+                ctx.fillStyle = '#0ea5e9';
+                ctx.strokeStyle = '#e0f2fe';
                 ctx.lineWidth = 2;
                 ctx.beginPath();
                 ctx.arc(0, 0, s.radius, Math.PI * 0.5, Math.PI * 1.5);
-                ctx.lineTo(s.radius * 1.8, 0);
+                ctx.lineTo(s.radius * 1.9, 0);
                 ctx.closePath();
                 ctx.fill(); ctx.stroke();
 
-                // Foam highlight
                 ctx.fillStyle = '#ffffff';
                 ctx.beginPath();
-                ctx.arc(s.radius * 0.4, 0, s.radius * 0.35, 0, Math.PI * 2);
+                ctx.arc(s.radius * 0.45, 0, s.radius * 0.35, 0, Math.PI * 2);
                 ctx.fill();
 
             // Stone Lance
             } else if (s.visual === 'stone_lance') {
                 ctx.rotate(s.angle);
                 ctx.fillStyle = '#b7791f';
-                ctx.strokeStyle = '#181b22';
-                ctx.lineWidth = 2.5;
+                ctx.strokeStyle = '#18181b';
+                ctx.lineWidth = 2.4;
                 ctx.beginPath();
-                ctx.moveTo(s.radius * 2.2, 0);
+                ctx.moveTo(s.radius * 2.3, 0);
                 ctx.lineTo(-s.radius * 1.2, -s.radius * 0.85);
                 ctx.lineTo(-s.radius * 0.7, 0);
                 ctx.lineTo(-s.radius * 1.2, s.radius * 0.85);
                 ctx.closePath();
                 ctx.fill(); ctx.stroke();
 
-                // Granite highlight
-                ctx.fillStyle = '#d69e2e';
+                ctx.fillStyle = '#facc15';
                 ctx.beginPath();
                 ctx.moveTo(s.radius * 1.8, 0);
                 ctx.lineTo(-s.radius * 0.5, -s.radius * 0.4);
@@ -1918,14 +1976,14 @@ function drawSpells() {
             // Ricochet Spark
             } else if (s.visual === 'ricochet_spark') {
                 ctx.rotate((s.animTime || 0) * 16);
-                ctx.fillStyle = '#a29bfe';
+                ctx.fillStyle = '#c084fc';
                 ctx.strokeStyle = '#ffffff';
-                ctx.lineWidth = 2;
+                ctx.lineWidth = 1.8;
                 ctx.beginPath();
                 const pts = 5;
                 for (let k = 0; k < pts * 2; k++) {
                     const a = (k / (pts * 2)) * Math.PI * 2;
-                    const rad = (k % 2 === 0) ? s.radius * 1.4 : s.radius * 0.5;
+                    const rad = (k % 2 === 0) ? s.radius * 1.45 : s.radius * 0.52;
                     if (k === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
                     else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
                 }
@@ -1936,13 +1994,13 @@ function drawSpells() {
             } else if (s.visual === 'rolling_boulder' || s.visual === 'molten_juggernaut') {
                 ctx.rotate((s.animTime || 0) * 10);
                 ctx.fillStyle = s.color;
-                ctx.strokeStyle = '#181b22';
-                ctx.lineWidth = 3;
+                ctx.strokeStyle = '#18181b';
+                ctx.lineWidth = 2.8;
                 ctx.beginPath();
                 const pts = 7;
                 for (let k = 0; k < pts; k++) {
                     const a = (k / pts) * Math.PI * 2;
-                    const rad = s.radius * (0.82 + 0.22 * ((k % 2 === 0) ? 1 : -0.6));
+                    const rad = s.radius * (0.84 + 0.2 * ((k % 2 === 0) ? 1 : -0.6));
                     if (k === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
                     else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
                 }
@@ -1950,35 +2008,40 @@ function drawSpells() {
                 ctx.fill(); ctx.stroke();
 
                 if (s.visual === 'molten_juggernaut') {
-                    ctx.fillStyle = '#ff793f';
+                    ctx.fillStyle = '#fb923c';
                     ctx.beginPath();
-                    ctx.arc(0, 0, s.radius * 0.45, 0, Math.PI * 2);
+                    ctx.arc(0, 0, s.radius * 0.48, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#fef08a';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, s.radius * 0.24, 0, Math.PI * 2);
                     ctx.fill();
                 }
 
             // Electric Tether Water Dart
             } else if (s.visual === 'electric_tether') {
                 ctx.rotate(s.angle);
-                ctx.fillStyle = '#00d2d3';
-                ctx.strokeStyle = '#a29bfe';
+                ctx.fillStyle = '#22d3ee';
+                ctx.strokeStyle = '#e0f2fe';
                 ctx.lineWidth = 2;
                 ctx.beginPath();
-                ctx.moveTo(s.radius * 2, 0);
-                ctx.lineTo(-s.radius, -s.radius * 0.6);
-                ctx.lineTo(-s.radius, s.radius * 0.6);
+                ctx.moveTo(s.radius * 2.1, 0);
+                ctx.lineTo(-s.radius, -s.radius * 0.65);
+                ctx.lineTo(-s.radius * 0.5, 0);
+                ctx.lineTo(-s.radius, s.radius * 0.65);
                 ctx.closePath();
                 ctx.fill(); ctx.stroke();
 
             // Plasma Shotgun Needle
             } else if (s.isPlasmaNeedle) {
                 ctx.rotate(s.angle);
-                ctx.fillStyle = '#ff3838';
-                ctx.strokeStyle = '#e056fd';
+                ctx.fillStyle = '#fb7185';
+                ctx.strokeStyle = '#f0abfc';
                 ctx.lineWidth = 2;
                 ctx.beginPath();
-                ctx.moveTo(s.radius * 2.2, 0);
-                ctx.lineTo(-s.radius, -s.radius * 0.4);
-                ctx.lineTo(-s.radius, s.radius * 0.4);
+                ctx.moveTo(s.radius * 2.3, 0);
+                ctx.lineTo(-s.radius, -s.radius * 0.45);
+                ctx.lineTo(-s.radius, s.radius * 0.45);
                 ctx.closePath();
                 ctx.fill(); ctx.stroke();
 
@@ -1986,13 +2049,13 @@ function drawSpells() {
             } else if (s.kind === 'homing_shard') {
                 ctx.rotate(s.angle);
                 ctx.fillStyle = s.color;
-                ctx.strokeStyle = '#a29bfe';
+                ctx.strokeStyle = '#ddd6fe';
                 ctx.lineWidth = 2;
                 ctx.beginPath();
-                ctx.moveTo(s.radius * 1.6, 0);
-                ctx.lineTo(-s.radius, -s.radius * 0.6);
+                ctx.moveTo(s.radius * 1.7, 0);
+                ctx.lineTo(-s.radius, -s.radius * 0.62);
                 ctx.lineTo(-s.radius * 0.4, 0);
-                ctx.lineTo(-s.radius, s.radius * 0.6);
+                ctx.lineTo(-s.radius, s.radius * 0.62);
                 ctx.closePath();
                 ctx.fill(); ctx.stroke();
 
@@ -2000,23 +2063,25 @@ function drawSpells() {
             } else if (s.visual === 'stone_shard') {
                 ctx.rotate((s.animTime || 0) * 16);
                 ctx.fillStyle = s.color || '#b7791f';
-                ctx.strokeStyle = '#181b22';
+                ctx.strokeStyle = '#18181b';
                 ctx.lineWidth = 1.8;
                 ctx.beginPath();
-                ctx.moveTo(s.radius * 1.2, 0);
+                ctx.moveTo(s.radius * 1.25, 0);
                 ctx.lineTo(-s.radius * 0.7, -s.radius * 0.9);
                 ctx.lineTo(-s.radius * 0.5, s.radius * 0.9);
                 ctx.closePath();
                 ctx.fill(); ctx.stroke();
 
-            // Fireball & General Orbs
+            // Fireball & General Orbs (Luminous Layered Core)
             } else {
-                ctx.fillStyle = s.color;
-                ctx.strokeStyle = '#181b22';
-                ctx.lineWidth = 2.5;
+                const orbGrad = ctx.createRadialGradient(-s.radius * 0.25, -s.radius * 0.25, 1, 0, 0, s.radius);
+                orbGrad.addColorStop(0, '#ffffff');
+                orbGrad.addColorStop(0.45, s.glow || s.color);
+                orbGrad.addColorStop(1, s.color);
+                ctx.fillStyle = orbGrad;
+                ctx.strokeStyle = '#0f2014';
+                ctx.lineWidth = 2.1;
                 ctx.beginPath(); ctx.arc(0, 0, s.radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-                ctx.fillStyle = s.glow || '#ffffff';
-                ctx.beginPath(); ctx.arc(0, 0, s.radius * 0.5, 0, Math.PI * 2); ctx.fill();
             }
 
             ctx.restore();
@@ -2026,39 +2091,54 @@ function drawSpells() {
             ctx.save();
             ctx.translate(s.x, s.y);
             ctx.rotate(s.angle);
-            ctx.fillStyle = s.color + 'aa';
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 3.5;
+            ctx.fillStyle = s.color + 'bb';
+            ctx.strokeStyle = '#e0f2fe';
+            ctx.lineWidth = 3.8;
             ctx.beginPath();
             ctx.arc(0, 0, s.width * 0.5, -Math.PI * 0.45, Math.PI * 0.45);
-            ctx.quadraticCurveTo(-20, 0, Math.cos(-Math.PI * 0.45) * s.width * 0.5, Math.sin(-Math.PI * 0.45) * s.width * 0.5);
+            ctx.quadraticCurveTo(-22, 0, Math.cos(-Math.PI * 0.45) * s.width * 0.5, Math.sin(-Math.PI * 0.45) * s.width * 0.5);
             ctx.fill(); ctx.stroke();
+
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(3, 0, s.width * 0.44, -Math.PI * 0.36, Math.PI * 0.36);
+            ctx.stroke();
             ctx.restore();
 
         // ── 3. Death Ray Laser Beam ──
         } else if (s.kind === 'death_ray') {
             const alpha = s.duration / s.maxDuration;
             ctx.save();
-            ctx.globalAlpha = alpha;
-            ctx.strokeStyle = s.glow;
-            ctx.lineWidth = 14;
+            ctx.lineCap = 'round';
+            ctx.globalAlpha = alpha * 0.45;
+            ctx.strokeStyle = s.color;
+            ctx.lineWidth = 24;
             ctx.beginPath();
             ctx.moveTo(s.startX, s.startY);
             ctx.lineTo(s.endX, s.endY);
             ctx.stroke();
 
+            ctx.globalAlpha = alpha;
+            ctx.strokeStyle = s.glow;
+            ctx.lineWidth = 13;
+            ctx.stroke();
+
             ctx.strokeStyle = '#ffffff';
             ctx.lineWidth = 5;
-            ctx.beginPath();
-            ctx.moveTo(s.startX, s.startY);
-            ctx.lineTo(s.endX, s.endY);
             ctx.stroke();
             ctx.restore();
 
         // ── 4. Sky Meteor Reticle & Shadow ──
         } else if (s.kind === 'sky_meteor') {
             ctx.save();
-            ctx.strokeStyle = '#ff3838';
+            // Ground target shadow growing as meteor nears impact
+            ctx.fillStyle = 'rgba(20, 10, 8, 0.35)';
+            ctx.beginPath();
+            ctx.arc(s.targetX, s.targetY, s.aoe * 0.45 * s.progress, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#ef4444';
             ctx.lineWidth = 3;
             ctx.setLineDash([8, 6]);
             ctx.beginPath();
@@ -2068,21 +2148,27 @@ function drawSpells() {
 
             const meteorX = s.targetX + 160 * (1 - s.progress);
             const meteorY = s.targetY - 380 * (1 - s.progress);
-            ctx.fillStyle = '#ff793f';
+            const mGrad = ctx.createRadialGradient(meteorX - 6, meteorY - 6, 4, meteorX, meteorY, 28);
+            mGrad.addColorStop(0, '#fef08a');
+            mGrad.addColorStop(0.55, '#fb923c');
+            mGrad.addColorStop(1, '#b91c1c');
+            ctx.fillStyle = mGrad;
+            ctx.strokeStyle = '#450a0a';
+            ctx.lineWidth = 2.5;
             ctx.beginPath();
             ctx.arc(meteorX, meteorY, 26, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.fill(); ctx.stroke();
             ctx.restore();
 
         // ── 5. Volcanic Fissure ──
         } else if (s.kind === 'volcanic_fissure') {
             ctx.save();
-            ctx.fillStyle = '#c0392b';
-            ctx.strokeStyle = '#f39c12';
-            ctx.lineWidth = 3;
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.28)';
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 3.2;
             ctx.beginPath();
             ctx.arc(s.x, s.y, s.aoe * s.progress, 0, Math.PI * 2);
-            ctx.stroke();
+            ctx.fill(); ctx.stroke();
             ctx.restore();
 
         // ── 6. Solar Supernova ──
@@ -2090,8 +2176,12 @@ function drawSpells() {
             ctx.save();
             const alpha = Math.min(1, s.duration / s.maxDuration * 1.5);
             ctx.globalAlpha = alpha;
-            ctx.fillStyle = 'rgba(254, 211, 48, 0.4)';
-            ctx.strokeStyle = '#fa8231';
+            const sunGrad = ctx.createRadialGradient(s.x, s.y, s.radius * 0.1, s.x, s.y, s.radius);
+            sunGrad.addColorStop(0, '#ffffff');
+            sunGrad.addColorStop(0.45, 'rgba(253, 224, 71, 0.78)');
+            sunGrad.addColorStop(1, 'rgba(249, 115, 22, 0.25)');
+            ctx.fillStyle = sunGrad;
+            ctx.strokeStyle = '#fb923c';
             ctx.lineWidth = 4;
             ctx.beginPath();
             ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
@@ -2099,7 +2189,7 @@ function drawSpells() {
 
             ctx.fillStyle = '#ffffff';
             ctx.beginPath();
-            ctx.arc(s.x, s.y, s.radius * 0.4, 0, Math.PI * 2);
+            ctx.arc(s.x, s.y, s.radius * 0.36, 0, Math.PI * 2);
             ctx.fill();
             ctx.restore();
 
@@ -2108,11 +2198,12 @@ function drawSpells() {
             ctx.save();
             ctx.translate(s.x, s.y);
             ctx.rotate((s.animTime || 0) * 9);
-            ctx.strokeStyle = s.color;
-            ctx.lineWidth = 4;
+            ctx.lineCap = 'round';
             for (let k = 1; k <= 3; k++) {
+                ctx.strokeStyle = k === 3 ? '#fef08a' : s.color;
+                ctx.lineWidth = 4.5 - k * 0.5;
                 ctx.beginPath();
-                ctx.arc(0, 0, s.radius * (k / 3), 0, Math.PI * 1.4);
+                ctx.arc(0, 0, s.radius * (k / 3), k * 0.8, k * 0.8 + Math.PI * 1.4);
                 ctx.stroke();
             }
             ctx.restore();
@@ -2120,26 +2211,41 @@ function drawSpells() {
         // ── 8. Storm Rain Cloud ──
         } else if (s.kind === 'storm_cloud') {
             ctx.save();
-            ctx.fillStyle = 'rgba(44, 62, 80, 0.85)';
-            ctx.strokeStyle = '#74b9ff';
+            ctx.fillStyle = 'rgba(30, 41, 59, 0.9)';
+            ctx.strokeStyle = '#7dd3fc';
             ctx.lineWidth = 2.5;
             ctx.beginPath();
             ctx.arc(s.x - 22, s.y, 24, 0, Math.PI * 2);
             ctx.arc(s.x + 22, s.y, 24, 0, Math.PI * 2);
             ctx.arc(s.x, s.y - 12, 30, 0, Math.PI * 2);
             ctx.fill(); ctx.stroke();
+
+            // Rain streaks beneath cloud
+            ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
+            ctx.lineWidth = 1.6;
+            for (let rx = -24; rx <= 24; rx += 12) {
+                const ry = ((now * 20 + rx * 7) % 18);
+                ctx.beginPath();
+                ctx.moveTo(s.x + rx, s.y + 12 + ry);
+                ctx.lineTo(s.x + rx - 3, s.y + 22 + ry);
+                ctx.stroke();
+            }
             ctx.restore();
 
         // ── 9. Fissure Ground Crack ──
         } else if (s.kind === 'fissure_crack') {
             ctx.save();
             ctx.strokeStyle = '#b7791f';
-            ctx.lineWidth = 5;
+            ctx.lineWidth = 7;
             ctx.lineCap = 'round';
             const curL = s.length * Math.min(1, s.progress * 1.5);
             ctx.beginPath();
             ctx.moveTo(s.startX, s.startY);
             ctx.lineTo(s.startX + Math.cos(s.angle) * curL, s.startY + Math.sin(s.angle) * curL);
+            ctx.stroke();
+
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = 2.5;
             ctx.stroke();
             ctx.restore();
 
@@ -2148,14 +2254,14 @@ function drawSpells() {
             ctx.save();
             ctx.translate(s.x, s.y);
             ctx.rotate(s.angle);
-            ctx.fillStyle = '#576574';
-            ctx.strokeStyle = '#181b22';
+            ctx.fillStyle = '#64748b';
+            ctx.strokeStyle = '#18181b';
             ctx.lineWidth = 3;
             ctx.beginPath();
             ctx.roundRect(-s.radius * 0.8, -s.radius * 0.8, s.radius * 1.6, s.radius * 1.6, 8);
             ctx.fill(); ctx.stroke();
 
-            ctx.fillStyle = '#222f3e';
+            ctx.fillStyle = '#334155';
             for (let k = -2; k <= 2; k += 1.3) {
                 ctx.beginPath();
                 ctx.arc(s.radius * 0.8, k * 7, 5, 0, Math.PI * 2);
@@ -2166,9 +2272,13 @@ function drawSpells() {
         // ── 11. Orbiting Shield Orbs ──
         } else if (s.kind === 'orbiting_shield') {
             ctx.save();
-            ctx.fillStyle = s.color;
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 2.5;
+            const orbG = ctx.createRadialGradient(s.x - 2, s.y - 2, 1, s.x, s.y, s.radius);
+            orbG.addColorStop(0, '#ffffff');
+            orbG.addColorStop(0.5, s.color);
+            orbG.addColorStop(1, '#111827');
+            ctx.fillStyle = orbG;
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = 2.2;
             ctx.beginPath();
             ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
             ctx.fill(); ctx.stroke();
@@ -2177,18 +2287,23 @@ function drawSpells() {
         // ── 12. Electric Pylon Totem ──
         } else if (s.kind === 'electric_pylon') {
             ctx.save();
-            ctx.fillStyle = '#2c3e50';
-            ctx.strokeStyle = '#a29bfe';
+            ctx.fillStyle = '#312e81';
+            ctx.strokeStyle = '#c4b5fd';
             ctx.lineWidth = 2.5;
             ctx.beginPath();
-            ctx.moveTo(s.x, s.y - s.radius * 1.6);
+            ctx.moveTo(s.x, s.y - s.radius * 1.65);
             ctx.lineTo(s.x + s.radius, s.y + s.radius);
             ctx.lineTo(s.x - s.radius, s.y + s.radius);
             ctx.closePath();
             ctx.fill(); ctx.stroke();
 
-            ctx.strokeStyle = '#a29bfe';
-            ctx.lineWidth = 2;
+            ctx.fillStyle = '#e0e7ff';
+            ctx.beginPath();
+            ctx.arc(s.x, s.y - s.radius * 0.5, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#c084fc';
+            ctx.lineWidth = 2.2;
             ctx.beginPath();
             ctx.arc(s.x, s.y, s.pulseRadius * (1 - s.pulseTimer / 0.7), 0, Math.PI * 2);
             ctx.stroke();
@@ -2198,11 +2313,18 @@ function drawSpells() {
         } else if (s.kind === 'area' || s.kind === 'sonic_shockwave') {
             const progress = s.duration / s.maxDuration;
             ctx.save();
-            ctx.globalAlpha = Math.min(1, progress * 1.3);
+            ctx.globalAlpha = Math.min(1, progress * 1.35);
             ctx.strokeStyle = s.glow || s.color;
-            ctx.lineWidth = 4;
+            ctx.lineWidth = 4.5;
             ctx.beginPath();
             ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+            ctx.stroke();
+
+            ctx.globalAlpha = Math.min(0.45, progress * 0.5);
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.radius * 0.86, 0, Math.PI * 2);
             ctx.stroke();
             ctx.restore();
 
@@ -2210,20 +2332,20 @@ function drawSpells() {
         } else if (s.kind === 'hydro_geyser') {
             ctx.save();
             ctx.globalAlpha = Math.min(1, (s.duration / s.maxDuration) * 1.5);
-            ctx.strokeStyle = '#00a8ff';
+            ctx.strokeStyle = '#0ea5e9';
             ctx.lineWidth = 4;
             ctx.beginPath();
             ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
             ctx.stroke();
 
-            ctx.fillStyle = 'rgba(116, 185, 255, 0.45)';
+            ctx.fillStyle = 'rgba(125, 211, 252, 0.5)';
             ctx.beginPath();
-            ctx.arc(s.x, s.y, s.radius * 0.75, 0, Math.PI * 2);
+            ctx.arc(s.x, s.y, s.radius * 0.78, 0, Math.PI * 2);
             ctx.fill();
 
             ctx.fillStyle = '#ffffff';
             ctx.beginPath();
-            ctx.arc(s.x, s.y, s.radius * 0.35, 0, Math.PI * 2);
+            ctx.arc(s.x, s.y, s.radius * 0.36, 0, Math.PI * 2);
             ctx.fill();
             ctx.restore();
         }

@@ -65,6 +65,7 @@ function unlockElement(key) {
     };
 
     // Celebratory effects
+    if (typeof SoundSystem !== 'undefined') SoundSystem.playScrollUnlock();
     if (typeof spawnBurst === 'function') {
         spawnBurst(player.x, player.y, el ? el.color : '#f1c40f', 36, 210, 6, 0.7);
         spawnBurst(player.x, player.y, '#ffffff', 20, 150, 4, 0.45);
@@ -98,6 +99,7 @@ function spawnScroll(x, y, elementKey) {
         speed: 160,
     });
 
+    if (typeof SoundSystem !== 'undefined') SoundSystem.playScrollDrop();
     if (typeof spawnBurst === 'function') {
         spawnBurst(x, y, el.color, 28, 180, 6, 0.65);
         spawnBurst(x, y, '#ffffff', 16, 120, 4, 0.4);
@@ -155,6 +157,7 @@ function updateScrolls(dt) {
 }
 
 function drawScrolls() {
+    const now = Date.now();
     for (const s of scrolls) {
         const bob = Math.sin(s.bobPhase) * 4.5;
         const x = s.x;
@@ -166,80 +169,110 @@ function drawScrolls() {
         // Ground drop shadow
         ctx.save();
         ctx.scale(1, 0.45);
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.fillStyle = 'rgba(6, 20, 10, 0.42)';
         ctx.beginPath();
-        ctx.arc(0, 24 - bob * 0.5, 20, 0, Math.PI * 2);
+        ctx.arc(0, 26 - bob * 0.5, 22, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
 
-        // Pulsing glow aura
-        const glowPulse = 0.35 + 0.18 * Math.sin(s.bobPhase * 1.5);
+        // Radiant rotating sunbeam petals behind scroll
+        ctx.save();
+        ctx.rotate(now * 0.0012 + s.bobPhase);
+        ctx.globalAlpha = 0.25 + 0.12 * Math.sin(s.bobPhase * 1.5);
         ctx.fillStyle = s.glow;
+        for (let r = 0; r < 6; r++) {
+            ctx.rotate(Math.PI / 3);
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-5, -34);
+            ctx.lineTo(5, -34);
+            ctx.closePath();
+            ctx.fill();
+        }
+        ctx.restore();
+
+        // Pulsing soft elemental aura
+        const glowPulse = 0.32 + 0.16 * Math.sin(s.bobPhase * 1.5);
+        const auraGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, 34);
+        auraGrad.addColorStop(0, s.glow);
+        auraGrad.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = auraGrad;
         ctx.globalAlpha = glowPulse;
         ctx.beginPath();
-        ctx.arc(0, 0, 30, 0, Math.PI * 2);
+        ctx.arc(0, 0, 34, 0, Math.PI * 2);
         ctx.fill();
 
-        // Magic runic circle around scroll
+        // Rotating magic runic circle
         ctx.strokeStyle = s.color;
         ctx.lineWidth = 1.6;
-        ctx.globalAlpha = 0.6 + 0.35 * Math.sin(s.bobPhase);
+        ctx.globalAlpha = 0.65 + 0.3 * Math.sin(s.bobPhase);
         ctx.beginPath();
-        ctx.arc(0, 0, 22, 0, Math.PI * 2);
+        ctx.arc(0, 0, 23, 0, Math.PI * 2);
         ctx.stroke();
 
         ctx.globalAlpha = 1.0;
 
-        // Ancient Parchment Scroll Body
-        ctx.fillStyle = '#f9f3e3';
-        ctx.strokeStyle = '#2c1e14';
+        // Ancient Parchment Scroll Body with warm gradient
+        const parchGrad = ctx.createLinearGradient(0, -11, 0, 11);
+        parchGrad.addColorStop(0, '#fffbef');
+        parchGrad.addColorStop(0.6, '#f7ecc9');
+        parchGrad.addColorStop(1, '#dfc68c');
+        ctx.fillStyle = parchGrad;
+        ctx.strokeStyle = '#2d1c10';
         ctx.lineWidth = 2.2;
         ctx.beginPath();
         ctx.roundRect(-16, -11, 32, 22, 4);
         ctx.fill();
         ctx.stroke();
 
-        // Scroll golden wooden roller ends (left and right)
-        ctx.fillStyle = '#f1c40f';
-        ctx.strokeStyle = '#78350f';
+        // Golden & Carved Wood Roller Ends (left and right)
+        const rodGrad = ctx.createLinearGradient(-19, -14, -14, 14);
+        rodGrad.addColorStop(0, '#ffeaa7');
+        rodGrad.addColorStop(0.5, '#d4af37');
+        rodGrad.addColorStop(1, '#8c6216');
+        ctx.fillStyle = rodGrad;
+        ctx.strokeStyle = '#4a2c11';
         ctx.lineWidth = 1.8;
-        // Left roller
+
         ctx.beginPath();
-        ctx.roundRect(-19, -14, 5, 28, 2.5);
-        ctx.fill(); ctx.stroke();
-        // Right roller
-        ctx.beginPath();
-        ctx.roundRect(14, -14, 5, 28, 2.5);
+        ctx.roundRect(-19, -14, 5.5, 28, 2.5);
         ctx.fill(); ctx.stroke();
 
-        // Element Colored Ribbon Band in Center
+        ctx.beginPath();
+        ctx.roundRect(13.5, -14, 5.5, 28, 2.5);
+        ctx.fill(); ctx.stroke();
+
+        // Element Colored Silk Ribbon Band in Center
         ctx.fillStyle = s.color;
-        ctx.fillRect(-5, -11, 10, 22);
+        ctx.fillRect(-5.5, -11, 11, 22);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 0.8;
+        ctx.strokeRect(-5.5, -10, 11, 20);
 
         // Element Symbol inside ribbon
         drawElementIcon(0, 0, 5.5, { icon: s.icon, color: '#ffffff' }, 1.0, '#ffffff');
 
         ctx.restore();
 
-        // Floating Title Pill Badge above Scroll
+        // Floating Title Pill Badge above Scroll (Woodland Emerald & Gold)
         ctx.save();
-        ctx.font = '900 11px "Segoe UI", sans-serif';
+        ctx.font = '800 10.5px "Cinzel", "Segoe UI", sans-serif';
         const labelText = `📜 GULUNGAN ELEMEN ${s.name.toUpperCase()}`;
         const tw = ctx.measureText(labelText).width;
-        const pillW = tw + 18, pillH = 20;
+        const pillW = tw + 20, pillH = 21;
         const pillX = x - pillW / 2;
-        const pillY = y - 36;
+        const pillY = y - 38;
 
-        ctx.fillStyle = 'rgba(16, 20, 28, 0.92)';
+        ctx.fillStyle = 'rgba(10, 32, 18, 0.94)';
         ctx.strokeStyle = s.color;
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.roundRect(pillX, pillY, pillW, pillH, 6);
         ctx.fill(); ctx.stroke();
 
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = '#fef3c7';
         ctx.textAlign = 'center';
-        ctx.fillText(labelText, x, pillY + 14);
+        ctx.fillText(labelText, x, pillY + 14.5);
         ctx.restore();
     }
 }
@@ -256,6 +289,9 @@ function damagePlayer(amount) {
     if (player.hp <= 0) {
         player.hp = 0;
         gameState = 'dead';
+        if (typeof SoundSystem !== 'undefined') SoundSystem.playGameOver();
+    } else if (typeof SoundSystem !== 'undefined') {
+        SoundSystem.playPlayerHit();
     }
 }
 
@@ -275,6 +311,14 @@ function updatePlayer(dt) {
         dx /= len; dy /= len;
         p.isMoving = true;
         p.walkPhase += dt * 8;
+        if (Math.random() < dt * 9 && typeof spawnParticle === 'function') {
+            spawnParticle(
+                p.x + rng(-5, 5), p.y + p.bodyRadius * 0.6 + rng(-2, 2),
+                -dx * rng(10, 24) + rng(-8, 8), -dy * rng(10, 24) + rng(-8, 8),
+                Math.random() < 0.5 ? '#a3e635' : '#d9f99d',
+                0.28, rng(1.8, 3.0), 0, true, 'leaf'
+            );
+        }
     } else {
         p.isMoving = false;
     }
@@ -302,115 +346,196 @@ function updatePlayer(dt) {
     }
 }
 
-// ─── Player Rendering ────────────────────────────────────────
+// ─── Player Rendering (Enchanted Forest Mage) ────────────────
 function drawPlayer() {
     const p = player;
+    const now = Date.now();
     ctx.save();
     ctx.translate(p.x, p.y);
 
-    // Subtle drop shadow under character
+    // Soft grounded oval shadow
     ctx.save();
     ctx.scale(1, 0.45);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.fillStyle = 'rgba(7, 26, 12, 0.42)';
     ctx.beginPath();
-    ctx.arc(0, p.bodyRadius + 8, p.bodyRadius * 1.1, 0, Math.PI * 2);
+    ctx.arc(0, p.bodyRadius + 10, p.bodyRadius * 1.18, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
     ctx.rotate(p.angle);
 
-    const bob = p.isMoving ? Math.sin(p.walkPhase) * 2 : 0;
-    const bodyColor = p.invincible > 0 && Math.floor(Date.now() / 80) % 2 === 0 ? '#ffffff' : '#e74c3c';
-    const darkBodyColor = '#c0392b';
+    const bob = p.isMoving ? Math.sin(p.walkPhase) * 2.2 : Math.sin(now * 0.003) * 0.6;
+    const isFlashing = p.invincible > 0 && Math.floor(now / 80) % 2 === 0;
+    const activeOrbColor = p.queue.length ? ELEMENTS[p.queue[p.queue.length - 1]].color : '#f5d97e';
+    const activeOrbGlow = p.queue.length ? ELEMENTS[p.queue[p.queue.length - 1]].glow : '#fef08a';
 
-    // ── Staff & Wand (Drawn on Right Hand) ──
-    ctx.save();
-    ctx.strokeStyle = '#8d5524';
-    ctx.lineWidth = 3.5;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(8, 6 + bob);
-    ctx.lineTo(24, 4 + bob);
-    ctx.stroke();
-
-    // Wand glowing golden orb tip
-    const activeOrbColor = p.queue.length ? ELEMENTS[p.queue[p.queue.length - 1]].color : '#f1c40f';
-    ctx.fillStyle = activeOrbColor;
-    ctx.beginPath();
-    ctx.arc(26, 4 + bob, 5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#181b22';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // Subtle orb glow aura
-    ctx.fillStyle = activeOrbColor;
-    ctx.globalAlpha = 0.3;
-    ctx.beginPath();
-    ctx.arc(26, 4 + bob, 9, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.restore();
-
-    // ── Hands (Small cute mittens) ──
-    ctx.fillStyle = '#ffb8b8';
-    ctx.strokeStyle = '#181b22';
+    // ── Flowing Enchanted Cape Tails behind Mage ──
+    const flutter = Math.sin(now * 0.008 + (p.isMoving ? p.walkPhase : 0)) * (p.isMoving ? 3.5 : 1.5);
+    ctx.fillStyle = isFlashing ? '#ffffff' : '#b91c1c';
+    ctx.strokeStyle = '#191418';
     ctx.lineWidth = 2;
-    // Right hand
-    ctx.beginPath();
-    ctx.arc(9, 6 + bob, 3.5, 0, Math.PI * 2);
-    ctx.fill(); ctx.stroke();
-    // Left hand
-    ctx.beginPath();
-    ctx.arc(9, -6 + bob, 3.5, 0, Math.PI * 2);
-    ctx.fill(); ctx.stroke();
-
-    // ── Cloak / Body ──
-    ctx.fillStyle = bodyColor;
-    ctx.strokeStyle = '#181b22';
-    ctx.lineWidth = 2.5;
     ctx.lineJoin = 'round';
-
     ctx.beginPath();
-    ctx.ellipse(-2, bob, p.bodyRadius * 0.95, p.bodyRadius * 0.85, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // ── Hooded Head & Peak (Iconic Red Mage Look) ──
-    ctx.fillStyle = bodyColor;
-    ctx.beginPath();
-    // Hood head circle
-    ctx.arc(0, bob, p.bodyRadius * 0.8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Hood peak tip facing backwards
-    ctx.beginPath();
-    ctx.moveTo(-p.bodyRadius * 0.6, -p.bodyRadius * 0.5 + bob);
-    ctx.lineTo(-p.bodyRadius * 1.35, bob);
-    ctx.lineTo(-p.bodyRadius * 0.6, p.bodyRadius * 0.5 + bob);
+    ctx.moveTo(-6, -8 + bob * 0.5);
+    ctx.quadraticCurveTo(-18, -11 + flutter, -24 - (p.isMoving ? 3 : 0), -4 + flutter);
+    ctx.lineTo(-19, bob);
+    ctx.lineTo(-24 - (p.isMoving ? 3 : 0), 5 - flutter * 0.8);
+    ctx.quadraticCurveTo(-18, 11 - flutter * 0.8, -6, 8 + bob * 0.5);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // ── Dark Face Void inside Hood ──
-    ctx.fillStyle = '#1c1417';
+    // Golden cape border trim
+    if (!isFlashing) {
+        ctx.strokeStyle = '#f5d97e';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-18, -7 + flutter * 0.6);
+        ctx.lineTo(-21, bob);
+        ctx.lineTo(-18, 7 - flutter * 0.5);
+        ctx.stroke();
+    }
+
+    // ── Living Forest Arcane Staff (Right Hand) ──
+    ctx.save();
+    // Carved mahogany wooden staff
+    ctx.strokeStyle = '#4a2912';
+    ctx.lineWidth = 4.6;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.arc(3, bob, p.bodyRadius * 0.52, 0, Math.PI * 2);
+    ctx.moveTo(6, 7 + bob);
+    ctx.lineTo(24, 5 + bob);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#8b5228';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(6, 7 + bob);
+    ctx.lineTo(24, 5 + bob);
+    ctx.stroke();
+
+    // Twisting emerald vine & tiny sprout leaf on staff
+    ctx.strokeStyle = '#4ade80';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(11, 7.5 + bob);
+    ctx.quadraticCurveTo(15, 3.5 + bob, 19, 6.2 + bob);
+    ctx.stroke();
+
+    ctx.fillStyle = '#86efac';
+    ctx.beginPath();
+    ctx.ellipse(17, 3.5 + bob, 3.2, 1.6, -0.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // ── Glowing Yellow Eyes ──
-    ctx.fillStyle = '#f1c40f';
+    // Soft elemental orb aura halo
+    const orbAura = ctx.createRadialGradient(26.5, 4.5 + bob, 1, 26.5, 4.5 + bob, 12);
+    orbAura.addColorStop(0, activeOrbGlow);
+    orbAura.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = orbAura;
+    ctx.globalAlpha = 0.55;
     ctx.beginPath();
-    ctx.arc(5, -3 + bob, 2.2, 0, Math.PI * 2);
+    ctx.arc(26.5, 4.5 + bob, 12, 0, Math.PI * 2);
     ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Golden staff prong & glowing crystal orb
+    ctx.fillStyle = activeOrbColor;
+    ctx.strokeStyle = '#18241b';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.arc(5, 3 + bob, 2.2, 0, Math.PI * 2);
+    ctx.arc(26.5, 4.5 + bob, 5.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Crystal highlight glint
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(25.2, 3.2 + bob, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // ── Hands (Warm Mittens with Emerald Cuffs) ──
+    ctx.fillStyle = isFlashing ? '#ffffff' : '#ffd3b6';
+    ctx.strokeStyle = '#18241b';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.arc(9, 6.5 + bob, 3.6, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(9, -6.5 + bob, 3.6, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+
+    // ── Emerald-Trimmed Shoulder Mantle & Robe Body ──
+    ctx.fillStyle = isFlashing ? '#ffffff' : '#1b6b3a';
+    ctx.strokeStyle = '#142219';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.ellipse(-2, bob, p.bodyRadius * 0.96, p.bodyRadius * 0.88, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner Crimson Tunic Cloak Layer
+    ctx.fillStyle = isFlashing ? '#ffffff' : '#dc2626';
+    ctx.beginPath();
+    ctx.ellipse(-1, bob, p.bodyRadius * 0.82, p.bodyRadius * 0.72, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // ── Hooded Head & Pointed Peak (Vibrant Scarlet-Crimson with Gold Trim) ──
+    const hoodGrad = ctx.createRadialGradient(2, -3 + bob, 2, -1, bob, p.bodyRadius * 0.95);
+    hoodGrad.addColorStop(0, isFlashing ? '#ffffff' : '#f87171');
+    hoodGrad.addColorStop(0.55, isFlashing ? '#ffffff' : '#dc2626');
+    hoodGrad.addColorStop(1, isFlashing ? '#ffffff' : '#991b1b');
+
+    ctx.fillStyle = hoodGrad;
+    ctx.strokeStyle = '#142219';
+    ctx.lineWidth = 2.4;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.arc(0, bob, p.bodyRadius * 0.78, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Hood peak tip facing backwards
+    ctx.fillStyle = isFlashing ? '#ffffff' : '#b91c1c';
+    ctx.beginPath();
+    ctx.moveTo(-p.bodyRadius * 0.55, -p.bodyRadius * 0.48 + bob);
+    ctx.lineTo(-p.bodyRadius * 1.38, bob);
+    ctx.lineTo(-p.bodyRadius * 0.55, p.bodyRadius * 0.48 + bob);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Golden Forest-Leaf Brooch on Hood Crest
+    if (!isFlashing) {
+        ctx.fillStyle = '#f5d97e';
+        ctx.beginPath();
+        ctx.arc(-p.bodyRadius * 0.35, bob, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // ── Shadowed Face Void inside Hood ──
+    ctx.fillStyle = '#161116';
+    ctx.beginPath();
+    ctx.arc(3.2, bob, p.bodyRadius * 0.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // ── Glowing Amber-Gold Eyes ──
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.arc(5.4, -3 + bob, 2.3, 0, Math.PI * 2);
+    ctx.arc(5.4, 3 + bob, 2.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(6.0, -3 + bob, 1.0, 0, Math.PI * 2);
+    ctx.arc(6.0, 3 + bob, 1.0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
 
-    // ── Floating Elements Queue Above Player (Identical to Image!) ──
+    // ── Floating Elements Queue Above Player ──
     if (player.queue.length > 0) {
         drawQueueAbovePlayer();
     }
@@ -431,25 +556,43 @@ function drawQueueAbovePlayer() {
         const bob = Math.sin(Date.now() * 0.005 + i * 1.5) * 3;
         const y = baseY + bob;
 
-        // Circular background badge with clean border
         ctx.save();
-        ctx.fillStyle = el.color;
-        ctx.strokeStyle = '#181b22';
-        ctx.lineWidth = 2.5;
+        // Soft outer elemental aura
+        ctx.globalAlpha = 0.35;
+        ctx.fillStyle = el.glow;
+        ctx.beginPath();
+        ctx.arc(x, y, sz / 2 + 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        // Medallion body
+        const medGrad = ctx.createRadialGradient(x - 3, y - 3, 2, x, y, sz / 2);
+        medGrad.addColorStop(0, el.glow);
+        medGrad.addColorStop(1, el.color);
+        ctx.fillStyle = medGrad;
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(x, y, sz / 2, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        // Icon inside badge
+        ctx.strokeStyle = '#112217';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(x, y, sz / 2 + 1.5, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Crisp icon inside badge
         drawElementIcon(x, y, 7, el, 1.0, '#ffffff');
 
-        // Key label pill underneath: [1], [2], etc.
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '900 10px "Segoe UI", sans-serif';
+        // Key label underneath
+        ctx.fillStyle = '#fef3c7';
+        ctx.font = '800 10px "Plus Jakarta Sans", "Segoe UI", sans-serif';
         ctx.textAlign = 'center';
-        ctx.strokeStyle = '#181b22';
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#0d2214';
+        ctx.lineWidth = 3.2;
+        ctx.lineJoin = 'round';
         ctx.strokeText(`[${el.key}]`, x, y + sz / 2 + 12);
         ctx.fillText(`[${el.key}]`, x, y + sz / 2 + 12);
 
@@ -461,22 +604,22 @@ function drawQueueAbovePlayer() {
         const key = getSpellKey(p.queue);
         const cd = key ? getSpellCooldown(key) : 0;
         if (cd > 0) {
-            const badgeW = 66, badgeH = 17;
+            const badgeW = 68, badgeH = 18;
             const badgeX = p.x - badgeW / 2;
-            const badgeY = baseY - 24;
+            const badgeY = baseY - 25;
 
             ctx.save();
-            ctx.fillStyle = 'rgba(231, 76, 60, 0.95)';
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 1.5;
+            ctx.fillStyle = 'rgba(185, 28, 28, 0.94)';
+            ctx.strokeStyle = '#fef08a';
+            ctx.lineWidth = 1.6;
             ctx.beginPath();
             ctx.roundRect(badgeX, badgeY, badgeW, badgeH, 5);
             ctx.fill(); ctx.stroke();
 
             ctx.fillStyle = '#ffffff';
-            ctx.font = '900 9.5px "Segoe UI", sans-serif';
+            ctx.font = '800 9.5px "Plus Jakarta Sans", "Segoe UI", sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText(`⏳ ${cd.toFixed(1)}s`, p.x, badgeY + 12);
+            ctx.fillText(`⏳ ${cd.toFixed(1)}s`, p.x, badgeY + 12.5);
             ctx.restore();
         }
     }
@@ -487,41 +630,67 @@ function drawElementIcon(x, y, r, el, alpha = 1, iconColor = null) {
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.fillStyle = iconColor || el.color;
-    ctx.strokeStyle = '#181b22';
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#112217';
+    ctx.lineWidth = 1.8;
+    ctx.lineJoin = 'round';
 
     if (el.icon === 'triangle') {
-        // Fire Triangle
+        // Vibrant Flame / Fire Emblem
         ctx.beginPath();
-        ctx.moveTo(x, y - r);
-        ctx.lineTo(x + r * 0.9, y + r * 0.75);
-        ctx.lineTo(x - r * 0.9, y + r * 0.75);
+        ctx.moveTo(x, y - r * 1.05);
+        ctx.quadraticCurveTo(x + r * 0.95, y + r * 0.1, x + r * 0.85, y + r * 0.78);
+        ctx.lineTo(x - r * 0.85, y + r * 0.78);
+        ctx.quadraticCurveTo(x - r * 0.95, y + r * 0.1, x, y - r * 1.05);
         ctx.closePath();
         ctx.fill();
-        if (!iconColor) ctx.stroke();
+        if (!iconColor) {
+            ctx.stroke();
+            ctx.fillStyle = '#ffeaa7';
+            ctx.beginPath();
+            ctx.moveTo(x, y - r * 0.35);
+            ctx.lineTo(x + r * 0.42, y + r * 0.58);
+            ctx.lineTo(x - r * 0.42, y + r * 0.58);
+            ctx.closePath();
+            ctx.fill();
+        }
     } else if (el.icon === 'drop' || el.icon === 'circle') {
-        // Water Drop
+        // Glossy Forest Spring Water Drop
         ctx.beginPath();
-        ctx.arc(x, y + r * 0.15, r * 0.8, 0, Math.PI);
+        ctx.arc(x, y + r * 0.18, r * 0.78, 0, Math.PI);
         ctx.lineTo(x, y - r * 1.05);
         ctx.closePath();
         ctx.fill();
-        if (!iconColor) ctx.stroke();
+        if (!iconColor) {
+            ctx.stroke();
+            ctx.fillStyle = '#e0f2fe';
+            ctx.beginPath();
+            ctx.arc(x - r * 0.24, y + r * 0.25, r * 0.22, 0, Math.PI * 2);
+            ctx.fill();
+        }
     } else if (el.icon === 'square') {
-        // Earth Square
+        // Faceted Earth Stone / Crystal
         ctx.beginPath();
-        ctx.roundRect(x - r * 0.8, y - r * 0.8, r * 1.6, r * 1.6, 2.5);
+        ctx.roundRect(x - r * 0.82, y - r * 0.82, r * 1.64, r * 1.64, 3);
         ctx.fill();
-        if (!iconColor) ctx.stroke();
+        if (!iconColor) {
+            ctx.stroke();
+            ctx.fillStyle = '#f6e58d';
+            ctx.beginPath();
+            ctx.moveTo(x - r * 0.45, y - r * 0.45);
+            ctx.lineTo(x + r * 0.45, y - r * 0.45);
+            ctx.lineTo(x, y);
+            ctx.closePath();
+            ctx.fill();
+        }
     } else if (el.icon === 'bolt') {
-        // Lightning Bolt
+        // Electric Storm Lightning Bolt
         ctx.beginPath();
         ctx.moveTo(x + r * 0.35, y - r);
-        ctx.lineTo(x - r * 0.25, y - r * 0.05);
-        ctx.lineTo(x + r * 0.35, y - r * 0.05);
+        ctx.lineTo(x - r * 0.32, y - r * 0.02);
+        ctx.lineTo(x + r * 0.32, y - r * 0.02);
         ctx.lineTo(x - r * 0.35, y + r);
-        ctx.lineTo(x + r * 0.15, y + r * 0.1);
-        ctx.lineTo(x - r * 0.25, y + r * 0.1);
+        ctx.lineTo(x + r * 0.18, y + r * 0.08);
+        ctx.lineTo(x - r * 0.24, y + r * 0.08);
         ctx.closePath();
         ctx.fill();
         if (!iconColor) ctx.stroke();

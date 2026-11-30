@@ -3,22 +3,37 @@
 //  Canvas Setup, Viewport, Constants, Input Handling & Utilities
 // ============================================================
 
-// ─── Canvas & Viewport Setup ─────────────────────────────────
+// ─── Canvas & Viewport Setup (Full HD + HiDPI Crisp) ─────────
 const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
+const ctx = canvas.getContext('2d', { alpha: false });
 
 const BASE_W = 960;
 const BASE_H = 540;
 let scale = 1;
+let RENDER_SCALE = 2; // Minimum 1920x1080 Full HD internal backing resolution
 
 function resizeCanvas() {
     const sw = window.innerWidth / BASE_W;
     const sh = window.innerHeight / BASE_H;
     scale = Math.min(sw, sh);
-    canvas.width = BASE_W;
-    canvas.height = BASE_H;
-    canvas.style.width = Math.floor(BASE_W * scale) + 'px';
-    canvas.style.height = Math.floor(BASE_H * scale) + 'px';
+
+    const cssW = Math.max(320, Math.floor(BASE_W * scale));
+    const cssH = Math.max(180, Math.floor(BASE_H * scale));
+    const dpr = window.devicePixelRatio || 1;
+
+    // Guarantee at least Full HD (1920x1080) internal backing buffer and match HiDPI displays
+    const targetW = Math.max(1920, Math.min(2560, Math.round(cssW * dpr)));
+    const targetH = Math.round(targetW * (BASE_H / BASE_W));
+
+    canvas.width = targetW;
+    canvas.height = targetH;
+    RENDER_SCALE = targetW / BASE_W;
+
+    canvas.style.width = cssW + 'px';
+    canvas.style.height = cssH + 'px';
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
 }
 resizeCanvas();
 window.addEventListener('resize', resizeCanvas);
@@ -42,6 +57,12 @@ const ELEMENTS = {
 };
 
 // ─── Input Handling ──────────────────────────────────────────
+const SOUND_BTN = { x: BASE_W - 116, y: 128, w: 96, h: 22 };
+function isInSoundBtn(mx, my) {
+    return mx >= SOUND_BTN.x && mx <= SOUND_BTN.x + SOUND_BTN.w &&
+           my >= SOUND_BTN.y && my <= SOUND_BTN.y + SOUND_BTN.h;
+}
+
 const keys = {};
 const mouse = {
     screenX: BASE_W / 2,
@@ -53,6 +74,14 @@ const mouse = {
 };
 
 window.addEventListener('keydown', e => {
+    if (typeof SoundSystem !== 'undefined') SoundSystem.unlock();
+
+    if (e.code === 'KeyM' && typeof SoundSystem !== 'undefined') {
+        SoundSystem.toggleMute();
+        e.preventDefault();
+        return;
+    }
+
     // Disable all keyboard input during 3-Card Upgrade selection (player must choose by clicking)
     if (gameState === 'upgrade') {
         e.preventDefault();
@@ -75,11 +104,13 @@ window.addEventListener('keydown', e => {
                 spawnFloat(player.x, player.y - player.bodyRadius - 15, `Elemen ${ELEMENTS[elKey].name} Terkunci (Wave ${reqWave})!`, '#a4b0be', 0.9);
             }
             if (typeof doShake === 'function') doShake(1.5, 0.05);
+            if (typeof SoundSystem !== 'undefined') SoundSystem.playError();
             e.preventDefault();
             return;
         }
         if (player.queue.length < 3) {
             player.queue.push(elKey);
+            if (typeof SoundSystem !== 'undefined') SoundSystem.playElementSelect(elKey, player.queue.length);
             if (typeof spawnBurst === 'function') {
                 spawnBurst(player.x, player.y - player.bodyRadius - 20, ELEMENTS[elKey].color, 5, 50, 3, 0.25);
             }
@@ -87,27 +118,46 @@ window.addEventListener('keydown', e => {
         e.preventDefault();
     }
     if (e.code === 'Space' && (gameState === 'start' || gameState === 'dead') && typeof startGame === 'function') {
+        if (typeof SoundSystem !== 'undefined') SoundSystem.playUiClick();
         startGame();
     }
     if (e.code === 'Escape') {
-        if (gameState === 'playing') gameState = 'paused';
-        else if (gameState === 'paused') gameState = 'playing';
+        if (gameState === 'playing') {
+            gameState = 'paused';
+            if (typeof SoundSystem !== 'undefined') SoundSystem.playUiClick();
+        } else if (gameState === 'paused') {
+            gameState = 'playing';
+            if (typeof SoundSystem !== 'undefined') SoundSystem.playUiClick();
+        }
     }
     if (e.code === 'Backspace' && gameState === 'playing' && typeof player !== 'undefined') {
-        player.queue.pop();
+        if (player.queue.length > 0) {
+            player.queue.pop();
+            if (typeof SoundSystem !== 'undefined') SoundSystem.playElementRemove();
+        }
         e.preventDefault();
     }
 });
 
 window.addEventListener('keyup', e => { keys[e.code] = false; });
 
-canvas.addEventListener('mousemove', e => {
+function syncMousePos(e) {
     const rect = canvas.getBoundingClientRect();
-    mouse.screenX = (e.clientX - rect.left) / scale;
-    mouse.screenY = (e.clientY - rect.top) / scale;
+    if (rect.width > 0 && rect.height > 0) {
+        mouse.screenX = ((e.clientX - rect.left) / rect.width) * BASE_W;
+        mouse.screenY = ((e.clientY - rect.top) / rect.height) * BASE_H;
+    }
     if (typeof camera !== 'undefined') {
         mouse.x = mouse.screenX + camera.x;
         mouse.y = mouse.screenY + camera.y;
+    }
+}
+
+canvas.addEventListener('mousemove', e => {
+    syncMousePos(e);
+    if (isInSoundBtn(mouse.screenX, mouse.screenY)) {
+        canvas.style.cursor = 'pointer';
+        return;
     }
     if (gameState === 'upgrade' && typeof getUpgradeCardAtPos === 'function') {
         hoveredUpgradeCard = getUpgradeCardAtPos(mouse.screenX, mouse.screenY);
@@ -119,7 +169,14 @@ canvas.addEventListener('mousemove', e => {
 
 canvas.addEventListener('mousedown', e => {
     e.preventDefault();
+    if (typeof SoundSystem !== 'undefined') SoundSystem.unlock();
+    syncMousePos(e);
     if (e.button === 0) {
+        if (isInSoundBtn(mouse.screenX, mouse.screenY) && typeof SoundSystem !== 'undefined') {
+            SoundSystem.toggleMute();
+            return;
+        }
+
         // Check if click was on 3-Card Upgrade selection
         if (gameState === 'upgrade' && typeof getUpgradeCardAtPos === 'function' && typeof selectUpgradeCard === 'function') {
             const idx = getUpgradeCardAtPos(mouse.screenX, mouse.screenY);
@@ -153,8 +210,10 @@ canvas.addEventListener('mousedown', e => {
                             spawnFloat(player.x, player.y - player.bodyRadius - 15, `Elemen ${ELEMENTS[k].name} Terkunci (Wave ${reqWave})!`, '#a4b0be', 0.9);
                         }
                         if (typeof doShake === 'function') doShake(1.5, 0.05);
+                        if (typeof SoundSystem !== 'undefined') SoundSystem.playError();
                     } else if (player.queue.length < 3) {
                         player.queue.push(k);
+                        if (typeof SoundSystem !== 'undefined') SoundSystem.playElementSelect(k, player.queue.length);
                         if (typeof spawnBurst === 'function') {
                             spawnBurst(player.x, player.y - player.bodyRadius - 20, ELEMENTS[k].color, 5, 50, 3, 0.25);
                         }
@@ -171,6 +230,7 @@ canvas.addEventListener('mousedown', e => {
                 if (mx >= qx && mx <= qx + btnSize && my >= qy && my <= qy + btnSize) {
                     if (player.queue.length > i) {
                         player.queue.splice(i, 1);
+                        if (typeof SoundSystem !== 'undefined') SoundSystem.playElementRemove();
                     }
                     return; // Consumed by queue click
                 }

@@ -166,6 +166,7 @@ function selectUpgradeCard(index) {
     card.apply();
 
     // Sound / Float notification & celebratory VFX
+    if (typeof SoundSystem !== 'undefined') SoundSystem.playUpgradeSelect(card.isRare);
     if (typeof spawnFloat === 'function') {
         spawnFloat(player.x, player.y - player.bodyRadius - 26, `+ ${card.name}!`, card.color, 2.0);
     }
@@ -291,6 +292,7 @@ function updateXpGems(dt) {
         }
 
         if (d < p.bodyRadius + g.size + 4) {
+            if (typeof SoundSystem !== 'undefined') SoundSystem.playXpPickup(g.value);
             addPlayerXp(g.value);
             if (typeof spawnBurst === 'function') {
                 spawnBurst(g.x, g.y, g.color, 7, 85, 2.8, 0.28);
@@ -321,6 +323,7 @@ function addPlayerXp(amount) {
         pendingLevelUps++;
 
         // Celebratory visual and audio effects
+        if (typeof SoundSystem !== 'undefined') SoundSystem.playLevelUp();
         if (typeof spawnFloat === 'function') {
             spawnFloat(player.x, player.y - player.bodyRadius - 26, `LEVEL UP! [LV. ${player.level}]`, '#f1c40f', 1.7);
         }
@@ -337,60 +340,96 @@ function addPlayerXp(amount) {
     }
 }
 
-// ─── Render XP Gems (World-Space) ────────────────────────────
+// ─── Render XP Gems (Sparkling Forest Mana Crystals) ─────────
 function drawXpGems() {
+    const now = Date.now();
     for (const g of xpGems) {
-        const bob = Math.sin(Date.now() * 0.006 + g.bobPhase) * 2.5;
+        const bob = Math.sin(now * 0.006 + g.bobPhase) * 2.6;
         const y = g.y + bob;
         const r = g.size;
 
         ctx.save();
         ctx.translate(g.x, y);
 
-        // Drop shadow under gem
+        // Ground drop shadow
         ctx.save();
-        ctx.scale(1, 0.45);
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+        ctx.scale(1, 0.42);
+        ctx.fillStyle = 'rgba(6, 20, 10, 0.36)';
         ctx.beginPath();
-        ctx.arc(0, r * 1.6, r * 1.1, 0, Math.PI * 2);
+        ctx.arc(0, r * 1.9, r * 1.15, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
 
-        // Pulsing glow halo
-        const glowAlpha = 0.25 + 0.15 * Math.sin(Date.now() * 0.008 + g.bobPhase);
-        ctx.fillStyle = g.glow;
+        // Pulsing luminous crystal halo
+        const glowAlpha = 0.28 + 0.16 * Math.sin(now * 0.008 + g.bobPhase);
+        const aura = ctx.createRadialGradient(0, 0, 1, 0, 0, r * 2.4);
+        aura.addColorStop(0, g.glow);
+        aura.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = aura;
         ctx.globalAlpha = glowAlpha;
         ctx.beginPath();
-        ctx.arc(0, 0, r * 2.1, 0, Math.PI * 2);
+        ctx.arc(0, 0, r * 2.4, 0, Math.PI * 2);
         ctx.fill();
 
-        // Faceted Diamond Rhombus Sprite
+        // High-value crystal orbit ring
+        if (g.value >= 15) {
+            ctx.globalAlpha = 0.6;
+            ctx.strokeStyle = g.glow;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, r * 1.7, r * 0.7, now * 0.003 + g.bobPhase, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        // Faceted Diamond Crystal Body
         ctx.globalAlpha = 1.0;
-        ctx.strokeStyle = '#181b22';
-        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = '#0f2616';
+        ctx.lineWidth = 1.7;
         ctx.lineJoin = 'round';
 
         ctx.fillStyle = g.color;
         ctx.beginPath();
-        ctx.moveTo(0, -r * 1.3);
-        ctx.lineTo(r, 0);
-        ctx.lineTo(0, r * 1.3);
-        ctx.lineTo(-r, 0);
+        ctx.moveTo(0, -r * 1.35);
+        ctx.lineTo(r * 0.95, 0);
+        ctx.lineTo(0, r * 1.35);
+        ctx.lineTo(-r * 0.95, 0);
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
 
+        // Bright sunlit left-top crystal facet
         ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
         ctx.beginPath();
-        ctx.moveTo(0, -r * 1.3);
+        ctx.moveTo(0, -r * 1.35);
         ctx.lineTo(0, 0);
-        ctx.lineTo(-r, 0);
+        ctx.lineTo(-r * 0.95, 0);
         ctx.closePath();
         ctx.fill();
 
-        ctx.fillStyle = '#ffffff';
+        // Deep bottom-right crystal facet
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
         ctx.beginPath();
-        ctx.arc(-r * 0.25, -r * 0.35, 1.2, 0, Math.PI * 2);
+        ctx.moveTo(r * 0.95, 0);
+        ctx.lineTo(0, r * 1.35);
+        ctx.lineTo(0, 0);
+        ctx.closePath();
+        ctx.fill();
+
+        // Crisp 4-point star sparkle twinkle
+        const twinkle = 0.5 + 0.5 * Math.sin(now * 0.01 + g.bobPhase * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.globalAlpha = 0.65 + 0.35 * twinkle;
+        const sr = 2.0 + twinkle * 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.25, -r * 0.4 - sr);
+        ctx.lineTo(-r * 0.25 + sr * 0.28, -r * 0.4 - sr * 0.28);
+        ctx.lineTo(-r * 0.25 + sr, -r * 0.4);
+        ctx.lineTo(-r * 0.25 + sr * 0.28, -r * 0.4 + sr * 0.28);
+        ctx.lineTo(-r * 0.25, -r * 0.4 + sr);
+        ctx.lineTo(-r * 0.25 - sr * 0.28, -r * 0.4 + sr * 0.28);
+        ctx.lineTo(-r * 0.25 - sr, -r * 0.4);
+        ctx.lineTo(-r * 0.25 - sr * 0.28, -r * 0.4 - sr * 0.28);
+        ctx.closePath();
         ctx.fill();
 
         ctx.restore();

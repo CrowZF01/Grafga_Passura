@@ -1,50 +1,51 @@
 // ============================================================
 //  PASSURA: Elemental Arena — js/ui.js
-//  Dark Fantasy Heads-Up Display (HUD), Scrying Radar & Overlays
+//  Enchanted Forest Heads-Up Display (HUD), Radar & Overlays
 // ============================================================
 
 const DF_FONT_DISPLAY = '"Cinzel Decorative", "Cinzel", "Palatino Linotype", Georgia, serif';
 const DF_FONT_TITLE = '"Cinzel", "Palatino Linotype", "Book Antiqua", Georgia, serif';
 const DF_FONT_BODY = '"Crimson Pro", "Palatino Linotype", Georgia, serif';
-const DF_FONT_UI = '"Cinzel", "Segoe UI", sans-serif';
+const DF_FONT_UI = '"Plus Jakarta Sans", "Cinzel", "Segoe UI", sans-serif';
 
 const DF_PALETTE = {
-    obsidian: '#0c0a12',
-    obsidianMid: '#15111d',
-    obsidianLight: '#1f192b',
-    iron: '#2d2638',
-    gold: '#d4af37',
-    goldBright: '#f5d97e',
-    goldDim: '#7a6026',
-    crimson: '#c0392b',
-    crimsonBright: '#ef4444',
-    crimsonDark: '#5c0f18',
-    parchment: '#ede2cc',
-    parchmentMuted: '#a6987e',
-    parchmentDim: '#6c6150',
-    manaDark: '#10244a',
-    manaBright: '#3b82f6',
+    forestDeep: '#091f12',
+    forestMid: '#123821',
+    forestLight: '#1c5431',
+    moss: '#2c7542',
+    gold: '#e0b84c',
+    goldBright: '#fef08a',
+    goldDim: '#8f7228',
+    leafBright: '#86efac',
+    leafMid: '#4ade80',
+    crimson: '#ef4444',
+    crimsonDark: '#7f1d1d',
+    parchment: '#f8f3e3',
+    parchmentMuted: '#c5d6bf',
+    parchmentDim: '#7fa382',
+    manaDark: '#0c2747',
+    manaBright: '#38bdf8',
     xpDark: '#064e3b',
-    xpBright: '#10b981'
+    xpBright: '#4ade80'
 };
 
-// ─── Dark Fantasy Drawing Primitives ─────────────────────────
+// ─── Enchanted Forest Panel & Botanical Primitives ───────────
 function drawOrnatePanel(x, y, w, h, radius = 8, opts = {}) {
     const {
-        topColor = 'rgba(22, 18, 30, 0.95)',
-        bottomColor = 'rgba(10, 8, 15, 0.97)',
+        topColor = 'rgba(17, 48, 28, 0.92)',
+        bottomColor = 'rgba(8, 25, 14, 0.96)',
         borderColor = DF_PALETTE.goldDim,
-        innerBorderColor = 'rgba(212, 175, 55, 0.18)',
+        innerBorderColor = 'rgba(134, 239, 172, 0.22)',
         borderWidth = 2,
         cornerSize = 8,
-        cornerColor = DF_PALETTE.gold,
+        cornerColor = DF_PALETTE.goldBright,
         drawCorners = true,
         shadow = true
     } = opts;
 
     ctx.save();
     if (shadow) {
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+        ctx.fillStyle = 'rgba(4, 16, 8, 0.5)';
         ctx.beginPath();
         ctx.roundRect(x + 2, y + 4, w, h, radius);
         ctx.fill();
@@ -59,12 +60,12 @@ function drawOrnatePanel(x, y, w, h, radius = 8, opts = {}) {
     ctx.roundRect(x, y, w, h, radius);
     ctx.fill();
 
-    // Outer metallic border
+    // Outer metallic-woodland rim
     ctx.strokeStyle = borderColor;
     ctx.lineWidth = borderWidth;
     ctx.stroke();
 
-    // Subtle recessed inner filigree line
+    // Delicate inner leaf-gold filigree line
     if (innerBorderColor && w > 16 && h > 16) {
         ctx.strokeStyle = innerBorderColor;
         ctx.lineWidth = 1;
@@ -74,23 +75,23 @@ function drawOrnatePanel(x, y, w, h, radius = 8, opts = {}) {
     }
 
     if (drawCorners && cornerSize > 0) {
-        drawGothicCorners(x, y, w, h, cornerSize, cornerColor);
+        drawForestCorners(x, y, w, h, cornerSize, cornerColor);
     }
     ctx.restore();
 }
 
-function drawGothicCorners(x, y, w, h, size = 8, color = DF_PALETTE.gold) {
+function drawForestCorners(x, y, w, h, size = 8, color = DF_PALETTE.goldBright) {
     ctx.save();
     ctx.strokeStyle = color;
-    ctx.fillStyle = color;
+    ctx.fillStyle = DF_PALETTE.leafMid;
     ctx.lineWidth = 1.6;
-    ctx.lineCap = 'square';
+    ctx.lineCap = 'round';
 
     const corners = [
-        [x + 1, y + 1, 1, 1],
-        [x + w - 1, y + 1, -1, 1],
-        [x + 1, y + h - 1, 1, -1],
-        [x + w - 1, y + h - 1, -1, -1]
+        [x + 1.5, y + 1.5, 1, 1],
+        [x + w - 1.5, y + 1.5, -1, 1],
+        [x + 1.5, y + h - 1.5, 1, -1],
+        [x + w - 1.5, y + h - 1.5, -1, -1]
     ];
 
     for (const [cx, cy, dx, dy] of corners) {
@@ -100,15 +101,11 @@ function drawGothicCorners(x, y, w, h, size = 8, color = DF_PALETTE.gold) {
         ctx.lineTo(cx, cy + dy * size);
         ctx.stroke();
 
-        // Tiny diamond stud
-        const sx = cx + dx * 3.5;
-        const sy = cy + dy * 3.5;
+        // Tiny glowing emerald leaf bud
+        const lx = cx + dx * 4.2;
+        const ly = cy + dy * 4.2;
         ctx.beginPath();
-        ctx.moveTo(sx, sy - 1.8);
-        ctx.lineTo(sx + 1.8, sy);
-        ctx.lineTo(sx, sy + 1.8);
-        ctx.lineTo(sx - 1.8, sy);
-        ctx.closePath();
+        ctx.ellipse(lx, ly, 2.4, 1.4, (dx * dy > 0 ? Math.PI / 4 : -Math.PI / 4), 0, Math.PI * 2);
         ctx.fill();
     }
     ctx.restore();
@@ -117,44 +114,43 @@ function drawGothicCorners(x, y, w, h, size = 8, color = DF_PALETTE.gold) {
 function drawRuneDivider(cx, y, halfW, color = DF_PALETTE.gold) {
     ctx.save();
     const grad = ctx.createLinearGradient(cx - halfW, y, cx + halfW, y);
-    grad.addColorStop(0, 'rgba(212, 175, 55, 0)');
+    grad.addColorStop(0, 'rgba(134, 239, 172, 0)');
     grad.addColorStop(0.25, color);
     grad.addColorStop(0.5, DF_PALETTE.goldBright);
     grad.addColorStop(0.75, color);
-    grad.addColorStop(1, 'rgba(212, 175, 55, 0)');
+    grad.addColorStop(1, 'rgba(134, 239, 172, 0)');
 
     ctx.strokeStyle = grad;
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(cx - halfW, y);
-    ctx.lineTo(cx - 8, y);
-    ctx.moveTo(cx + 8, y);
+    ctx.lineTo(cx - 10, y);
+    ctx.moveTo(cx + 10, y);
     ctx.lineTo(cx + halfW, y);
     ctx.stroke();
 
-    // Central diamond rune
-    ctx.fillStyle = DF_PALETTE.goldBright;
-    ctx.strokeStyle = DF_PALETTE.obsidian;
-    ctx.lineWidth = 1;
+    // Central emerald-gold leaf diamond
+    ctx.fillStyle = DF_PALETTE.leafMid;
+    ctx.strokeStyle = DF_PALETTE.goldBright;
+    ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.moveTo(cx, y - 4.5);
-    ctx.lineTo(cx + 4.5, y);
-    ctx.lineTo(cx, y + 4.5);
-    ctx.lineTo(cx - 4.5, y);
+    ctx.moveTo(cx, y - 5);
+    ctx.lineTo(cx + 5, y);
+    ctx.lineTo(cx, y + 5);
+    ctx.lineTo(cx - 5, y);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
     ctx.restore();
 }
 
-function drawArcaneSigilCircle(cx, cy, radius, rotation, color = 'rgba(212, 175, 55, 0.16)') {
+function drawArcaneSigilCircle(cx, cy, radius, rotation, color = 'rgba(134, 239, 172, 0.22)') {
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(rotation);
     ctx.strokeStyle = color;
     ctx.lineWidth = 1.4;
 
-    // Outer & inner concentric rings
     ctx.beginPath();
     ctx.arc(0, 0, radius, 0, Math.PI * 2);
     ctx.stroke();
@@ -163,7 +159,6 @@ function drawArcaneSigilCircle(cx, cy, radius, rotation, color = 'rgba(212, 175,
     ctx.arc(0, 0, radius * 0.86, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Octagram / twin rotated squares
     for (let s = 0; s < 2; s++) {
         ctx.save();
         ctx.rotate((s * Math.PI) / 4);
@@ -172,7 +167,6 @@ function drawArcaneSigilCircle(cx, cy, radius, rotation, color = 'rgba(212, 175,
         ctx.restore();
     }
 
-    // 12 rune ticks around perimeter
     for (let i = 0; i < 12; i++) {
         const ang = (i * Math.PI) / 6;
         ctx.beginPath();
@@ -184,7 +178,7 @@ function drawArcaneSigilCircle(cx, cy, radius, rotation, color = 'rgba(212, 175,
     ctx.restore();
 }
 
-function drawEngravedText(text, x, y, fill, stroke = '#07050a', lineWidth = 3) {
+function drawEngravedText(text, x, y, fill, stroke = '#061a0e', lineWidth = 3) {
     ctx.lineJoin = 'round';
     ctx.strokeStyle = stroke;
     ctx.lineWidth = lineWidth;
@@ -193,30 +187,53 @@ function drawEngravedText(text, x, y, fill, stroke = '#07050a', lineWidth = 3) {
     ctx.fillText(text, x, y);
 }
 
+// ─── Sound / Mute Toggle Pill (Top-Right below Radar) ────────
+function drawSoundButton() {
+    if (typeof SOUND_BTN === 'undefined') return;
+    const isMuted = (typeof SoundSystem !== 'undefined' && SoundSystem.isMuted());
+    const hovered = (typeof isInSoundBtn === 'function' && isInSoundBtn(mouse.screenX, mouse.screenY));
+
+    drawOrnatePanel(SOUND_BTN.x, SOUND_BTN.y, SOUND_BTN.w, SOUND_BTN.h, 5, {
+        topColor: isMuted ? 'rgba(46, 18, 22, 0.92)' : (hovered ? 'rgba(28, 76, 44, 0.96)' : 'rgba(15, 44, 26, 0.92)'),
+        bottomColor: isMuted ? 'rgba(20, 8, 12, 0.96)' : 'rgba(8, 24, 14, 0.96)',
+        borderColor: isMuted ? '#ef4444' : (hovered ? DF_PALETTE.goldBright : DF_PALETTE.goldDim),
+        innerBorderColor: null,
+        drawCorners: false,
+        shadow: false
+    });
+
+    ctx.save();
+    ctx.font = `800 9.5px ${DF_FONT_UI}`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = isMuted ? '#fca5a5' : DF_PALETTE.goldBright;
+    ctx.fillText(isMuted ? '🔇 BISU [M]' : '🔊 SUARA [M]', SOUND_BTN.x + SOUND_BTN.w / 2, SOUND_BTN.y + 14.5);
+    ctx.restore();
+}
+
 // ─── Main HUD ────────────────────────────────────────────────
 function drawHUD() {
     ctx.save();
 
-    // Subtle atmospheric dungeon edge vignette (keeps center crisp & bright)
+    // Very light sunlit canopy rim depth (keeps entire forest crisp, bright & alive)
     const vig = ctx.createRadialGradient(
-        BASE_W / 2, BASE_H / 2, BASE_H * 0.42,
-        BASE_W / 2, BASE_H / 2, BASE_W * 0.65
+        BASE_W / 2, BASE_H / 2, BASE_H * 0.55,
+        BASE_W / 2, BASE_H / 2, BASE_W * 0.72
     );
     vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    vig.addColorStop(1, 'rgba(4, 3, 8, 0.48)');
+    vig.addColorStop(1, 'rgba(6, 26, 13, 0.22)');
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, BASE_W, BASE_H);
 
-    // ── 0. Top-Screen Soul / XP Conduit Bar ──
+    // ── 0. Top-Screen Nature Soul / XP Conduit Bar ──
     const topXpPct = clamp((player.xp || 0) / (player.nextXp || 20), 0, 1);
-    ctx.fillStyle = 'rgba(10, 8, 15, 0.95)';
+    ctx.fillStyle = 'rgba(7, 24, 14, 0.92)';
     ctx.fillRect(0, 0, BASE_W, 8);
 
     if (topXpPct > 0) {
         const xpGrad = ctx.createLinearGradient(0, 0, BASE_W * topXpPct, 0);
-        xpGrad.addColorStop(0, '#065f46');
-        xpGrad.addColorStop(0.7, '#10b981');
-        xpGrad.addColorStop(1, '#6ee7b7');
+        xpGrad.addColorStop(0, '#16a34a');
+        xpGrad.addColorStop(0.7, '#4ade80');
+        xpGrad.addColorStop(1, '#bef264');
         ctx.fillStyle = xpGrad;
         ctx.fillRect(0, 1, BASE_W * topXpPct, 5);
     }
@@ -225,15 +242,15 @@ function drawHUD() {
         ctx.fillStyle = DF_PALETTE.goldBright;
         ctx.fillRect(BASE_W * topXpPct - 2, 0, 3, 7);
     }
-    ctx.fillStyle = 'rgba(212, 175, 55, 0.38)';
+    ctx.fillStyle = 'rgba(134, 239, 172, 0.35)';
     ctx.fillRect(0, 7, BASE_W, 1);
 
-    // ── 1. Top-Left: Gothic Medallion Portrait & Vitals ──
+    // ── 1. Top-Left: Enchanted Forest Portrait & Vitals ──
     const avatarX = 40, avatarY = 40, avatarR = 24;
 
-    // HP Bar (Blood Crimson)
+    // HP Bar (Vibrant Ruby-Coral)
     const hpX = avatarX + avatarR + 10, hpY = avatarY - avatarR + 4, hpW = 160, hpH = 18;
-    ctx.fillStyle = '#120b12';
+    ctx.fillStyle = 'rgba(12, 28, 18, 0.92)';
     ctx.beginPath();
     ctx.roundRect(hpX, hpY, hpW, hpH, 5);
     ctx.fill();
@@ -241,38 +258,31 @@ function drawHUD() {
     const hpPct = clamp(player.hp / player.maxHp, 0, 1);
     if (hpPct > 0) {
         const hpGrad = ctx.createLinearGradient(hpX, hpY, hpX, hpY + hpH);
-        hpGrad.addColorStop(0, '#ef4444');
-        hpGrad.addColorStop(0.45, '#b91c1c');
-        hpGrad.addColorStop(1, '#680912');
+        hpGrad.addColorStop(0, '#f87171');
+        hpGrad.addColorStop(0.45, '#dc2626');
+        hpGrad.addColorStop(1, '#7f1d1d');
         ctx.fillStyle = hpGrad;
         ctx.beginPath();
         ctx.roundRect(hpX + 1, hpY + 1, Math.max(0, (hpW - 2) * hpPct), hpH - 2, 4);
         ctx.fill();
 
-        // Top blood-glass sheen
-        ctx.fillStyle = 'rgba(255, 220, 220, 0.16)';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
         ctx.fillRect(hpX + 4, hpY + 2, Math.max(0, (hpW - 8) * hpPct), 3);
     }
 
-    ctx.strokeStyle = DF_PALETTE.goldDim;
-    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = DF_PALETTE.gold;
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.roundRect(hpX, hpY, hpW, hpH, 5);
     ctx.stroke();
 
-    ctx.strokeStyle = 'rgba(245, 217, 126, 0.28)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.roundRect(hpX + 1.5, hpY + 1.5, hpW - 3, hpH - 3, 4);
-    ctx.stroke();
-
-    ctx.font = `700 9.5px ${DF_FONT_UI}`;
+    ctx.font = `800 9.5px ${DF_FONT_UI}`;
     ctx.textAlign = 'center';
-    drawEngravedText(`${Math.ceil(player.hp)} / ${player.maxHp}`, hpX + hpW / 2 + 4, hpY + 12.5, DF_PALETTE.parchment, '#09060c', 2.4);
+    drawEngravedText(`${Math.ceil(player.hp)} / ${player.maxHp}`, hpX + hpW / 2 + 4, hpY + 12.5, '#ffffff', '#081b0f', 2.4);
 
-    // Mana Bar (Eldritch Sapphire)
+    // Mana Bar (Crystal Forest Spring Azure)
     const manaX = hpX, manaY = hpY + hpH + 6, manaW = 145, manaH = 14;
-    ctx.fillStyle = '#0c0f1b';
+    ctx.fillStyle = 'rgba(10, 24, 28, 0.92)';
     ctx.beginPath();
     ctx.roundRect(manaX, manaY, manaW, manaH, 4);
     ctx.fill();
@@ -280,24 +290,24 @@ function drawHUD() {
     const manaPct = clamp(player.mana / player.maxMana, 0, 1);
     if (manaPct > 0) {
         const manaGrad = ctx.createLinearGradient(manaX, manaY, manaX, manaY + manaH);
-        manaGrad.addColorStop(0, '#60a5fa');
-        manaGrad.addColorStop(0.45, '#2563eb');
-        manaGrad.addColorStop(1, '#172554');
+        manaGrad.addColorStop(0, '#38bdf8');
+        manaGrad.addColorStop(0.5, '#0284c7');
+        manaGrad.addColorStop(1, '#0c4a6e');
         ctx.fillStyle = manaGrad;
         ctx.beginPath();
         ctx.roundRect(manaX + 1, manaY + 1, Math.max(0, (manaW - 2) * manaPct), manaH - 2, 3);
         ctx.fill();
     }
 
-    ctx.strokeStyle = '#6c5a37';
-    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = '#8f7228';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.roundRect(manaX, manaY, manaW, manaH, 4);
     ctx.stroke();
 
-    // XP Mini-Bar under Mana (Soul Emerald)
+    // XP Mini-Bar under Mana (Spring Emerald)
     const xpX = manaX, xpY = manaY + manaH + 5, xpW = 125, xpH = 8;
-    ctx.fillStyle = '#091112';
+    ctx.fillStyle = 'rgba(8, 22, 14, 0.92)';
     ctx.beginPath();
     ctx.roundRect(xpX, xpY, xpW, xpH, 3);
     ctx.fill();
@@ -305,42 +315,41 @@ function drawHUD() {
     const xpPct = clamp((player.xp || 0) / (player.nextXp || 20), 0, 1);
     if (xpPct > 0) {
         const miniXpGrad = ctx.createLinearGradient(xpX, xpY, xpX + xpW * xpPct, xpY);
-        miniXpGrad.addColorStop(0, '#047857');
-        miniXpGrad.addColorStop(1, '#34d399');
+        miniXpGrad.addColorStop(0, '#16a34a');
+        miniXpGrad.addColorStop(1, '#a3e635');
         ctx.fillStyle = miniXpGrad;
         ctx.beginPath();
         ctx.roundRect(xpX + 1, xpY + 1, Math.max(0, (xpW - 2) * xpPct), xpH - 2, 2);
         ctx.fill();
     }
 
-    ctx.strokeStyle = '#5c4d30';
+    ctx.strokeStyle = '#6c7a48';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.roundRect(xpX, xpY, xpW, xpH, 3);
     ctx.stroke();
 
-    // Circular Ornate Medallion Frame with Dark Hooded Mage
+    // Circular Forest-Gold Medallion Frame with Forest Mage
     ctx.save();
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+    ctx.fillStyle = 'rgba(4, 18, 8, 0.45)';
     ctx.beginPath();
     ctx.arc(avatarX + 1, avatarY + 3, avatarR + 3, 0, Math.PI * 2);
     ctx.fill();
 
     const medGrad = ctx.createRadialGradient(avatarX - 6, avatarY - 6, 3, avatarX, avatarY, avatarR);
-    medGrad.addColorStop(0, '#271e30');
-    medGrad.addColorStop(1, '#0d0a12');
+    medGrad.addColorStop(0, '#225934');
+    medGrad.addColorStop(1, '#0b2415');
     ctx.fillStyle = medGrad;
     ctx.beginPath();
     ctx.arc(avatarX, avatarY, avatarR, 0, Math.PI * 2);
     ctx.fill();
 
-    // Outer tarnished gold & inner bevel ring
     ctx.strokeStyle = DF_PALETTE.gold;
     ctx.lineWidth = 3;
     ctx.stroke();
 
-    ctx.strokeStyle = '#3b2c1a';
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = '#4ade80';
+    ctx.lineWidth = 1.1;
     ctx.beginPath();
     ctx.arc(avatarX, avatarY, avatarR + 2.2, 0, Math.PI * 2);
     ctx.stroke();
@@ -350,50 +359,55 @@ function drawHUD() {
     ctx.beginPath();
     ctx.arc(avatarX, avatarY, avatarR - 3, 0, Math.PI * 2);
     ctx.clip();
-    // Crimson-blood velvet hood
-    ctx.fillStyle = '#9b1c24';
+
+    // Emerald mantle shoulders
+    ctx.fillStyle = '#1b6b3a';
     ctx.beginPath();
-    ctx.arc(avatarX, avatarY + 2, 16.5, 0, Math.PI * 2);
+    ctx.arc(avatarX, avatarY + 14, 18, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#580d13';
+
+    // Crimson hood
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.arc(avatarX, avatarY + 1, 14.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#7f1d1d';
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // Shadowed cowl interior
-    ctx.fillStyle = '#09070d';
+    // Shadowed cowl face
+    ctx.fillStyle = '#140f14';
     ctx.beginPath();
-    ctx.arc(avatarX, avatarY + 2.5, 9.5, 0, Math.PI * 2);
+    ctx.arc(avatarX, avatarY + 2, 9, 0, Math.PI * 2);
     ctx.fill();
 
     // Glowing amber eyes
     ctx.fillStyle = DF_PALETTE.goldBright;
-    ctx.shadowColor = '#f59e0b';
-    ctx.shadowBlur = 6;
     ctx.beginPath();
     ctx.arc(avatarX - 3.2, avatarY + 1, 2.1, 0, Math.PI * 2);
     ctx.arc(avatarX + 3.2, avatarY + 1, 2.1, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    // Antique Gold Level Crest at Avatar Bottom
+    // Gold Level Crest at Avatar Bottom
     const badgeW = 48, badgeH = 16;
     const badgeX = avatarX - badgeW / 2;
     const badgeY = avatarY + avatarR - 5;
 
     const badgeGrad = ctx.createLinearGradient(badgeX, badgeY, badgeX, badgeY + badgeH);
-    badgeGrad.addColorStop(0, '#f3d97d');
-    badgeGrad.addColorStop(0.5, '#c99b2e');
-    badgeGrad.addColorStop(1, '#7c5c19');
+    badgeGrad.addColorStop(0, '#fef08a');
+    badgeGrad.addColorStop(0.5, '#d4af37');
+    badgeGrad.addColorStop(1, '#856015');
     ctx.fillStyle = badgeGrad;
-    ctx.strokeStyle = '#0c0910';
+    ctx.strokeStyle = '#091f12';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.roundRect(badgeX, badgeY, badgeW, badgeH, 5);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = '#120d08';
-    ctx.font = `900 9.5px ${DF_FONT_UI}`;
+    ctx.fillStyle = '#0b1e10';
+    ctx.font = `800 9.5px ${DF_FONT_UI}`;
     ctx.textAlign = 'center';
     ctx.fillText(`LV.${player.level || 1}`, avatarX, badgeY + 11.5);
 
@@ -406,40 +420,36 @@ function drawHUD() {
         const barY = 24;
 
         drawOrnatePanel(barX - 18, barY - 16, barW + 36, 44, 6, {
-            topColor: 'rgba(26, 12, 18, 0.96)',
-            bottomColor: 'rgba(10, 6, 12, 0.98)',
+            topColor: 'rgba(18, 44, 26, 0.95)',
+            bottomColor: 'rgba(8, 22, 13, 0.97)',
             borderColor: activeBoss.color,
-            innerBorderColor: 'rgba(212, 175, 55, 0.28)',
+            innerBorderColor: 'rgba(254, 240, 138, 0.25)',
             cornerColor: DF_PALETTE.goldBright,
             cornerSize: 8
         });
 
-        // Boss Title
         ctx.font = `800 12px ${DF_FONT_TITLE}`;
         ctx.textAlign = 'center';
         const titleText = `👑 ${activeBoss.name.toUpperCase()}  •  ${(activeBoss.title || 'BOSS').toUpperCase()}`;
-        drawEngravedText(titleText, BASE_W / 2, barY - 2, DF_PALETTE.parchment, '#08050a', 3);
+        drawEngravedText(titleText, BASE_W / 2, barY - 2, DF_PALETTE.parchment, '#061a0e', 3);
 
-        // HP Background
-        ctx.fillStyle = '#120a0e';
+        ctx.fillStyle = '#091a10';
         ctx.beginPath();
         ctx.roundRect(barX, barY + 4, barW, barH, 4);
         ctx.fill();
 
-        // HP Fill
         const bossHpPct = clamp(activeBoss.hp / activeBoss.maxHp, 0, 1);
         if (bossHpPct > 0) {
             const bossGrad = ctx.createLinearGradient(barX, barY + 4, barX, barY + 4 + barH);
             bossGrad.addColorStop(0, activeBoss.color);
-            bossGrad.addColorStop(1, '#4a0810');
+            bossGrad.addColorStop(1, activeBoss.darkColor || '#1e293b');
             ctx.fillStyle = bossGrad;
             ctx.beginPath();
             ctx.roundRect(barX + 1, barY + 5, Math.max(0, (barW - 2) * bossHpPct), barH - 2, 3);
             ctx.fill();
         }
 
-        // Subtle gothic segment ticks (quarters)
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
         ctx.lineWidth = 1.2;
         for (let q = 1; q <= 3; q++) {
             const qx = barX + (barW * q) / 4;
@@ -455,10 +465,9 @@ function drawHUD() {
         ctx.roundRect(barX, barY + 4, barW, barH, 4);
         ctx.stroke();
 
-        // HP Text
         ctx.font = `800 9.5px ${DF_FONT_UI}`;
         const hpStr = `${Math.ceil(activeBoss.hp)} / ${activeBoss.maxHp} HP`;
-        drawEngravedText(hpStr, BASE_W / 2, barY + 14.5, '#ffffff', '#09060a', 2.8);
+        drawEngravedText(hpStr, BASE_W / 2, barY + 14.5, '#ffffff', '#061a0e', 2.8);
 
         if (activeBoss.hp < activeBoss.maxHp * 0.35) {
             const pulse = 0.72 + 0.28 * Math.sin(Date.now() * 0.012);
@@ -466,26 +475,25 @@ function drawHUD() {
             ctx.globalAlpha = pulse;
             ctx.font = `900 11px ${DF_FONT_TITLE}`;
             ctx.textAlign = 'left';
-            drawEngravedText('🔥 ENRAGED', barX + barW + 24, barY + 12, '#ff4d4d', '#09060a', 3);
+            drawEngravedText('🔥 ENRAGED', barX + barW + 24, barY + 12, '#fb7185', '#061a0e', 3);
             ctx.restore();
         }
     }
 
-    // ── 2. Top-Right: Tactical Scrying Radar (Minimap) ──
+    // ── 2. Top-Right: Woodland Scrying Radar (Minimap) ──
     const mmW = 148, mmH = 106;
     const mmX = BASE_W - mmW - 20;
     const mmY = 16;
 
     drawOrnatePanel(mmX - 2, mmY - 2, mmW + 4, mmH + 4, 6, {
-        topColor: 'rgba(18, 15, 25, 0.96)',
-        bottomColor: 'rgba(10, 8, 14, 0.98)',
-        borderColor: DF_PALETTE.goldDim,
-        innerBorderColor: 'rgba(212, 175, 55, 0.22)',
-        cornerColor: DF_PALETTE.gold,
+        topColor: 'rgba(17, 48, 28, 0.94)',
+        bottomColor: 'rgba(8, 25, 14, 0.98)',
+        borderColor: DF_PALETTE.gold,
+        innerBorderColor: 'rgba(134, 239, 172, 0.25)',
+        cornerColor: DF_PALETTE.goldBright,
         cornerSize: 7
     });
 
-    // Clip to minimap interior
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(mmX + 1, mmY + 1, mmW - 2, mmH - 2, 4);
@@ -495,11 +503,7 @@ function drawHUD() {
         ctx.drawImage(miniMapCanvas, mmX, mmY, mmW, mmH);
     }
 
-    // Subtle dark sepia/obsidian tint & arcane grid lines on radar
-    ctx.fillStyle = 'rgba(12, 8, 18, 0.22)';
-    ctx.fillRect(mmX, mmY, mmW, mmH);
-
-    ctx.strokeStyle = 'rgba(212, 175, 55, 0.08)';
+    ctx.strokeStyle = 'rgba(254, 240, 138, 0.14)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(mmX + mmW / 2, mmY);
@@ -513,7 +517,7 @@ function drawHUD() {
     const camVY = mmY + (camera.y / WORLD_H) * mmH;
     const camVW = (BASE_W / WORLD_W) * mmW;
     const camVH = (BASE_H / WORLD_H) * mmH;
-    ctx.strokeStyle = 'rgba(237, 226, 204, 0.45)';
+    ctx.strokeStyle = 'rgba(254, 240, 138, 0.6)';
     ctx.lineWidth = 1.2;
     ctx.strokeRect(camVX, camVY, camVW, camVH);
 
@@ -523,7 +527,7 @@ function drawHUD() {
         const ex = mmX + (e.x / WORLD_W) * mmW;
         const ey = mmY + (e.y / WORLD_H) * mmH;
         const dotR = e.isBoss ? 5.5 : e.type === 'golem' ? 3.5 : 2.5;
-        const dotColor = e.isBoss ? DF_PALETTE.goldBright : e.type === 'wraith' ? '#a78bfa' : e.type === 'golem' ? '#f59e0b' : '#ef4444';
+        const dotColor = e.isBoss ? DF_PALETTE.goldBright : e.type === 'wraith' ? '#c084fc' : e.type === 'golem' ? '#fbbf24' : '#fb7185';
 
         ctx.fillStyle = dotColor;
         ctx.beginPath();
@@ -550,7 +554,7 @@ function drawHUD() {
 
     // XP Gems on Minimap
     if (typeof xpGems !== 'undefined') {
-        ctx.fillStyle = '#34d399';
+        ctx.fillStyle = '#bef264';
         for (const g of xpGems) {
             const gx = mmX + (g.x / WORLD_W) * mmW;
             const gy = mmY + (g.y / WORLD_H) * mmH;
@@ -566,7 +570,7 @@ function drawHUD() {
     ctx.beginPath();
     ctx.arc(px, py, 3.2, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#0c0a12';
+    ctx.strokeStyle = '#071a0e';
     ctx.lineWidth = 1.1;
     ctx.stroke();
 
@@ -577,18 +581,18 @@ function drawHUD() {
     ctx.lineTo(px + Math.cos(player.angle) * 6.5, py + Math.sin(player.angle) * 6.5);
     ctx.stroke();
 
-    ctx.restore(); // end clip
+    ctx.restore();
 
     // Engraved RADAR nameplate
     ctx.save();
-    ctx.fillStyle = 'rgba(12, 10, 18, 0.85)';
+    ctx.fillStyle = 'rgba(9, 28, 16, 0.88)';
     ctx.strokeStyle = DF_PALETTE.goldDim;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.roundRect(mmX + 4, mmY + 4, 48, 13, 2);
     ctx.fill(); ctx.stroke();
 
-    ctx.fillStyle = DF_PALETTE.gold;
+    ctx.fillStyle = DF_PALETTE.goldBright;
     ctx.font = `800 8px ${DF_FONT_UI}`;
     ctx.textAlign = 'center';
     ctx.fillText('RADAR', mmX + 28, mmY + 13.5);
@@ -598,15 +602,15 @@ function drawHUD() {
     const textRightX = mmX - 18;
     ctx.textAlign = 'right';
     ctx.font = `900 20px ${DF_FONT_TITLE}`;
-    drawEngravedText(`WAVE ${String(wave.number).padStart(2, '0')}`, textRightX, 37, DF_PALETTE.goldBright, '#07050a', 3.5);
+    drawEngravedText(`WAVE ${String(wave.number).padStart(2, '0')}`, textRightX, 37, DF_PALETTE.goldBright, '#061a0e', 3.5);
 
     ctx.font = `700 12.5px ${DF_FONT_UI}`;
-    drawEngravedText(`KILLS: ${wave.kills}`, textRightX, 57, DF_PALETTE.parchment, '#07050a', 3);
+    drawEngravedText(`KILLS: ${wave.kills}`, textRightX, 57, DF_PALETTE.parchment, '#061a0e', 3);
 
     const aliveCount = enemies.filter(e => !e.dead).length;
-    const enemyColor = aliveCount > 0 ? '#f87171' : '#34d399';
+    const enemyColor = aliveCount > 0 ? '#fca5a5' : '#86efac';
     ctx.font = `700 12px ${DF_FONT_UI}`;
-    drawEngravedText(`MUSUH: ${aliveCount}`, textRightX, 75, enemyColor, '#07050a', 3);
+    drawEngravedText(`MUSUH: ${aliveCount}`, textRightX, 75, enemyColor, '#061a0e', 3);
 
     // ── Off-screen Enemy Pointers ──
     for (const e of enemies) {
@@ -634,8 +638,8 @@ function drawHUD() {
         ctx.save();
         ctx.translate(arrowX, arrowY);
         ctx.rotate(ang);
-        ctx.fillStyle = e.isBoss ? DF_PALETTE.goldBright : '#dc2626';
-        ctx.strokeStyle = '#09070c';
+        ctx.fillStyle = e.isBoss ? DF_PALETTE.goldBright : '#ef4444';
+        ctx.strokeStyle = '#071a0e';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(9, 0);
@@ -689,12 +693,12 @@ function drawHUD() {
             ctx.font = `800 10px ${DF_FONT_UI}`;
             ctx.textAlign = 'center';
             const label = `📜 GULUNGAN ${s.name.toUpperCase()}`;
-            drawEngravedText(label, arrowX, arrowY + 17, DF_PALETTE.goldBright, '#07050a', 3.2);
+            drawEngravedText(label, arrowX, arrowY + 17, DF_PALETTE.goldBright, '#061a0e', 3.2);
             ctx.restore();
         }
     }
 
-    // ── 3. Bottom-Center: Elemental Grimoire Hotbar & Spell Queue ──
+    // ── 3. Bottom-Center: Enchanted Forest Grimoire Hotbar & Spell Queue ──
     // (Preserves exact coordinates used by js/config.js mouse hitboxes)
     const btnSize = 48, btnGap = 8;
     const totalEl = 4;
@@ -708,17 +712,17 @@ function drawHUD() {
     const barY = BASE_H - btnSize - 32;
     const queueStartX = startBarX + elBarW + 26;
 
-    // Arcane bridge rune connector between Elements & Queue trays
+    // Vine-Gold connector bridge between Elements & Queue trays
     ctx.save();
-    ctx.strokeStyle = DF_PALETTE.goldDim;
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = DF_PALETTE.gold;
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.moveTo(startBarX + elBarW + 10, barY + btnSize / 2);
     ctx.lineTo(queueStartX - 10, barY + btnSize / 2);
     ctx.stroke();
     ctx.restore();
 
-    // Grimoire Trays
+    // Forest Grimoire Trays
     drawOrnatePanel(startBarX - 12, barY - 10, elBarW + 24, btnSize + 20, 8, {
         borderColor: DF_PALETTE.goldDim,
         cornerSize: 7
@@ -738,13 +742,12 @@ function drawHUD() {
         const unlocked = isElementUnlocked(k);
 
         if (unlocked) {
-            // Obsidian rune stone with radial elemental aura
             const slotGrad = ctx.createRadialGradient(
                 bx + btnSize / 2, by + btnSize / 2, 4,
                 bx + btnSize / 2, by + btnSize / 2, btnSize * 0.72
             );
-            slotGrad.addColorStop(0, el.color + '40');
-            slotGrad.addColorStop(1, 'rgba(13, 10, 19, 0.96)');
+            slotGrad.addColorStop(0, el.color + '48');
+            slotGrad.addColorStop(1, 'rgba(10, 29, 17, 0.94)');
 
             ctx.fillStyle = slotGrad;
             ctx.strokeStyle = el.color;
@@ -753,14 +756,12 @@ function drawHUD() {
             ctx.roundRect(bx, by, btnSize, btnSize, 6);
             ctx.fill(); ctx.stroke();
 
-            // Inner antique gold rim
-            ctx.strokeStyle = 'rgba(212, 175, 55, 0.25)';
+            ctx.strokeStyle = 'rgba(254, 240, 138, 0.25)';
             ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.roundRect(bx + 3, by + 3, btnSize - 6, btnSize - 6, 4);
             ctx.stroke();
 
-            // Unlock flash pulse
             if (elementUnlockFlash[k] > 0) {
                 const flashAlpha = clamp(elementUnlockFlash[k] / 2.5, 0, 1);
                 ctx.save();
@@ -771,11 +772,9 @@ function drawHUD() {
                 ctx.restore();
             }
 
-            // Elemental glyph icon
             drawElementIcon(bx + btnSize / 2, by + btnSize / 2, 13, el);
 
-            // Keycap sigil pill on top
-            ctx.fillStyle = '#14101d';
+            ctx.fillStyle = '#0d2917';
             ctx.strokeStyle = DF_PALETTE.gold;
             ctx.lineWidth = 1.4;
             ctx.beginPath();
@@ -787,16 +786,14 @@ function drawHUD() {
             ctx.textAlign = 'center';
             ctx.fillText(el.key, bx + btnSize / 2, by - 5);
         } else {
-            // Locked iron-sealed rune tile
-            ctx.fillStyle = 'rgba(12, 10, 17, 0.94)';
-            ctx.strokeStyle = '#332b3e';
+            ctx.fillStyle = 'rgba(10, 25, 16, 0.9)';
+            ctx.strokeStyle = '#274d33';
             ctx.lineWidth = 1.8;
             ctx.beginPath();
             ctx.roundRect(bx, by, btnSize, btnSize, 6);
             ctx.fill(); ctx.stroke();
 
-            // Faint iron chain diagonal seal
-            ctx.strokeStyle = 'rgba(90, 78, 106, 0.25)';
+            ctx.strokeStyle = 'rgba(134, 239, 172, 0.16)';
             ctx.lineWidth = 1.5;
             ctx.beginPath();
             ctx.moveTo(bx + 5, by + 5);
@@ -805,46 +802,43 @@ function drawHUD() {
             ctx.lineTo(bx + 5, by + btnSize - 5);
             ctx.stroke();
 
-            drawElementIcon(bx + btnSize / 2, by + btnSize / 2 - 2, 12, el, 0.14, '#5a4e6a');
+            drawElementIcon(bx + btnSize / 2, by + btnSize / 2 - 2, 12, el, 0.16, '#86efac');
 
-            // Iron Padlock
             const lockCX = bx + btnSize / 2;
             const lockCY = by + btnSize / 2 + 1;
 
-            ctx.strokeStyle = '#9e9181';
+            ctx.strokeStyle = '#b6c9b4';
             ctx.lineWidth = 2.2;
             ctx.beginPath();
             ctx.arc(lockCX, lockCY - 4, 6, Math.PI, 0);
             ctx.stroke();
 
-            ctx.fillStyle = '#5c524a';
-            ctx.strokeStyle = '#0c0910';
+            ctx.fillStyle = '#5c6b58';
+            ctx.strokeStyle = '#091f12';
             ctx.lineWidth = 1.8;
             ctx.beginPath();
             ctx.roundRect(lockCX - 7.5, lockCY - 4, 15, 13, 3);
             ctx.fill(); ctx.stroke();
 
-            ctx.fillStyle = '#0c0910';
+            ctx.fillStyle = '#091f12';
             ctx.beginPath();
             ctx.arc(lockCX, lockCY + 1.5, 1.8, 0, Math.PI * 2);
             ctx.fill();
 
-            // Dimmed keycap pill
-            ctx.fillStyle = '#0e0b14';
-            ctx.strokeStyle = '#2d2638';
+            ctx.fillStyle = '#0b2214';
+            ctx.strokeStyle = '#2a5237';
             ctx.lineWidth = 1.2;
             ctx.beginPath();
             ctx.roundRect(bx + btnSize / 2 - 11, by - 16, 22, 15, 3);
             ctx.fill(); ctx.stroke();
 
-            ctx.fillStyle = '#5a5066';
+            ctx.fillStyle = '#7fa382';
             ctx.font = `700 10.5px ${DF_FONT_UI}`;
             ctx.textAlign = 'center';
             ctx.fillText(el.key, bx + btnSize / 2, by - 5);
 
-            // Unlock Wave Seal Label
             const reqWave = k === '2' ? 5 : k === '3' ? 10 : 15;
-            ctx.fillStyle = '#e05353';
+            ctx.fillStyle = '#fca5a5';
             ctx.font = `800 8.5px ${DF_FONT_UI}`;
             ctx.textAlign = 'center';
             ctx.fillText(`W-${reqWave}`, bx + btnSize / 2, by + btnSize + 12);
@@ -870,8 +864,8 @@ function drawHUD() {
                 qx + btnSize / 2, qy + btnSize / 2, 3,
                 qx + btnSize / 2, qy + btnSize / 2, btnSize * 0.7
             );
-            qGrad.addColorStop(0, isRecipeOnCd ? 'rgba(185, 28, 28, 0.42)' : el.color + '44');
-            qGrad.addColorStop(1, 'rgba(12, 9, 18, 0.96)');
+            qGrad.addColorStop(0, isRecipeOnCd ? 'rgba(185, 28, 28, 0.48)' : el.color + '48');
+            qGrad.addColorStop(1, 'rgba(10, 27, 16, 0.94)');
 
             ctx.fillStyle = qGrad;
             ctx.strokeStyle = isRecipeOnCd ? '#ef4444' : el.color;
@@ -880,29 +874,26 @@ function drawHUD() {
             ctx.roundRect(qx, qy, btnSize, btnSize, 6);
             ctx.fill(); ctx.stroke();
 
-            ctx.strokeStyle = isRecipeOnCd ? 'rgba(239, 68, 68, 0.35)' : 'rgba(212, 175, 55, 0.35)';
+            ctx.strokeStyle = isRecipeOnCd ? 'rgba(239, 68, 68, 0.35)' : 'rgba(254, 240, 138, 0.32)';
             ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.roundRect(qx + 3, qy + 3, btnSize - 6, btnSize - 6, 4);
             ctx.stroke();
 
-            // Draw elemental rune icon + small key index
             drawElementIcon(qx + btnSize / 2, qy + btnSize / 2 - 2, 11, el, isRecipeOnCd ? 0.55 : 0.95);
 
             ctx.font = `800 9.5px ${DF_FONT_UI}`;
             ctx.textAlign = 'center';
-            drawEngravedText(el.key, qx + btnSize / 2, qy + btnSize - 5, isRecipeOnCd ? '#fca5a5' : DF_PALETTE.parchment, '#09070c', 2.4);
+            drawEngravedText(el.key, qx + btnSize / 2, qy + btnSize - 5, isRecipeOnCd ? '#fca5a5' : DF_PALETTE.parchment, '#061a0e', 2.4);
         } else {
-            // Empty arcane rune socket
-            ctx.fillStyle = 'rgba(10, 8, 15, 0.85)';
-            ctx.strokeStyle = '#2d2638';
+            ctx.fillStyle = 'rgba(8, 23, 14, 0.85)';
+            ctx.strokeStyle = '#295236';
             ctx.lineWidth = 1.6;
             ctx.beginPath();
             ctx.roundRect(qx, qy, btnSize, btnSize, 6);
             ctx.fill(); ctx.stroke();
 
-            // Subtle engraved rune ring inside socket
-            ctx.strokeStyle = 'rgba(212, 175, 55, 0.14)';
+            ctx.strokeStyle = 'rgba(134, 239, 172, 0.16)';
             ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.arc(qx + btnSize / 2, qy + btnSize / 2, 11, 0, Math.PI * 2);
@@ -918,11 +909,11 @@ function drawHUD() {
 
         if (currentCd > 0) {
             drawOrnatePanel(tipX, tipY, tipW, tipH, 6, {
-                topColor: 'rgba(36, 12, 18, 0.96)',
-                bottomColor: 'rgba(16, 7, 11, 0.98)',
-                borderColor: '#dc2626',
-                innerBorderColor: 'rgba(239, 68, 68, 0.2)',
-                cornerColor: '#f87171',
+                topColor: 'rgba(42, 15, 20, 0.94)',
+                bottomColor: 'rgba(20, 8, 12, 0.96)',
+                borderColor: '#ef4444',
+                innerBorderColor: 'rgba(252, 165, 165, 0.2)',
+                cornerColor: '#fca5a5',
                 cornerSize: 5,
                 shadow: false
             });
@@ -933,22 +924,22 @@ function drawHUD() {
             ctx.fillStyle = '#ef4444';
             ctx.fillRect(tipX + 6, tipY + tipH - 4.5, (tipW - 12) * cdPct, 2.5);
 
-            ctx.fillStyle = '#fca5a5';
+            ctx.fillStyle = '#fecaca';
             ctx.font = `800 11px ${DF_FONT_UI}`;
             ctx.textAlign = 'center';
             ctx.fillText(`⏳ [COOLDOWN ${currentCd.toFixed(1)}s]  ${spell.name}  —  Rotasi ke mantra lain!`, BASE_W / 2, tipY + 17);
         } else {
             drawOrnatePanel(tipX, tipY, tipW, tipH, 6, {
-                topColor: 'rgba(16, 26, 22, 0.96)',
-                bottomColor: 'rgba(9, 14, 13, 0.98)',
-                borderColor: '#10b981',
-                innerBorderColor: 'rgba(212, 175, 55, 0.22)',
+                topColor: 'rgba(18, 52, 30, 0.94)',
+                bottomColor: 'rgba(10, 30, 17, 0.96)',
+                borderColor: '#4ade80',
+                innerBorderColor: 'rgba(254, 240, 138, 0.25)',
                 cornerColor: DF_PALETTE.goldBright,
                 cornerSize: 5,
                 shadow: false
             });
 
-            ctx.fillStyle = '#6ee7b7';
+            ctx.fillStyle = '#bbf7d0';
             ctx.font = `800 11px ${DF_FONT_UI}`;
             ctx.textAlign = 'center';
             ctx.fillText(`✦ [SIAP] ${spell.name}  —  ${spell.desc}`, BASE_W / 2, tipY + 18);
@@ -959,11 +950,11 @@ function drawHUD() {
     drawSpellCooldownHUD(barY, !!spell);
 
     // ── Controls Hint Text (Bottom-most) ──
-    ctx.font = `600 10.5px ${DF_FONT_UI}`;
+    ctx.font = `700 10.5px ${DF_FONT_UI}`;
     ctx.textAlign = 'center';
     drawEngravedText(
         'WASD: Gerak  •  1-4: Racik Elemen  •  Klik Kiri: Tembak  •  Klik Kanan: Area  •  Backspace: Hapus',
-        BASE_W / 2, BASE_H - 9, 'rgba(237, 226, 204, 0.72)', '#07050a', 2.5
+        BASE_W / 2, BASE_H - 9, 'rgba(248, 243, 227, 0.85)', '#061a0e', 2.6
     );
 
     // ── Screen Banners ──
@@ -971,50 +962,50 @@ function drawHUD() {
     // 1. Boss Alert Banner
     if (wave.bossAlertTimer > 0) {
         drawOrnatePanel(BASE_W / 2 - 210, 74, 420, 48, 8, {
-            topColor: 'rgba(42, 11, 16, 0.96)',
-            bottomColor: 'rgba(16, 6, 10, 0.98)',
+            topColor: 'rgba(46, 16, 20, 0.95)',
+            bottomColor: 'rgba(20, 8, 12, 0.97)',
             borderColor: '#ef4444',
-            innerBorderColor: 'rgba(212, 175, 55, 0.25)',
+            innerBorderColor: 'rgba(254, 240, 138, 0.28)',
             cornerColor: DF_PALETTE.goldBright,
             cornerSize: 9
         });
 
         ctx.font = `900 15px ${DF_FONT_TITLE}`;
         ctx.textAlign = 'center';
-        drawEngravedText(`☠ PERINGATAN: BOSS BANGKIT! (WAVE ${wave.number}) ☠`, BASE_W / 2, 96, '#fca5a5', '#090406', 3);
+        drawEngravedText(`☠ PERINGATAN: BOSS BANGKIT! (WAVE ${wave.number}) ☠`, BASE_W / 2, 96, '#fecaca', '#090406', 3);
 
         ctx.font = `600 12px ${DF_FONT_BODY}`;
         ctx.fillStyle = DF_PALETTE.goldBright;
-        ctx.fillText('Tumbangkan Penguasa Kegelapan untuk Merebut Gulungan Elemen!', BASE_W / 2, 114);
+        ctx.fillText('Tumbangkan Penguasa Rimba untuk Merebut Gulungan Elemen!', BASE_W / 2, 114);
     }
 
     // 2. Element Unlock Celebration Banner
     if (activeUnlockBanner && activeUnlockBanner.timer > 0) {
         const b = activeUnlockBanner;
         drawOrnatePanel(BASE_W / 2 - 215, 74, 430, 52, 8, {
-            topColor: 'rgba(22, 18, 32, 0.97)',
-            bottomColor: 'rgba(10, 8, 16, 0.98)',
+            topColor: 'rgba(18, 52, 30, 0.96)',
+            bottomColor: 'rgba(8, 26, 15, 0.98)',
             borderColor: b.color,
-            innerBorderColor: 'rgba(212, 175, 55, 0.35)',
+            innerBorderColor: 'rgba(254, 240, 138, 0.35)',
             cornerColor: DF_PALETTE.goldBright,
             cornerSize: 9
         });
 
         ctx.font = `900 16px ${DF_FONT_TITLE}`;
         ctx.textAlign = 'center';
-        drawEngravedText(`✦ SEGEL ELEMEN [${b.name.toUpperCase()}] TERBUKA! ✦`, BASE_W / 2, 97, b.color, '#07050a', 3);
+        drawEngravedText(`✦ SEGEL ELEMEN [${b.name.toUpperCase()}] TERBUKA! ✦`, BASE_W / 2, 97, b.color, '#061a0e', 3);
 
         ctx.font = `600 12.5px ${DF_FONT_BODY}`;
         ctx.fillStyle = DF_PALETTE.parchment;
-        ctx.fillText(`Tekan tombol [${b.key}] untuk meracik mantra terlarang baru!`, BASE_W / 2, 116);
+        ctx.fillText(`Tekan tombol [${b.key}] untuk meracik mantra alam baru!`, BASE_W / 2, 116);
     }
 
     // 3. Waiting for Scroll Collection Banner
     if (wave.waitingForScroll) {
         const pulse = Math.sin(Date.now() * 0.008) * 3.5;
         drawOrnatePanel(BASE_W / 2 - 195, 78 + pulse, 390, 42, 7, {
-            topColor: 'rgba(28, 22, 14, 0.96)',
-            bottomColor: 'rgba(14, 10, 8, 0.98)',
+            topColor: 'rgba(28, 48, 20, 0.95)',
+            bottomColor: 'rgba(12, 26, 10, 0.98)',
             borderColor: DF_PALETTE.gold,
             cornerColor: DF_PALETTE.goldBright,
             cornerSize: 8
@@ -1022,23 +1013,25 @@ function drawHUD() {
 
         ctx.font = `800 13.5px ${DF_FONT_TITLE}`;
         ctx.textAlign = 'center';
-        drawEngravedText('📜 Ambil Gulungan Elemen untuk Melanjutkan!', BASE_W / 2, 104 + pulse, DF_PALETTE.goldBright, '#07050a', 3);
+        drawEngravedText('📜 Ambil Gulungan Elemen untuk Melanjutkan!', BASE_W / 2, 104 + pulse, DF_PALETTE.goldBright, '#061a0e', 3);
     }
 
     // 4. Between Waves Banner
     if (!wave.active && wave.betweenWaveTimer > 0 && !wave.waitingForScroll) {
         drawOrnatePanel(BASE_W / 2 - 170, 78, 340, 40, 7, {
-            topColor: 'rgba(16, 22, 20, 0.92)',
-            bottomColor: 'rgba(9, 12, 12, 0.95)',
-            borderColor: '#10b981',
-            cornerColor: DF_PALETTE.gold,
+            topColor: 'rgba(16, 48, 28, 0.92)',
+            bottomColor: 'rgba(8, 26, 15, 0.95)',
+            borderColor: '#4ade80',
+            cornerColor: DF_PALETTE.goldBright,
             cornerSize: 7
         });
 
         ctx.font = `800 14px ${DF_FONT_TITLE}`;
         ctx.textAlign = 'center';
-        drawEngravedText(`Wave ${wave.number + 1} dimulai dalam ${Math.ceil(wave.betweenWaveTimer)}s...`, BASE_W / 2, 103, '#6ee7b7', '#07050a', 3);
+        drawEngravedText(`Wave ${wave.number + 1} dimulai dalam ${Math.ceil(wave.betweenWaveTimer)}s...`, BASE_W / 2, 103, '#bbf7d0', '#061a0e', 3);
     }
+
+    drawSoundButton();
 
     ctx.restore();
 }
@@ -1073,7 +1066,7 @@ function drawSpellCooldownHUD(barY, hasQueueTooltip) {
                 items.push({
                     key,
                     name: spell.name,
-                    color: spell.color || '#10b981',
+                    color: spell.color || '#4ade80',
                     timer: 0,
                     maxCd: 1,
                     flashTimer: f,
@@ -1101,21 +1094,21 @@ function drawSpellCooldownHUD(barY, hasQueueTooltip) {
         ctx.save();
         if (item.isReady) {
             drawOrnatePanel(bx, by, badgeW, badgeH, 5, {
-                topColor: 'rgba(14, 34, 24, 0.96)',
-                bottomColor: 'rgba(8, 18, 14, 0.98)',
-                borderColor: '#10b981',
+                topColor: 'rgba(16, 52, 30, 0.94)',
+                bottomColor: 'rgba(8, 28, 16, 0.96)',
+                borderColor: '#4ade80',
                 drawCorners: false,
                 shadow: false
             });
 
-            ctx.fillStyle = '#6ee7b7';
+            ctx.fillStyle = '#bbf7d0';
             ctx.font = `800 10.5px ${DF_FONT_UI}`;
             ctx.textAlign = 'center';
             ctx.fillText(`✦ ${item.name} SIAP`, bx + badgeW / 2, by + 16.5);
         } else {
             drawOrnatePanel(bx, by, badgeW, badgeH, 5, {
-                topColor: 'rgba(20, 16, 28, 0.95)',
-                bottomColor: 'rgba(10, 8, 15, 0.98)',
+                topColor: 'rgba(17, 42, 26, 0.94)',
+                bottomColor: 'rgba(8, 22, 13, 0.96)',
                 borderColor: item.color,
                 drawCorners: false,
                 shadow: false
@@ -1147,36 +1140,105 @@ function drawSpellCooldownHUD(barY, hasQueueTooltip) {
     }
 }
 
-// ─── Screen Overlays (Start, Dead, Pause) ─────────────────────
+// ─── Screen Overlays (Living Forest Start, Dead, Pause) ──────
 function drawStartScreen() {
     const now = Date.now();
+    const t = now * 0.001;
     ctx.save();
 
-    // Abyssal radial dark fantasy backdrop
+    // 1. Vibrant Sunlit Enchanted Forest Glade Backdrop
     const bgGrad = ctx.createRadialGradient(
-        BASE_W / 2, BASE_H / 2 - 20, 40,
-        BASE_W / 2, BASE_H / 2, BASE_W * 0.65
+        BASE_W / 2, BASE_H * 0.25, 30,
+        BASE_W / 2, BASE_H / 2, BASE_W * 0.72
     );
-    bgGrad.addColorStop(0, '#1c1020');
-    bgGrad.addColorStop(0.55, '#0d0914');
-    bgGrad.addColorStop(1, '#050408');
+    bgGrad.addColorStop(0, '#3e8e41');
+    bgGrad.addColorStop(0.45, '#1b5329');
+    bgGrad.addColorStop(1, '#092111');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, BASE_W, BASE_H);
 
-    // Slowly rotating arcane summoning sigil behind title
-    drawArcaneSigilCircle(BASE_W / 2, BASE_H / 2 - 20, 215, now * 0.00018, 'rgba(212, 175, 55, 0.11)');
-    drawArcaneSigilCircle(BASE_W / 2, BASE_H / 2 - 20, 155, -now * 0.00025, 'rgba(192, 57, 43, 0.14)');
+    // 2. Distant Sunlit Canopy Sunbeams
+    for (let i = 0; i < 4; i++) {
+        const bx = 130 + i * 210 + Math.sin(t * 0.4 + i) * 28;
+        const beam = ctx.createLinearGradient(bx, 0, bx + 140, BASE_H);
+        beam.addColorStop(0, 'rgba(254, 249, 195, 0.16)');
+        beam.addColorStop(0.7, 'rgba(163, 230, 53, 0.06)');
+        beam.addColorStop(1, 'rgba(163, 230, 53, 0)');
+        ctx.fillStyle = beam;
+        ctx.beginPath();
+        ctx.moveTo(bx, 0);
+        ctx.lineTo(bx + 75, 0);
+        ctx.lineTo(bx + 220, BASE_H);
+        ctx.lineTo(bx + 100, BASE_H);
+        ctx.closePath();
+        ctx.fill();
+    }
 
-    // Main ornate grimoire panel
+    // 3. Layered Woodland Pine & Oak Silhouettes Left & Right
+    const drawTreeSilhouette = (tx, baseY, h, col) => {
+        const sway = Math.sin(t * 1.1 + tx * 0.02) * 3;
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.moveTo(tx + sway, baseY - h);
+        ctx.lineTo(tx + h * 0.32, baseY);
+        ctx.lineTo(tx - h * 0.32, baseY);
+        ctx.closePath();
+        ctx.fill();
+    };
+
+    for (let i = 0; i < 15; i++) {
+        drawTreeSilhouette(i * 72 + 12, BASE_H, 160 + (i % 3) * 45, 'rgba(13, 46, 22, 0.55)');
+    }
+    for (let i = 0; i < 11; i++) {
+        drawTreeSilhouette(i * 96 - 10, BASE_H + 10, 210 + (i % 4) * 40, 'rgba(8, 30, 14, 0.85)');
+    }
+
+    // 4. Gently Swaying Foreground Grass & Ferns at Bottom
+    ctx.strokeStyle = '#2d7a3a';
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    for (let gx = 10; gx < BASE_W; gx += 22) {
+        const sway = Math.sin(t * 2 + gx * 0.05) * 5;
+        const gh = 18 + (gx % 16);
+        ctx.beginPath();
+        ctx.moveTo(gx, BASE_H);
+        ctx.quadraticCurveTo(gx + sway * 0.5, BASE_H - gh * 0.5, gx + sway, BASE_H - gh);
+        ctx.stroke();
+    }
+
+    // 5. Drifting Glowing Forest Fireflies across Title Glade
+    for (let i = 0; i < 28; i++) {
+        const fx = ((i * 97 + t * (12 + (i % 5) * 4)) % (BASE_W + 40)) - 20;
+        const fy = 60 + ((i * 73) % (BASE_H - 120)) + Math.sin(t * 1.6 + i) * 18;
+        const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 2.8 + i * 1.3));
+        ctx.globalAlpha = pulse * 0.5;
+        ctx.fillStyle = i % 2 === 0 ? '#bef264' : '#fef08a';
+        ctx.beginPath();
+        ctx.arc(fx, fy, 7, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.globalAlpha = pulse;
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(fx, fy, 2, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // Slowly rotating nature-rune summoning sigil behind title card
+    drawArcaneSigilCircle(BASE_W / 2, BASE_H / 2 - 20, 215, now * 0.00018, 'rgba(254, 240, 138, 0.16)');
+    drawArcaneSigilCircle(BASE_W / 2, BASE_H / 2 - 20, 155, -now * 0.00025, 'rgba(134, 239, 172, 0.22)');
+
+    // Main ornate woodland grimoire panel
     const panelW = 680, panelH = 390;
     const panelX = (BASE_W - panelW) / 2;
     const panelY = (BASE_H - panelH) / 2;
 
-    drawOrnatePanel(panelX, panelY, panelW, panelH, 10, {
-        topColor: 'rgba(20, 15, 28, 0.88)',
-        bottomColor: 'rgba(9, 7, 14, 0.94)',
-        borderColor: DF_PALETTE.goldDim,
-        innerBorderColor: 'rgba(212, 175, 55, 0.25)',
+    drawOrnatePanel(panelX, panelY, panelW, panelH, 12, {
+        topColor: 'rgba(16, 48, 28, 0.86)',
+        bottomColor: 'rgba(7, 24, 14, 0.93)',
+        borderColor: DF_PALETTE.gold,
+        innerBorderColor: 'rgba(134, 239, 172, 0.28)',
         borderWidth: 2.5,
         cornerSize: 16,
         cornerColor: DF_PALETTE.goldBright
@@ -1186,39 +1248,39 @@ function drawStartScreen() {
     ctx.textAlign = 'center';
     ctx.font = `900 56px ${DF_FONT_DISPLAY}`;
     const titleGrad = ctx.createLinearGradient(0, BASE_H / 2 - 140, 0, BASE_H / 2 - 75);
-    titleGrad.addColorStop(0, '#f7e19c');
-    titleGrad.addColorStop(0.45, '#d4af37');
-    titleGrad.addColorStop(1, '#a93226');
+    titleGrad.addColorStop(0, '#fef9c3');
+    titleGrad.addColorStop(0.5, '#facc15');
+    titleGrad.addColorStop(1, '#4ade80');
 
     ctx.save();
-    ctx.shadowColor = 'rgba(185, 28, 28, 0.55)';
+    ctx.shadowColor = 'rgba(74, 222, 128, 0.45)';
     ctx.shadowBlur = 18;
-    drawEngravedText('PASSURA', BASE_W / 2, BASE_H / 2 - 86, titleGrad, '#070408', 5);
+    drawEngravedText('PASSURA', BASE_W / 2, BASE_H / 2 - 86, titleGrad, '#061a0e', 5);
     ctx.restore();
 
     // Subtitle
     ctx.font = `800 15px ${DF_FONT_TITLE}`;
-    drawEngravedText('ELEMENTAL ARENA', BASE_W / 2, BASE_H / 2 - 56, DF_PALETTE.parchment, '#070408', 3);
+    drawEngravedText('ENCHANTED FOREST ARENA', BASE_W / 2, BASE_H / 2 - 56, DF_PALETTE.parchment, '#061a0e', 3);
 
-    drawRuneDivider(BASE_W / 2, BASE_H / 2 - 36, 190, DF_PALETTE.goldDim);
+    drawRuneDivider(BASE_W / 2, BASE_H / 2 - 36, 190, DF_PALETTE.leafMid);
 
     // Controls Tablet
     drawOrnatePanel(BASE_W / 2 - 285, BASE_H / 2 - 20, 570, 34, 6, {
-        topColor: 'rgba(28, 22, 38, 0.85)',
-        bottomColor: 'rgba(14, 11, 20, 0.9)',
-        borderColor: '#3f3450',
+        topColor: 'rgba(22, 62, 36, 0.88)',
+        bottomColor: 'rgba(11, 34, 19, 0.92)',
+        borderColor: '#4ade80',
         drawCorners: false,
         shadow: false
     });
 
     ctx.fillStyle = DF_PALETTE.parchment;
-    ctx.font = `700 12px ${DF_FONT_UI}`;
+    ctx.font = `700 11.5px ${DF_FONT_UI}`;
     ctx.fillText('WASD: Gerak   •   1-4: Pilih Elemen   •   Klik Kiri: Tembak   •   Klik Kanan: Area', BASE_W / 2, BASE_H / 2 + 1);
 
     // Lore & Spell Alchemy Note
-    ctx.fillStyle = DF_PALETTE.parchmentMuted;
-    ctx.font = `600 15px ${DF_FONT_BODY}`;
-    ctx.fillText('Gabungkan 1, 2, hingga 3 elemen terlarang untuk merapal 34 mantra mematikan.', BASE_W / 2, BASE_H / 2 + 38);
+    ctx.fillStyle = '#dcfce7';
+    ctx.font = `600 15.5px ${DF_FONT_BODY}`;
+    ctx.fillText('Gabungkan 1, 2, hingga 3 elemen rimba untuk merapal 34 mantra magis.', BASE_W / 2, BASE_H / 2 + 38);
 
     // Progressive Unlock Seal Banner
     ctx.fillStyle = DF_PALETTE.goldBright;
@@ -1226,20 +1288,22 @@ function drawStartScreen() {
     ctx.fillText('✦ Kalahkan Boss di Wave 5, 10, 15 untuk Membuka Segel Air, Tanah, dan Petir ✦', BASE_W / 2, BASE_H / 2 + 68);
 
     // Pulsing Start CTA
-    const ctaPulse = 0.72 + 0.28 * Math.sin(now * 0.005);
+    const ctaPulse = 0.78 + 0.22 * Math.sin(now * 0.005);
     ctx.save();
     ctx.globalAlpha = ctaPulse;
-    drawOrnatePanel(BASE_W / 2 - 210, BASE_H / 2 + 92, 420, 42, 6, {
-        topColor: 'rgba(54, 38, 16, 0.9)',
-        bottomColor: 'rgba(26, 18, 9, 0.95)',
-        borderColor: DF_PALETTE.gold,
-        cornerColor: DF_PALETTE.goldBright,
+    drawOrnatePanel(BASE_W / 2 - 210, BASE_H / 2 + 92, 420, 42, 8, {
+        topColor: 'rgba(42, 96, 48, 0.94)',
+        bottomColor: 'rgba(18, 52, 26, 0.98)',
+        borderColor: DF_PALETTE.goldBright,
+        cornerColor: DF_PALETTE.leafBright,
         cornerSize: 8
     });
 
     ctx.font = `800 15px ${DF_FONT_TITLE}`;
-    drawEngravedText('TEKAN [SPACE] UNTUK MEMULAI', BASE_W / 2, BASE_H / 2 + 118, DF_PALETTE.goldBright, '#090604', 3);
+    drawEngravedText('TEKAN [SPACE] UNTUK MEMULAI', BASE_W / 2, BASE_H / 2 + 118, DF_PALETTE.goldBright, '#061a0e', 3);
     ctx.restore();
+
+    drawSoundButton();
 
     ctx.restore();
 }
@@ -1248,21 +1312,20 @@ function drawDeadScreen() {
     const now = Date.now();
     ctx.save();
 
-    // Blood-moon abyssal overlay
     const deadBg = ctx.createRadialGradient(
         BASE_W / 2, BASE_H / 2, 30,
         BASE_W / 2, BASE_H / 2, BASE_W * 0.65
     );
-    deadBg.addColorStop(0, 'rgba(65, 12, 18, 0.78)');
-    deadBg.addColorStop(1, 'rgba(5, 3, 7, 0.95)');
+    deadBg.addColorStop(0, 'rgba(45, 18, 22, 0.76)');
+    deadBg.addColorStop(1, 'rgba(6, 18, 11, 0.92)');
     ctx.fillStyle = deadBg;
     ctx.fillRect(0, 0, BASE_W, BASE_H);
 
     drawOrnatePanel(BASE_W / 2 - 230, BASE_H / 2 - 115, 460, 230, 10, {
-        topColor: 'rgba(26, 12, 16, 0.95)',
-        bottomColor: 'rgba(10, 6, 10, 0.98)',
-        borderColor: '#991b1b',
-        innerBorderColor: 'rgba(212, 175, 55, 0.22)',
+        topColor: 'rgba(28, 36, 26, 0.94)',
+        bottomColor: 'rgba(10, 20, 14, 0.97)',
+        borderColor: '#ef4444',
+        innerBorderColor: 'rgba(254, 240, 138, 0.22)',
         cornerColor: DF_PALETTE.gold,
         cornerSize: 14
     });
@@ -1270,65 +1333,69 @@ function drawDeadScreen() {
     ctx.textAlign = 'center';
     ctx.font = `900 54px ${DF_FONT_DISPLAY}`;
     const crimsonGrad = ctx.createLinearGradient(0, BASE_H / 2 - 80, 0, BASE_H / 2 - 20);
-    crimsonGrad.addColorStop(0, '#fca5a5');
-    crimsonGrad.addColorStop(0.45, '#dc2626');
-    crimsonGrad.addColorStop(1, '#7f1d1d');
+    crimsonGrad.addColorStop(0, '#fecaca');
+    crimsonGrad.addColorStop(0.5, '#ef4444');
+    crimsonGrad.addColorStop(1, '#991b1b');
     drawEngravedText('GUGUR', BASE_W / 2, BASE_H / 2 - 36, crimsonGrad, '#080305', 5);
 
-    drawRuneDivider(BASE_W / 2, BASE_H / 2 - 14, 150, '#991b1b');
+    drawRuneDivider(BASE_W / 2, BASE_H / 2 - 14, 150, '#ef4444');
 
     ctx.font = `700 17px ${DF_FONT_TITLE}`;
-    drawEngravedText(`Mencapai Wave ${wave.number}  •  Kills: ${wave.kills}`, BASE_W / 2, BASE_H / 2 + 20, DF_PALETTE.parchment, '#070408', 3);
+    drawEngravedText(`Mencapai Wave ${wave.number}  •  Kills: ${wave.kills}`, BASE_W / 2, BASE_H / 2 + 20, DF_PALETTE.parchment, '#061a0e', 3);
 
     const pulse = 0.72 + 0.28 * Math.sin(now * 0.005);
     ctx.save();
     ctx.globalAlpha = pulse;
     ctx.font = `800 15px ${DF_FONT_TITLE}`;
-    drawEngravedText('TEKAN [SPACE] UNTUK BANGKIT KEMBALI', BASE_W / 2, BASE_H / 2 + 72, DF_PALETTE.goldBright, '#070408', 3);
+    drawEngravedText('TEKAN [SPACE] UNTUK BANGKIT KEMBALI', BASE_W / 2, BASE_H / 2 + 72, DF_PALETTE.goldBright, '#061a0e', 3);
     ctx.restore();
+
+    drawSoundButton();
 
     ctx.restore();
 }
 
 function drawPauseScreen() {
     ctx.save();
-    ctx.fillStyle = 'rgba(6, 5, 10, 0.78)';
+    ctx.fillStyle = 'rgba(6, 22, 12, 0.72)';
     ctx.fillRect(0, 0, BASE_W, BASE_H);
 
     drawOrnatePanel(BASE_W / 2 - 190, BASE_H / 2 - 75, 380, 150, 9, {
-        topColor: 'rgba(24, 18, 32, 0.96)',
-        bottomColor: 'rgba(10, 8, 16, 0.98)',
+        topColor: 'rgba(18, 52, 30, 0.95)',
+        bottomColor: 'rgba(8, 25, 14, 0.98)',
         borderColor: DF_PALETTE.gold,
-        innerBorderColor: 'rgba(212, 175, 55, 0.24)',
+        innerBorderColor: 'rgba(134, 239, 172, 0.25)',
         cornerColor: DF_PALETTE.goldBright,
         cornerSize: 12
     });
 
     ctx.textAlign = 'center';
     ctx.font = `900 38px ${DF_FONT_DISPLAY}`;
-    drawEngravedText('PAUSED', BASE_W / 2, BASE_H / 2 - 12, DF_PALETTE.goldBright, '#07050a', 4);
+    drawEngravedText('PAUSED', BASE_W / 2, BASE_H / 2 - 12, DF_PALETTE.goldBright, '#061a0e', 4);
 
-    drawRuneDivider(BASE_W / 2, BASE_H / 2 + 6, 120, DF_PALETTE.goldDim);
+    drawRuneDivider(BASE_W / 2, BASE_H / 2 + 6, 120, DF_PALETTE.leafMid);
 
     ctx.font = `600 15px ${DF_FONT_BODY}`;
     ctx.fillStyle = DF_PALETTE.parchmentMuted;
     ctx.fillText('Tekan ESC untuk Melanjutkan Pertarungan', BASE_W / 2, BASE_H / 2 + 36);
 
+    drawSoundButton();
+
     ctx.restore();
 }
 
-// ─── 3-Card Roguelike Upgrade Screen (Dark Tarot Relics) ──────
+// ─── 3-Card Roguelike Upgrade Screen (Enchanted Forest Relics) ──
 function drawUpgradeScreen() {
     const now = Date.now();
     ctx.save();
 
-    // 1. Dark Abyssal Vignette Backdrop
+    // 1. Sunlit Woodland Twilight Vignette Backdrop
     const upgBg = ctx.createRadialGradient(
         BASE_W / 2, BASE_H / 2, 60,
-        BASE_W / 2, BASE_H / 2, BASE_W * 0.7
+        BASE_W / 2, BASE_H / 2, BASE_W * 0.72
     );
-    upgBg.addColorStop(0, 'rgba(22, 14, 34, 0.84)');
-    upgBg.addColorStop(1, 'rgba(4, 3, 8, 0.94)');
+    upgBg.addColorStop(0, 'rgba(18, 52, 28, 0.78)');
+    upgBg.addColorStop(1, 'rgba(5, 18, 10, 0.92)');
     ctx.fillStyle = upgBg;
     ctx.fillRect(0, 0, BASE_W, BASE_H);
 
@@ -1338,29 +1405,29 @@ function drawUpgradeScreen() {
     const headY = 20;
 
     drawOrnatePanel(headX, headY, headW, headH, 8, {
-        topColor: 'rgba(32, 24, 42, 0.96)',
-        bottomColor: 'rgba(13, 10, 20, 0.98)',
+        topColor: 'rgba(20, 58, 33, 0.96)',
+        bottomColor: 'rgba(9, 28, 16, 0.98)',
         borderColor: DF_PALETTE.gold,
-        innerBorderColor: 'rgba(212, 175, 55, 0.32)',
+        innerBorderColor: 'rgba(134, 239, 172, 0.32)',
         cornerColor: DF_PALETTE.goldBright,
         cornerSize: 9
     });
 
     ctx.font = `900 19px ${DF_FONT_TITLE}`;
     ctx.textAlign = 'center';
-    drawEngravedText(`✦ LEVEL UP  •  LV. ${player.level} ✦`, BASE_W / 2, headY + 30, DF_PALETTE.goldBright, '#07050a', 3);
+    drawEngravedText(`✦ LEVEL UP  •  LV. ${player.level} ✦`, BASE_W / 2, headY + 30, DF_PALETTE.goldBright, '#061a0e', 3);
 
-    ctx.font = `600 13.5px ${DF_FONT_BODY}`;
-    ctx.fillStyle = DF_PALETTE.parchmentMuted;
-    ctx.fillText('Pilih satu relik takdir untuk memperkuat sihir dan ragamu', BASE_W / 2, headY + 64);
+    ctx.font = `600 14px ${DF_FONT_BODY}`;
+    ctx.fillStyle = '#dcfce7';
+    ctx.fillText('Pilih satu relik rimba untuk memperkuat sihir dan ragamu', BASE_W / 2, headY + 64);
 
     if (pendingLevelUps > 1) {
-        ctx.fillStyle = '#6ee7b7';
+        ctx.fillStyle = '#86efac';
         ctx.font = `700 11px ${DF_FONT_UI}`;
         ctx.fillText(`(+${pendingLevelUps} Pilihan Takdir Tersisa)`, BASE_W / 2, headY + 80);
     }
 
-    // 3. Draw The 3 Relic Tarot Cards (Preserves exact hitboxes from js/xp.js)
+    // 3. Draw The 3 Relic Cards (Preserves exact hitboxes from js/xp.js)
     const cardW = 220;
     const cardH = 320;
     const cardGap = 26;
@@ -1376,9 +1443,8 @@ function drawUpgradeScreen() {
 
         ctx.save();
 
-        // Rare Pulsing Celestial Aura
         if (c.isRare) {
-            const pulse = 0.22 + 0.14 * Math.sin(now * 0.008);
+            const pulse = 0.25 + 0.14 * Math.sin(now * 0.008);
             ctx.fillStyle = DF_PALETTE.gold;
             ctx.globalAlpha = pulse;
             ctx.beginPath();
@@ -1387,7 +1453,6 @@ function drawUpgradeScreen() {
             ctx.globalAlpha = 1.0;
         }
 
-        // Hover glow aura
         if (isHovered) {
             ctx.save();
             ctx.shadowColor = c.isRare ? DF_PALETTE.goldBright : c.color;
@@ -1400,24 +1465,22 @@ function drawUpgradeScreen() {
             ctx.restore();
         }
 
-        // Card Body (Obsidian Velvet Relic Card)
         drawOrnatePanel(cardX, drawY, cardW, cardH, 10, {
-            topColor: isHovered ? 'rgba(34, 26, 48, 0.98)' : 'rgba(21, 16, 30, 0.97)',
-            bottomColor: 'rgba(9, 7, 14, 0.99)',
+            topColor: isHovered ? 'rgba(26, 68, 40, 0.98)' : 'rgba(15, 44, 25, 0.96)',
+            bottomColor: 'rgba(7, 22, 13, 0.99)',
             borderColor: isHovered ? DF_PALETTE.goldBright : (c.isRare ? DF_PALETTE.gold : c.color),
-            innerBorderColor: c.isRare ? 'rgba(245, 217, 126, 0.32)' : 'rgba(212, 175, 55, 0.2)',
+            innerBorderColor: c.isRare ? 'rgba(254, 240, 138, 0.35)' : 'rgba(134, 239, 172, 0.22)',
             borderWidth: isHovered ? 3 : 2.2,
             cornerSize: 10,
             cornerColor: isHovered ? '#ffffff' : (c.isRare ? DF_PALETTE.goldBright : DF_PALETTE.gold)
         });
 
-        // Category / Rarity Ribbon at Top
         const pillW = c.isRare ? 124 : 96;
         const pillH = 20;
         const pillX = cardX + (cardW - pillW) / 2;
         const pillY = drawY + 13;
 
-        ctx.fillStyle = c.isRare ? DF_PALETTE.gold : 'rgba(12, 9, 18, 0.9)';
+        ctx.fillStyle = c.isRare ? DF_PALETTE.gold : 'rgba(9, 28, 16, 0.92)';
         ctx.strokeStyle = c.isRare ? DF_PALETTE.goldBright : c.color;
         ctx.lineWidth = 1.4;
         ctx.beginPath();
@@ -1429,50 +1492,42 @@ function drawUpgradeScreen() {
         ctx.textAlign = 'center';
         ctx.fillText(c.isRare ? '✦ LANGKA • RARE ✦' : `${c.category}`, cardX + cardW / 2, pillY + 13.5);
 
-        // Current level counter at top-right
         const curLvl = player.upgradeLevels?.[c.id] || 0;
         ctx.font = `700 9.5px ${DF_FONT_UI}`;
         ctx.fillStyle = DF_PALETTE.parchmentMuted;
         ctx.textAlign = 'right';
         ctx.fillText(`LV.${curLvl + 1}`, cardX + cardW - 14, drawY + 26);
 
-        // Arcane sigil halo behind Vector Icon
-        drawArcaneSigilCircle(cardX + cardW / 2, drawY + 76, 37, (now * 0.0004) + i, c.isRare ? 'rgba(245, 217, 126, 0.26)' : c.color + '44');
+        drawArcaneSigilCircle(cardX + cardW / 2, drawY + 76, 37, (now * 0.0004) + i, c.isRare ? 'rgba(254, 240, 138, 0.3)' : c.color + '55');
         drawUpgradeCardIcon(cardX + cardW / 2, drawY + 76, c.id, c.color, c.isRare);
 
-        // Title
         ctx.font = `900 15.5px ${DF_FONT_TITLE}`;
         ctx.textAlign = 'center';
-        drawEngravedText(c.name, cardX + cardW / 2, drawY + 135, DF_PALETTE.parchment, '#07050a', 3);
+        drawEngravedText(c.name, cardX + cardW / 2, drawY + 135, DF_PALETTE.parchment, '#061a0e', 3);
 
-        // Subtitle
         ctx.font = `700 10.5px ${DF_FONT_UI}`;
         ctx.fillStyle = c.isRare ? DF_PALETTE.goldBright : c.color;
         ctx.fillText(c.sub, cardX + cardW / 2, drawY + 153);
 
-        // Ornate Rune Divider
-        drawRuneDivider(cardX + cardW / 2, drawY + 165, cardW / 2 - 20, c.isRare ? DF_PALETTE.gold : DF_PALETTE.goldDim);
+        drawRuneDivider(cardX + cardW / 2, drawY + 165, cardW / 2 - 20, c.isRare ? DF_PALETTE.gold : DF_PALETTE.leafMid);
 
-        // Multi-line Description
         ctx.font = `600 13px ${DF_FONT_BODY}`;
-        ctx.fillStyle = '#d6cab4';
+        ctx.fillStyle = '#e2f2df';
         wrapText(ctx, c.desc, cardX + cardW / 2, drawY + 183, cardW - 30, 16);
 
-        // Etched Stat Change Preview Tablet
         const statBoxY = drawY + 224;
-        ctx.fillStyle = 'rgba(8, 6, 12, 0.85)';
-        ctx.strokeStyle = c.isRare ? 'rgba(212, 175, 55, 0.45)' : c.color + '55';
+        ctx.fillStyle = 'rgba(7, 22, 13, 0.88)';
+        ctx.strokeStyle = c.isRare ? 'rgba(254, 240, 138, 0.45)' : c.color + '66';
         ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.roundRect(cardX + 14, statBoxY, cardW - 28, 28, 5);
         ctx.fill(); ctx.stroke();
 
         ctx.font = `800 10.5px ${DF_FONT_UI}`;
-        ctx.fillStyle = c.isRare ? DF_PALETTE.goldBright : '#6ee7b7';
+        ctx.fillStyle = c.isRare ? DF_PALETTE.goldBright : '#86efac';
         ctx.textAlign = 'center';
         ctx.fillText(c.statPreview(), cardX + cardW / 2, statBoxY + 18);
 
-        // Ornate Action Button at Bottom
         const btnY = drawY + 264;
         const btnW = cardW - 28;
         const btnH = 38;
@@ -1480,11 +1535,11 @@ function drawUpgradeScreen() {
 
         if (isHovered) {
             const btnGrad = ctx.createLinearGradient(btnX, btnY, btnX, btnY + btnH);
-            btnGrad.addColorStop(0, c.isRare ? '#f5d97e' : c.color);
-            btnGrad.addColorStop(1, c.isRare ? '#b8860b' : c.color);
+            btnGrad.addColorStop(0, c.isRare ? '#fef08a' : c.color);
+            btnGrad.addColorStop(1, c.isRare ? '#ca8a04' : c.color);
             ctx.fillStyle = btnGrad;
         } else {
-            ctx.fillStyle = 'rgba(28, 22, 38, 0.9)';
+            ctx.fillStyle = 'rgba(20, 56, 33, 0.92)';
         }
         ctx.strokeStyle = isHovered ? DF_PALETTE.goldBright : (c.isRare ? DF_PALETTE.gold : c.color);
         ctx.lineWidth = 1.8;
@@ -1493,12 +1548,14 @@ function drawUpgradeScreen() {
         ctx.fill(); ctx.stroke();
 
         ctx.font = `800 11px ${DF_FONT_TITLE}`;
-        ctx.fillStyle = isHovered ? '#100b06' : DF_PALETTE.parchment;
+        ctx.fillStyle = isHovered ? '#0a1c0e' : DF_PALETTE.parchment;
         ctx.textAlign = 'center';
         ctx.fillText(isHovered ? '✦ PILIH RELIK INI ✦' : 'KLIK UNTUK MEMILIH', cardX + cardW / 2, btnY + 23.5);
 
         ctx.restore();
     }
+
+    drawSoundButton();
 
     ctx.restore();
 }
@@ -1509,8 +1566,8 @@ function drawUpgradeCardIcon(cx, cy, type, color, isRare) {
     ctx.translate(cx, cy);
 
     const iconBg = ctx.createRadialGradient(0, 0, 4, 0, 0, 29);
-    iconBg.addColorStop(0, color + '38');
-    iconBg.addColorStop(1, 'rgba(12, 9, 18, 0.92)');
+    iconBg.addColorStop(0, color + '44');
+    iconBg.addColorStop(1, 'rgba(8, 25, 14, 0.94)');
 
     ctx.fillStyle = iconBg;
     ctx.strokeStyle = isRare ? DF_PALETTE.goldBright : color;
@@ -1519,12 +1576,11 @@ function drawUpgradeCardIcon(cx, cy, type, color, isRare) {
     ctx.arc(0, 0, 29, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
 
-    ctx.strokeStyle = '#0c0910';
+    ctx.strokeStyle = '#071a0e';
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
     if (type === 'strength') {
-        // Crossed greatswords
         ctx.save();
         for (const angle of [-Math.PI / 4, Math.PI / 4]) {
             ctx.save();
@@ -1556,15 +1612,14 @@ function drawUpgradeCardIcon(cx, cy, type, color, isRare) {
             ctx.fill(); ctx.stroke();
             ctx.restore();
         }
-        ctx.fillStyle = '#dc2626';
+        ctx.fillStyle = '#ef4444';
         ctx.beginPath();
         ctx.arc(0, 0, 4, 0, Math.PI * 2);
         ctx.fill();
         ctx.restore();
     } else if (type === 'speed') {
-        // Winged boot & arcane wind streaks
         ctx.save();
-        ctx.strokeStyle = '#6ee7b7';
+        ctx.strokeStyle = '#86efac';
         ctx.lineWidth = 2.0;
         ctx.beginPath();
         ctx.moveTo(-18, -10); ctx.lineTo(-4, -10);
@@ -1572,8 +1627,8 @@ function drawUpgradeCardIcon(cx, cy, type, color, isRare) {
         ctx.moveTo(-16, 10); ctx.lineTo(-6, 10);
         ctx.stroke();
 
-        ctx.fillStyle = '#10b981';
-        ctx.strokeStyle = '#0c0910';
+        ctx.fillStyle = '#22c55e';
+        ctx.strokeStyle = '#071a0e';
         ctx.lineWidth = 2.2;
         ctx.beginPath();
         ctx.moveTo(-4, -12);
@@ -1595,10 +1650,9 @@ function drawUpgradeCardIcon(cx, cy, type, color, isRare) {
         ctx.fill(); ctx.stroke();
         ctx.restore();
     } else if (type === 'hp') {
-        // Blood crystal heart with golden cross
         ctx.save();
-        ctx.fillStyle = '#dc2626';
-        ctx.strokeStyle = '#0c0910';
+        ctx.fillStyle = '#ef4444';
+        ctx.strokeStyle = '#071a0e';
         ctx.lineWidth = 2.2;
 
         ctx.beginPath();
@@ -1615,10 +1669,9 @@ function drawUpgradeCardIcon(cx, cy, type, color, isRare) {
         ctx.fillRect(-5.5, -0.5, 11, 4.4);
         ctx.restore();
     } else if (type === 'mana') {
-        // Arcane Mana Potion Flask
         ctx.save();
-        ctx.fillStyle = '#2563eb';
-        ctx.strokeStyle = '#0c0910';
+        ctx.fillStyle = '#0284c7';
+        ctx.strokeStyle = '#071a0e';
         ctx.lineWidth = 2.2;
 
         ctx.beginPath();
@@ -1628,7 +1681,7 @@ function drawUpgradeCardIcon(cx, cy, type, color, isRare) {
         ctx.closePath();
         ctx.fill(); ctx.stroke();
 
-        ctx.fillStyle = '#60a5fa';
+        ctx.fillStyle = '#7dd3fc';
         ctx.beginPath();
         ctx.arc(0, 7, 10, 0, Math.PI);
         ctx.fill();
@@ -1646,23 +1699,22 @@ function drawUpgradeCardIcon(cx, cy, type, color, isRare) {
         ctx.fill();
         ctx.restore();
     } else if (type === 'magnet') {
-        // Arcane Relic Magnet
         ctx.save();
         ctx.lineWidth = 7;
         ctx.lineCap = 'butt';
 
-        ctx.strokeStyle = '#b91c1c';
+        ctx.strokeStyle = '#dc2626';
         ctx.beginPath();
         ctx.arc(0, 0, 14, Math.PI * 0.75, Math.PI * 1.5);
         ctx.stroke();
 
-        ctx.strokeStyle = '#1d4ed8';
+        ctx.strokeStyle = '#0284c7';
         ctx.beginPath();
         ctx.arc(0, 0, 14, Math.PI * 1.5, Math.PI * 2.25);
         ctx.stroke();
 
         ctx.fillStyle = DF_PALETTE.goldBright;
-        ctx.strokeStyle = '#0c0910';
+        ctx.strokeStyle = '#071a0e';
         ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.roundRect(-16, 7, 6, 7, 1.5);
@@ -1677,8 +1729,8 @@ function drawUpgradeCardIcon(cx, cy, type, color, isRare) {
         ctx.arc(0, 11, 7, Math.PI * 0.1, Math.PI * 0.9);
         ctx.stroke();
 
-        ctx.fillStyle = '#10b981';
-        ctx.strokeStyle = '#0c0910';
+        ctx.fillStyle = '#4ade80';
+        ctx.strokeStyle = '#071a0e';
         ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.moveTo(0, 4);

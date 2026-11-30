@@ -110,6 +110,9 @@ function startNextWave() {
         const pos = getSpawnPos(wave.bossType);
         spawnEnemy(wave.bossType, pos.x, pos.y);
         doShake(6.5, 0.45);
+        if (typeof SoundSystem !== 'undefined') SoundSystem.playWaveStart(true);
+    } else if (typeof SoundSystem !== 'undefined') {
+        SoundSystem.playWaveStart(false);
     }
 }
 

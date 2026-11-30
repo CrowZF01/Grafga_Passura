@@ -83,11 +83,40 @@ window.addXp = function(amount = 50) {
 // ─── Main Game Loop ──────────────────────────────────────────
 let lastTime = 0;
 
+function renderWorldScene() {
+    ctx.save();
+    const snapScale = RENDER_SCALE || 2;
+    const camX = Math.round(camera.x * snapScale) / snapScale;
+    const camY = Math.round(camera.y * snapScale) / snapScale;
+    const shX = Math.round(shake.x * snapScale) / snapScale;
+    const shY = Math.round(shake.y * snapScale) / snapScale;
+    ctx.translate(shX - camX, shY - camY);
+
+    drawMap();
+    drawPuddles();
+    if (typeof drawEnemyHazards === 'function') drawEnemyHazards();
+    if (typeof drawXpGems === 'function') drawXpGems();
+    if (typeof drawScrolls === 'function') drawScrolls();
+    drawParticles();
+    drawEnemyProjectiles();
+    drawSpells();
+    drawLightningFlashes();
+    drawEnemies();
+    drawPlayer();
+    if (typeof drawForestAtmosphere === 'function') drawForestAtmosphere();
+    drawFloats();
+
+    ctx.restore();
+}
+
 function loop(now) {
     const dt = Math.min((now - lastTime) / 1000, 0.05);
     lastTime = now;
 
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (typeof SoundSystem !== 'undefined') SoundSystem.update();
+
+    const rScale = RENDER_SCALE || 2;
+    ctx.setTransform(rScale, 0, 0, rScale, 0, 0);
     ctx.clearRect(0, 0, BASE_W, BASE_H);
 
     if (gameState === 'start') {
@@ -97,46 +126,22 @@ function loop(now) {
     }
 
     if (gameState === 'dead') {
-        // Draw World in background
-        ctx.save();
-        ctx.translate(-Math.round(camera.x), -Math.round(camera.y));
-        drawMap();
-        drawEnemies();
-        ctx.restore();
+        renderWorldScene();
         drawDeadScreen();
         requestAnimationFrame(loop);
         return;
     }
 
     if (gameState === 'paused') {
-        ctx.save();
-        ctx.translate(-Math.round(camera.x), -Math.round(camera.y));
-        drawMap();
-        drawEnemies();
-        drawPlayer();
-        ctx.restore();
+        renderWorldScene();
+        drawHUD();
         drawPauseScreen();
         requestAnimationFrame(loop);
         return;
     }
 
     if (gameState === 'upgrade') {
-        // Draw World in background (paused)
-        ctx.save();
-        ctx.translate(shake.x - Math.round(camera.x), shake.y - Math.round(camera.y));
-        drawMap();
-        drawPuddles();
-        if (typeof drawEnemyHazards === 'function') drawEnemyHazards();
-        if (typeof drawXpGems === 'function') drawXpGems();
-        if (typeof drawScrolls === 'function') drawScrolls();
-        drawParticles();
-        drawEnemyProjectiles();
-        drawSpells();
-        drawLightningFlashes();
-        drawEnemies();
-        drawPlayer();
-        drawFloats();
-        ctx.restore();
+        renderWorldScene();
 
         // Draw HUD behind upgrade overlay
         drawHUD();
@@ -163,26 +168,11 @@ function loop(now) {
     updateParticles(dt);
     updateFloats(dt);
     updateLightningFlashes(dt);
+    if (typeof updateForestAtmosphere === 'function') updateForestAtmosphere(dt);
     updateWave(dt);
 
-    // ── RENDER WORLD (With Camera & Shake) ──
-    ctx.save();
-    ctx.translate(shake.x - Math.round(camera.x), shake.y - Math.round(camera.y));
-
-    drawMap();
-    drawPuddles();
-    if (typeof drawEnemyHazards === 'function') drawEnemyHazards();
-    if (typeof drawXpGems === 'function') drawXpGems();
-    if (typeof drawScrolls === 'function') drawScrolls();
-    drawParticles();
-    drawEnemyProjectiles();
-    drawSpells();
-    drawLightningFlashes();
-    drawEnemies();
-    drawPlayer();
-    drawFloats();
-
-    ctx.restore();
+    // ── RENDER WORLD (With Crisp HiDPI Camera & Shake) ──
+    renderWorldScene();
 
     // ── RENDER HUD (Screen-space, always fixed on screen) ──
     drawHUD();

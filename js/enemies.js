@@ -90,7 +90,7 @@ function spawnEnemy(type, x, y) {
     return e;
 }
 
-// ── Goblin: Cute chubby green goblin with loincloth ──────────
+// ── Goblin: Lively Forest Goblin Scout with Spear & Vest ─────
 function drawGoblin(e) {
     ctx.save();
     ctx.translate(e.x, e.y);
@@ -98,307 +98,475 @@ function drawGoblin(e) {
     // Drop shadow
     ctx.save();
     ctx.scale(1, 0.45);
-    ctx.fillStyle = 'rgba(0,0,0,0.3)';
+    ctx.fillStyle = 'rgba(6, 20, 10, 0.36)';
     ctx.beginPath();
-    ctx.arc(0, e.radius + 6, e.radius * 0.9, 0, Math.PI * 2);
+    ctx.arc(0, e.radius + 7, e.radius * 0.95, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
     ctx.rotate(e.angle);
 
     const isHit = e.flashTimer > 0;
-    const skinColor = isHit ? '#ffffff' : e.color;
-    const pantsColor = isHit ? '#ffffff' : '#6d4c41';
+    const skinColor = isHit ? '#ffffff' : '#9ae64e';
+    const skinDark = isHit ? '#ffffff' : '#5aa62b';
+    const vestColor = isHit ? '#ffffff' : '#8b4513';
     const legSwing = Math.sin(e.walkPhase) * 6;
-    const armSwing = Math.sin(e.walkPhase + Math.PI) * 7;
+    const armSwing = Math.sin(e.walkPhase + Math.PI) * 6.5;
 
-    ctx.strokeStyle = '#181b22';
-    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#122116';
+    ctx.lineWidth = 2.1;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
     // Legs
-    ctx.fillStyle = skinColor;
+    ctx.fillStyle = skinDark;
     ctx.beginPath();
-    ctx.roundRect(-7, e.radius * 0.3 + legSwing, 5, 8, 2);
+    ctx.roundRect(-7, e.radius * 0.25 + legSwing, 5, 8, 2);
     ctx.fill(); ctx.stroke();
     ctx.beginPath();
-    ctx.roundRect(2, e.radius * 0.3 - legSwing, 5, 8, 2);
+    ctx.roundRect(2, e.radius * 0.25 - legSwing, 5, 8, 2);
     ctx.fill(); ctx.stroke();
+
+    // Jagged Forest Dagger / Spear held in Right Hand
+    if (!isHit) {
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.moveTo(e.radius * 0.85, -e.radius * 0.35 - armSwing);
+        ctx.lineTo(e.radius * 1.45, -e.radius * 0.8 - armSwing);
+        ctx.lineTo(e.radius * 1.05, -e.radius * 0.15 - armSwing);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+    }
 
     // Arms
-    ctx.beginPath();
-    ctx.roundRect(-e.radius * 0.9, -e.radius * 0.4 + armSwing, 4, 8, 2);
-    ctx.fill(); ctx.stroke();
-    ctx.beginPath();
-    ctx.roundRect(e.radius * 0.6, -e.radius * 0.4 - armSwing, 4, 8, 2);
-    ctx.fill(); ctx.stroke();
-
-    // Torso / Body
     ctx.fillStyle = skinColor;
     ctx.beginPath();
-    ctx.ellipse(0, 0, e.radius * 0.7, e.radius * 0.65, 0, 0, Math.PI * 2);
+    ctx.roundRect(-e.radius * 0.9, -e.radius * 0.4 + armSwing, 4.5, 8, 2);
     ctx.fill(); ctx.stroke();
-
-    // Brown Loincloth
-    ctx.fillStyle = pantsColor;
     ctx.beginPath();
-    ctx.roundRect(-e.radius * 0.6, e.radius * 0.1, e.radius * 1.2, e.radius * 0.55, 3);
+    ctx.roundRect(e.radius * 0.6, -e.radius * 0.4 - armSwing, 4.5, 8, 2);
     ctx.fill(); ctx.stroke();
 
-    // Ears
-    ctx.fillStyle = skinColor;
+    // Leather Explorer Vest / Torso
+    ctx.fillStyle = vestColor;
     ctx.beginPath();
-    ctx.moveTo(-e.radius * 0.6, -e.radius * 0.6);
-    ctx.lineTo(-e.radius * 1.3, -e.radius * 1.0);
-    ctx.lineTo(-e.radius * 0.4, -e.radius * 0.9);
-    ctx.closePath();
+    ctx.ellipse(0, 0, e.radius * 0.72, e.radius * 0.66, 0, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
 
-    ctx.beginPath();
-    ctx.moveTo(e.radius * 0.6, -e.radius * 0.6);
-    ctx.lineTo(e.radius * 1.3, -e.radius * 1.0);
-    ctx.lineTo(e.radius * 0.4, -e.radius * 0.9);
-    ctx.closePath();
-    ctx.fill(); ctx.stroke();
-
-    // Head
-    ctx.fillStyle = skinColor;
-    ctx.beginPath();
-    ctx.arc(0, -e.radius * 0.65, e.radius * 0.75, 0, Math.PI * 2);
-    ctx.fill(); ctx.stroke();
-
-    // Eyes
+    // Belt buckle highlight
     if (!isHit) {
-        ctx.fillStyle = '#181b22';
+        ctx.fillStyle = '#f5d97e';
+        ctx.fillRect(-2.5, e.radius * 0.2, 5, 3);
+    }
+
+    // Pointy Expressive Goblin Ears
+    const earWiggle = Math.sin(e.walkPhase * 1.3) * 1.5;
+    ctx.fillStyle = skinColor;
+    ctx.beginPath();
+    ctx.moveTo(-e.radius * 0.55, -e.radius * 0.6);
+    ctx.lineTo(-e.radius * 1.38, -e.radius * 1.02 + earWiggle);
+    ctx.lineTo(-e.radius * 0.38, -e.radius * 0.9);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(e.radius * 0.55, -e.radius * 0.6);
+    ctx.lineTo(e.radius * 1.38, -e.radius * 1.02 - earWiggle);
+    ctx.lineTo(e.radius * 0.38, -e.radius * 0.9);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // Head with sunlit shading
+    ctx.fillStyle = skinColor;
+    ctx.beginPath();
+    ctx.arc(0, -e.radius * 0.65, e.radius * 0.76, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+
+    // Fierce Glowing Yellow Goblin Eyes
+    if (!isHit) {
+        ctx.fillStyle = '#122116';
         ctx.beginPath();
-        ctx.arc(3.5, -e.radius * 0.65, 2.5, 0, Math.PI * 2);
+        ctx.arc(3.6, -e.radius * 0.66, 2.7, 0, Math.PI * 2);
+        ctx.arc(-3.6, -e.radius * 0.66, 2.7, 0, Math.PI * 2);
         ctx.fill();
+
+        ctx.fillStyle = '#ffd32a';
         ctx.beginPath();
-        ctx.arc(-3.5, -e.radius * 0.65, 2.5, 0, Math.PI * 2);
+        ctx.arc(3.6, -e.radius * 0.66, 1.7, 0, Math.PI * 2);
+        ctx.arc(-3.6, -e.radius * 0.66, 1.7, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.arc(4, -e.radius * 0.65 - 1, 1, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(-3, -e.radius * 0.65 - 1, 1, 0, Math.PI * 2);
+        ctx.arc(4.1, -e.radius * 0.72, 0.7, 0, Math.PI * 2);
+        ctx.arc(-3.1, -e.radius * 0.72, 0.7, 0, Math.PI * 2);
         ctx.fill();
     }
 
     ctx.restore();
 }
 
-// ── Skeleton: Cute pale grey stick-cartoon skeleton ──────────
+// ── Skeleton: Overgrown Mossy Bone Stalker ───────────────────
 function drawSkeleton(e) {
     ctx.save();
     ctx.translate(e.x, e.y);
 
     // Drop shadow
     ctx.save();
-    ctx.scale(1, 0.4);
-    ctx.fillStyle = 'rgba(0,0,0,0.25)';
+    ctx.scale(1, 0.42);
+    ctx.fillStyle = 'rgba(6, 20, 10, 0.32)';
     ctx.beginPath();
-    ctx.arc(0, e.radius + 6, e.radius * 0.8, 0, Math.PI * 2);
+    ctx.arc(0, e.radius + 7, e.radius * 0.85, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
     ctx.rotate(e.angle);
 
     const isHit = e.flashTimer > 0;
-    const boneColor = isHit ? '#ffffff' : e.color;
+    const boneColor = isHit ? '#ffffff' : '#f1ede1';
+    const boneShade = isHit ? '#ffffff' : '#cbd5e1';
     const legSwing = Math.sin(e.walkPhase) * 7;
     const armSwing = Math.sin(e.walkPhase + Math.PI) * 8;
 
-    ctx.strokeStyle = '#2c3e50';
-    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 2.1;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
     // Skeleton Legs
-    ctx.fillStyle = boneColor;
+    ctx.fillStyle = boneShade;
     ctx.beginPath();
-    ctx.roundRect(-6, e.radius * 0.2 + legSwing, 4, 10, 2);
+    ctx.roundRect(-6, e.radius * 0.2 + legSwing, 4.2, 10, 2);
     ctx.fill(); ctx.stroke();
     ctx.beginPath();
-    ctx.roundRect(2, e.radius * 0.2 - legSwing, 4, 10, 2);
+    ctx.roundRect(2, e.radius * 0.2 - legSwing, 4.2, 10, 2);
     ctx.fill(); ctx.stroke();
+
+    // Curved Rusted Blade in Hand
+    if (!isHit) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.beginPath();
+        ctx.moveTo(e.radius * 0.8, -e.radius * 0.3 - armSwing);
+        ctx.quadraticCurveTo(e.radius * 1.45, -e.radius * 0.65 - armSwing, e.radius * 1.25, -e.radius * 1.15 - armSwing);
+        ctx.lineTo(e.radius * 0.9, -e.radius * 0.55 - armSwing);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+    }
 
     // Skeleton Arms
-    ctx.beginPath();
-    ctx.roundRect(-e.radius * 0.9, -e.radius * 0.3 + armSwing, 3.5, 9, 2);
-    ctx.fill(); ctx.stroke();
-    ctx.beginPath();
-    ctx.roundRect(e.radius * 0.6, -e.radius * 0.3 - armSwing, 3.5, 9, 2);
-    ctx.fill(); ctx.stroke();
-
-    // Spine Body
     ctx.fillStyle = boneColor;
     ctx.beginPath();
-    ctx.roundRect(-e.radius * 0.45, -e.radius * 0.2, e.radius * 0.9, e.radius * 0.7, 3);
+    ctx.roundRect(-e.radius * 0.9, -e.radius * 0.3 + armSwing, 3.8, 9, 2);
     ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect(e.radius * 0.6, -e.radius * 0.3 - armSwing, 3.8, 9, 2);
+    ctx.fill(); ctx.stroke();
+
+    // Ribcage Torso
+    ctx.fillStyle = boneColor;
+    ctx.beginPath();
+    ctx.roundRect(-e.radius * 0.48, -e.radius * 0.2, e.radius * 0.96, e.radius * 0.72, 3);
+    ctx.fill(); ctx.stroke();
+
+    // Mossy Vine draped across shoulder
+    if (!isHit) {
+        ctx.strokeStyle = '#2d8a3e';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(-e.radius * 0.4, -e.radius * 0.15);
+        ctx.quadraticCurveTo(0, e.radius * 0.15, e.radius * 0.4, e.radius * 0.4);
+        ctx.stroke();
+    }
 
     // Skull Head
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 2.1;
+    ctx.fillStyle = boneColor;
     ctx.beginPath();
-    ctx.arc(0, -e.radius * 0.7, e.radius * 0.7, 0, Math.PI * 2);
+    ctx.arc(0, -e.radius * 0.7, e.radius * 0.72, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
 
-    // Hollow Eye Sockets
+    // Hollow Eye Sockets with eerie emerald soul sparks
     if (!isHit) {
-        ctx.fillStyle = '#2c3e50';
+        ctx.fillStyle = '#1e293b';
         ctx.beginPath();
-        ctx.arc(3.5, -e.radius * 0.7, 2.5, 0, Math.PI * 2);
+        ctx.arc(3.5, -e.radius * 0.72, 2.7, 0, Math.PI * 2);
+        ctx.arc(-3.5, -e.radius * 0.72, 2.7, 0, Math.PI * 2);
         ctx.fill();
+
+        ctx.fillStyle = '#4ade80';
         ctx.beginPath();
-        ctx.arc(-3.5, -e.radius * 0.7, 2.5, 0, Math.PI * 2);
+        ctx.arc(3.5, -e.radius * 0.72, 1.3, 0, Math.PI * 2);
+        ctx.arc(-3.5, -e.radius * 0.72, 1.3, 0, Math.PI * 2);
         ctx.fill();
     }
 
     ctx.restore();
 }
 
-// ── Golem: Chunky faceted rock monster with glowing runes ────
+// ── Golem: Ancient Mossy Forest Granite Guardian ─────────────
 function drawGolem(e) {
     ctx.save();
     ctx.translate(e.x, e.y);
+
+    // Heavy grounded shadow
+    ctx.save();
+    ctx.scale(1, 0.45);
+    ctx.fillStyle = 'rgba(6, 20, 10, 0.42)';
+    ctx.beginPath();
+    ctx.arc(0, e.radius + 9, e.radius * 1.05, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
     ctx.rotate(e.angle);
 
     const isHit = e.flashTimer > 0;
-    const stoneColor = isHit ? '#ffffff' : e.color;
+    const stoneColor = isHit ? '#ffffff' : '#64748b';
+    const stoneDark = isHit ? '#ffffff' : '#334155';
+    const fistSwing = Math.sin(e.walkPhase * 0.8) * 3.5;
 
-    ctx.strokeStyle = '#181b22';
-    ctx.lineWidth = 2.8;
+    ctx.strokeStyle = '#142019';
+    ctx.lineWidth = 2.6;
+    ctx.lineJoin = 'round';
 
-    // Rock body
+    // Heavy Granite Fists
+    ctx.fillStyle = stoneDark;
+    ctx.beginPath();
+    ctx.roundRect(e.radius * 0.3, -e.radius * 1.05 + fistSwing, e.radius * 0.55, e.radius * 0.48, 5);
+    ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect(e.radius * 0.3, e.radius * 0.58 - fistSwing, e.radius * 0.55, e.radius * 0.48, 5);
+    ctx.fill(); ctx.stroke();
+
+    // Sculpted Angular Stone Torso
     ctx.fillStyle = stoneColor;
     ctx.beginPath();
     const pts = 8;
     for (let i = 0; i < pts; i++) {
         const a = (i / pts) * Math.PI * 2;
-        const rad = e.radius * (0.85 + 0.15 * Math.sin(i * 3 + e.walkPhase * 0.5));
+        const rad = e.radius * (0.86 + 0.14 * Math.sin(i * 3 + e.walkPhase * 0.3));
         if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
         else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
     }
     ctx.closePath();
     ctx.fill(); ctx.stroke();
 
-    // Glowing Core / Rune Eyes
-    ctx.fillStyle = '#f39c12';
-    ctx.beginPath();
-    ctx.arc(5, -4, 3.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(5, 4, 3.5, 0, Math.PI * 2);
-    ctx.fill();
+    // Lush Green Moss Caps & Sprout on Shoulders
+    if (!isHit) {
+        ctx.fillStyle = '#389e45';
+        ctx.beginPath();
+        ctx.ellipse(-e.radius * 0.3, -e.radius * 0.45, e.radius * 0.45, e.radius * 0.25, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#7bed65';
+        ctx.beginPath();
+        ctx.ellipse(-e.radius * 0.35, -e.radius * 0.48, e.radius * 0.24, e.radius * 0.12, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Glowing Amber-Gold Runic Core & Eyes
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(6, -5, 3.6, 0, Math.PI * 2);
+        ctx.arc(6, 5, 3.6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(6.6, -5, 1.5, 0, Math.PI * 2);
+        ctx.arc(6.6, 5, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+    }
 
     ctx.restore();
 }
 
-// ── Wizard Enemy: Purple cultist with tall pointy hat ────────
+// ── Wizard Enemy: Blight-Wood Forest Warlock ─────────────────
 function drawWizardEnemy(e) {
     ctx.save();
     ctx.translate(e.x, e.y);
+
+    // Drop shadow
+    ctx.save();
+    ctx.scale(1, 0.45);
+    ctx.fillStyle = 'rgba(6, 20, 10, 0.36)';
+    ctx.beginPath();
+    ctx.arc(0, e.radius + 7, e.radius * 0.95, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
     ctx.rotate(e.angle);
 
     const isHit = e.flashTimer > 0;
     const robeColor = isHit ? '#ffffff' : e.color;
+    const hatColor = isHit ? '#ffffff' : e.darkColor;
 
-    ctx.strokeStyle = '#181b22';
-    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = '#181326';
+    ctx.lineWidth = 2.2;
+    ctx.lineJoin = 'round';
 
-    // Robe body
-    ctx.fillStyle = robeColor;
+    // Gnarled Staff & Glowing Amethyst Orb
+    ctx.strokeStyle = '#5d3a22';
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
-    ctx.arc(0, 0, e.radius * 0.8, 0, Math.PI * 2);
+    ctx.moveTo(4, 7);
+    ctx.lineTo(22, 7);
+    ctx.stroke();
+
+    if (!isHit) {
+        ctx.fillStyle = 'rgba(192, 132, 252, 0.35)';
+        ctx.beginPath();
+        ctx.arc(23, 7, 8, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    ctx.fillStyle = isHit ? '#ffffff' : '#c084fc';
+    ctx.strokeStyle = '#181326';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(23, 7, 4.4, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
 
-    // Tall Pointed Hat
-    ctx.fillStyle = isHit ? '#ffffff' : e.darkColor;
+    // Robe Cloak Body
+    ctx.fillStyle = robeColor;
+    ctx.lineWidth = 2.3;
     ctx.beginPath();
-    ctx.moveTo(-e.radius * 0.8, -e.radius * 0.4);
-    ctx.lineTo(-e.radius * 1.8, 0);
-    ctx.lineTo(-e.radius * 0.8, e.radius * 0.4);
+    ctx.arc(0, 0, e.radius * 0.85, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+
+    // Golden Robe Trim
+    if (!isHit) {
+        ctx.strokeStyle = '#f5d97e';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.arc(0, 0, e.radius * 0.65, -0.9, 0.9);
+        ctx.stroke();
+    }
+
+    // Tall Pointed Warlock Hat
+    ctx.strokeStyle = '#181326';
+    ctx.lineWidth = 2.2;
+    ctx.fillStyle = hatColor;
+    ctx.beginPath();
+    ctx.moveTo(-e.radius * 0.65, -e.radius * 0.55);
+    ctx.lineTo(-e.radius * 1.85, 0);
+    ctx.lineTo(-e.radius * 0.65, e.radius * 0.55);
     ctx.closePath();
     ctx.fill(); ctx.stroke();
 
-    // Glowing Staff
-    ctx.strokeStyle = '#795548';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(4, 6);
-    ctx.lineTo(20, 6);
-    ctx.stroke();
-    ctx.fillStyle = '#a29bfe';
-    ctx.beginPath();
-    ctx.arc(22, 6, 4.5, 0, Math.PI * 2);
-    ctx.fill();
+    // Hat Ribbon & Glowing Eyes
+    if (!isHit) {
+        ctx.fillStyle = '#e056fd';
+        ctx.beginPath();
+        ctx.arc(5, -3.2, 2.1, 0, Math.PI * 2);
+        ctx.arc(5, 3.2, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+    }
 
     ctx.restore();
 }
 
-// ── Wraith: Translucent floating ghost with glowing eyes ─────
+// ── Wraith: Translucent Forest Spirit Phantom ────────────────
 function drawWraith(e) {
     ctx.save();
     ctx.translate(e.x, e.y);
     ctx.rotate(e.angle);
 
     const isHit = e.flashTimer > 0;
-    const ghostColor = isHit ? '#ffffff' : e.color;
-    const bob = Math.sin(e.phaseTimer * 4) * 3;
+    const ghostColor = isHit ? '#ffffff' : '#a855f7';
+    const bob = Math.sin(e.phaseTimer * 5) * 3.5;
 
-    ctx.globalAlpha = 0.8;
+    // Soft Spirit Aura Halo
+    if (!isHit) {
+        const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, e.radius * 1.9);
+        aura.addColorStop(0, 'rgba(192, 132, 252, 0.45)');
+        aura.addColorStop(1, 'rgba(168, 85, 247, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(0, 0, e.radius * 1.9, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    ctx.globalAlpha = 0.85;
     ctx.fillStyle = ghostColor;
-    ctx.strokeStyle = '#181b22';
-    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#2e1065';
+    ctx.lineWidth = 2;
 
-    // Wavy ghost tail
+    // Flowing Spectral Shroud Tail
     ctx.beginPath();
     ctx.arc(0, 0, e.radius, Math.PI * 0.5, Math.PI * 1.5, true);
-    ctx.lineTo(-e.radius * 1.4 + bob, -e.radius * 0.5);
-    ctx.lineTo(-e.radius * 1.8 + bob, 0);
-    ctx.lineTo(-e.radius * 1.4 + bob, e.radius * 0.5);
+    ctx.lineTo(-e.radius * 1.4 + bob, -e.radius * 0.55);
+    ctx.lineTo(-e.radius * 1.95 - bob * 0.5, 0);
+    ctx.lineTo(-e.radius * 1.4 + bob, e.radius * 0.55);
     ctx.closePath();
     ctx.fill(); ctx.stroke();
 
-    // Red ghost eyes
-    ctx.fillStyle = '#ff4757';
-    ctx.beginPath();
-    ctx.arc(4, -3, 2.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(4, 3, 2.5, 0, Math.PI * 2);
-    ctx.fill();
+    // Inner Bright Ectoplasm Core
+    if (!isHit) {
+        ctx.fillStyle = '#e9d5ff';
+        ctx.globalAlpha = 0.6;
+        ctx.beginPath();
+        ctx.arc(1, 0, e.radius * 0.52, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Piercing Red-Gold Eyes
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#ff4757';
+        ctx.beginPath();
+        ctx.arc(4.5, -3.2, 2.4, 0, Math.PI * 2);
+        ctx.arc(4.5, 3.2, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(5, -3.2, 1.0, 0, Math.PI * 2);
+        ctx.arc(5, 3.2, 1.0, 0, Math.PI * 2);
+        ctx.fill();
+    }
 
     ctx.restore();
 }
 
-// ── Boss 1: Aqua Overlord (Wave 10 Boss - Water Element) ─────
+// ── Boss 1: Aqua Overlord (Wave 5 Boss - River Spirit Leviathan) ──
 function drawAquaBoss(e) {
+    const time = Date.now() * 0.003;
     ctx.save();
     ctx.translate(e.x, e.y);
+
+    // Swirling River Vortex Aura Beneath Boss
+    ctx.save();
+    ctx.rotate(time * 0.8);
+    ctx.strokeStyle = 'rgba(116, 185, 255, 0.45)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([14, 10]);
+    ctx.beginPath();
+    ctx.arc(0, 0, e.radius + 14, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
 
     // Giant Drop Shadow
     ctx.save();
     ctx.scale(1, 0.45);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
+    ctx.fillStyle = 'rgba(4, 20, 30, 0.42)';
     ctx.beginPath();
-    ctx.arc(0, e.radius + 10, e.radius * 1.1, 0, Math.PI * 2);
+    ctx.arc(0, e.radius + 10, e.radius * 1.15, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    // Floating water bubbles orbiting the boss
-    const time = Date.now() * 0.003;
+    // Floating glistening water spheres orbiting boss
     for (let k = 0; k < 4; k++) {
         const orbitA = time + (k / 4) * Math.PI * 2;
-        const ox = Math.cos(orbitA) * (e.radius + 14);
-        const oy = Math.sin(orbitA) * (e.radius + 14) * 0.6;
+        const ox = Math.cos(orbitA) * (e.radius + 15);
+        const oy = Math.sin(orbitA) * (e.radius + 15) * 0.65;
         ctx.fillStyle = '#74b9ff';
         ctx.strokeStyle = '#0984e3';
-        ctx.lineWidth = 1.5;
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
-        ctx.arc(ox, oy, 4.5, 0, Math.PI * 2);
+        ctx.arc(ox, oy, 5.2, 0, Math.PI * 2);
         ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ox - 1.5, oy - 1.5, 1.8, 0, Math.PI * 2);
+        ctx.fill();
     }
 
     ctx.rotate(e.angle);
@@ -407,84 +575,90 @@ function drawAquaBoss(e) {
     const bodyColor = isHit ? '#ffffff' : e.color;
     const darkColor = isHit ? '#ffffff' : e.darkColor;
 
-    ctx.strokeStyle = '#181b22';
-    ctx.lineWidth = 3.0;
+    ctx.strokeStyle = '#0a1c30';
+    ctx.lineWidth = 2.8;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // Aquatic Dragon / Serpent Fins (Side flippers)
-    const finWave = Math.sin(e.walkPhase * 0.8) * 4;
-    ctx.fillStyle = darkColor;
-    // Left fin
+    // Aquatic Leviathan Side Fins
+    const finWave = Math.sin(e.walkPhase * 0.8) * 4.5;
+    ctx.fillStyle = isHit ? '#ffffff' : '#00cec9';
     ctx.beginPath();
-    ctx.moveTo(-10, -e.radius * 0.7);
-    ctx.lineTo(-e.radius * 1.3, -e.radius * 1.2 + finWave);
-    ctx.lineTo(-e.radius * 0.4, -e.radius * 0.3);
-    ctx.closePath();
-    ctx.fill(); ctx.stroke();
-    // Right fin
-    ctx.beginPath();
-    ctx.moveTo(-10, e.radius * 0.7);
-    ctx.lineTo(-e.radius * 1.3, e.radius * 1.2 - finWave);
-    ctx.lineTo(-e.radius * 0.4, e.radius * 0.3);
+    ctx.moveTo(-10, -e.radius * 0.68);
+    ctx.lineTo(-e.radius * 1.35, -e.radius * 1.25 + finWave);
+    ctx.lineTo(-e.radius * 0.42, -e.radius * 0.28);
     ctx.closePath();
     ctx.fill(); ctx.stroke();
 
-    // Armored Leviathan Body Shell
-    ctx.fillStyle = bodyColor;
     ctx.beginPath();
-    ctx.ellipse(0, 0, e.radius * 1.05, e.radius * 0.85, 0, 0, Math.PI * 2);
+    ctx.moveTo(-10, e.radius * 0.68);
+    ctx.lineTo(-e.radius * 1.35, e.radius * 1.25 - finWave);
+    ctx.lineTo(-e.radius * 0.42, e.radius * 0.28);
+    ctx.closePath();
     ctx.fill(); ctx.stroke();
 
-    // Crest / Crown Fins on Head
-    ctx.fillStyle = '#00cec9';
+    // Armored Leviathan Body Shell with Azure Gradient
+    const shellGrad = ctx.createRadialGradient(8, -6, 4, 0, 0, e.radius * 1.1);
+    shellGrad.addColorStop(0, isHit ? '#ffffff' : '#38bdf8');
+    shellGrad.addColorStop(0.65, bodyColor);
+    shellGrad.addColorStop(1, darkColor);
+    ctx.fillStyle = shellGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, e.radius * 1.06, e.radius * 0.86, 0, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+
+    // Crest / Golden-Cyan Crown Fins
+    ctx.fillStyle = isHit ? '#ffffff' : '#22d3ee';
     ctx.beginPath();
     ctx.moveTo(e.radius * 0.3, -e.radius * 0.7);
-    ctx.lineTo(e.radius * 0.9, 0);
+    ctx.lineTo(e.radius * 0.95, 0);
     ctx.lineTo(e.radius * 0.3, e.radius * 0.7);
     ctx.lineTo(0, 0);
     ctx.closePath();
     ctx.fill(); ctx.stroke();
 
-    // Ocean Rune Shell Plates
+    // Ocean Rune Shell Plate
     ctx.fillStyle = darkColor;
     ctx.beginPath();
-    ctx.arc(-e.radius * 0.3, 0, e.radius * 0.45, 0, Math.PI * 2);
+    ctx.arc(-e.radius * 0.3, 0, e.radius * 0.44, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
 
     // Glowing Azure Eyes
     if (!isHit) {
-        ctx.fillStyle = '#00f2fe';
+        ctx.fillStyle = '#67e8f9';
         ctx.beginPath();
-        ctx.arc(e.radius * 0.45, -e.radius * 0.35, 4.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(e.radius * 0.45, e.radius * 0.35, 4.5, 0, Math.PI * 2);
+        ctx.arc(e.radius * 0.46, -e.radius * 0.34, 4.8, 0, Math.PI * 2);
+        ctx.arc(e.radius * 0.46, e.radius * 0.34, 4.8, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.arc(e.radius * 0.5, -e.radius * 0.35, 2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(e.radius * 0.5, e.radius * 0.35, 2, 0, Math.PI * 2);
+        ctx.arc(e.radius * 0.52, -e.radius * 0.34, 2.1, 0, Math.PI * 2);
+        ctx.arc(e.radius * 0.52, e.radius * 0.34, 2.1, 0, Math.PI * 2);
         ctx.fill();
     }
 
     ctx.restore();
 }
 
-// ── Boss 2: Terra Titan (Wave 20 Boss - Earth Element) ───────
+// ── Boss 2: Terra Titan (Wave 10 Boss - Ancient Forest Titan) ─
 function drawTerraBoss(e) {
     ctx.save();
     ctx.translate(e.x, e.y);
 
+    // Earthen Shockwave Aura Ring
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.32)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, e.radius + 10 + Math.sin(Date.now() * 0.005) * 3, 0, Math.PI * 2);
+    ctx.stroke();
+
     // Heavy Drop Shadow
     ctx.save();
     ctx.scale(1, 0.45);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    ctx.fillStyle = 'rgba(6, 20, 10, 0.46)';
     ctx.beginPath();
-    ctx.arc(0, e.radius + 12, e.radius * 1.15, 0, Math.PI * 2);
+    ctx.arc(0, e.radius + 12, e.radius * 1.18, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
@@ -494,21 +668,19 @@ function drawTerraBoss(e) {
     const stoneColor = isHit ? '#ffffff' : e.color;
     const darkStone = isHit ? '#ffffff' : e.darkColor;
 
-    ctx.strokeStyle = '#181b22';
-    ctx.lineWidth = 3.2;
+    ctx.strokeStyle = '#181410';
+    ctx.lineWidth = 3.0;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // Massive Boulder Fists on Left & Right
-    const punchBob = Math.sin(e.walkPhase * 0.7) * 5;
+    // Massive Moss-Capped Boulder Fists
+    const punchBob = Math.sin(e.walkPhase * 0.7) * 5.5;
     ctx.fillStyle = darkStone;
-    // Left Fist
     ctx.beginPath();
-    ctx.roundRect(-e.radius * 0.2, -e.radius * 1.3 + punchBob, e.radius * 0.75, e.radius * 0.65, 6);
+    ctx.roundRect(-e.radius * 0.2, -e.radius * 1.32 + punchBob, e.radius * 0.78, e.radius * 0.66, 7);
     ctx.fill(); ctx.stroke();
-    // Right Fist
     ctx.beginPath();
-    ctx.roundRect(-e.radius * 0.2, e.radius * 0.7 - punchBob, e.radius * 0.75, e.radius * 0.65, 6);
+    ctx.roundRect(-e.radius * 0.2, e.radius * 0.68 - punchBob, e.radius * 0.78, e.radius * 0.66, 7);
     ctx.fill(); ctx.stroke();
 
     // Granite Angular Torso
@@ -524,79 +696,90 @@ function drawTerraBoss(e) {
     ctx.closePath();
     ctx.fill(); ctx.stroke();
 
-    // Glowing Golden Runic Core in Chest
-    ctx.fillStyle = '#f1c40f';
-    ctx.beginPath();
-    ctx.roundRect(-e.radius * 0.35, -e.radius * 0.35, e.radius * 0.7, e.radius * 0.7, 4);
-    ctx.fill();
-    ctx.strokeStyle = '#d69e2e';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // Glowing Molten/Amber Eye Slits
+    // Overgrown Forest Moss Shoulders & Glowing Amber Core
     if (!isHit) {
-        ctx.fillStyle = '#f39c12';
+        ctx.fillStyle = '#389e45';
         ctx.beginPath();
-        ctx.arc(e.radius * 0.55, -e.radius * 0.3, 4, 0, Math.PI * 2);
+        ctx.ellipse(-e.radius * 0.35, -e.radius * 0.45, e.radius * 0.4, e.radius * 0.22, -0.4, 0, Math.PI * 2);
+        ctx.ellipse(-e.radius * 0.35, e.radius * 0.45, e.radius * 0.4, e.radius * 0.22, 0.4, 0, Math.PI * 2);
         ctx.fill();
+
+        // Glowing Golden Runic Core in Chest
+        ctx.fillStyle = '#f59e0b';
         ctx.beginPath();
-        ctx.arc(e.radius * 0.55, e.radius * 0.3, 4, 0, Math.PI * 2);
+        ctx.roundRect(-e.radius * 0.34, -e.radius * 0.34, e.radius * 0.68, e.radius * 0.68, 5);
+        ctx.fill();
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Blazing Amber Eye Slits
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath();
+        ctx.arc(e.radius * 0.56, -e.radius * 0.3, 4.4, 0, Math.PI * 2);
+        ctx.arc(e.radius * 0.56, e.radius * 0.3, 4.4, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.arc(e.radius * 0.6, -e.radius * 0.3, 1.8, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(e.radius * 0.6, e.radius * 0.3, 1.8, 0, Math.PI * 2);
+        ctx.arc(e.radius * 0.62, -e.radius * 0.3, 2.0, 0, Math.PI * 2);
+        ctx.arc(e.radius * 0.62, e.radius * 0.3, 2.0, 0, Math.PI * 2);
         ctx.fill();
     }
 
     ctx.restore();
 }
 
-// ── Boss 3: Volt Archon (Wave 30 Boss - Lightning Element) ───
+// ── Boss 3: Volt Archon (Wave 15 Boss - Storm Canopy Sovereign) ─
 function drawVoltBoss(e) {
+    const time = Date.now() * 0.004;
     ctx.save();
     ctx.translate(e.x, e.y);
 
     // Floating storm shadow
     ctx.save();
     ctx.scale(1, 0.45);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.fillStyle = 'rgba(12, 10, 28, 0.4)';
     ctx.beginPath();
-    ctx.arc(0, e.radius + 10, e.radius, 0, Math.PI * 2);
+    ctx.arc(0, e.radius + 10, e.radius * 1.05, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
     // Floating magnetic runic obelisks orbiting the boss
-    const time = Date.now() * 0.004;
+    const obsPts = [];
     for (let k = 0; k < 5; k++) {
         const orbitA = time + (k / 5) * Math.PI * 2;
-        const ox = Math.cos(orbitA) * (e.radius + 16);
-        const oy = Math.sin(orbitA) * (e.radius + 16) * 0.7;
+        const ox = Math.cos(orbitA) * (e.radius + 17);
+        const oy = Math.sin(orbitA) * (e.radius + 17) * 0.72;
+        obsPts.push({ x: ox, y: oy });
+    }
 
-        // Runic obelisk diamond
-        ctx.fillStyle = '#6c5ce7';
-        ctx.strokeStyle = '#a29bfe';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(ox, oy - 6);
-        ctx.lineTo(ox + 4, oy);
-        ctx.lineTo(ox, oy + 6);
-        ctx.lineTo(ox - 4, oy);
-        ctx.closePath();
-        ctx.fill(); ctx.stroke();
-
-        // Crackling spark between obelisks
-        if (Math.random() < 0.25) {
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 1.2;
+    // Electric arcs between obelisks
+    ctx.strokeStyle = 'rgba(167, 139, 250, 0.65)';
+    ctx.lineWidth = 1.5;
+    for (let k = 0; k < obsPts.length; k++) {
+        const a = obsPts[k];
+        const b = obsPts[(k + 1) % obsPts.length];
+        if (Math.random() < 0.45) {
             ctx.beginPath();
-            ctx.moveTo(ox, oy);
-            ctx.lineTo(ox + rng(-12, 12), oy + rng(-12, 12));
+            ctx.moveTo(a.x, a.y);
+            ctx.lineTo((a.x + b.x) / 2 + rng(-5, 5), (a.y + b.y) / 2 + rng(-5, 5));
+            ctx.lineTo(b.x, b.y);
             ctx.stroke();
         }
+    }
+
+    for (const op of obsPts) {
+        ctx.fillStyle = '#7c3aed';
+        ctx.strokeStyle = '#ddd6fe';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(op.x, op.y - 6.5);
+        ctx.lineTo(op.x + 4.5, op.y);
+        ctx.lineTo(op.x, op.y + 6.5);
+        ctx.lineTo(op.x - 4.5, op.y);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
     }
 
     ctx.rotate(e.angle);
@@ -605,53 +788,49 @@ function drawVoltBoss(e) {
     const shroudColor = isHit ? '#ffffff' : e.color;
     const darkShroud = isHit ? '#ffffff' : e.darkColor;
 
-    ctx.strokeStyle = '#181b22';
+    ctx.strokeStyle = '#181326';
     ctx.lineWidth = 2.8;
 
     // Outer Storm Robe Cloak
     ctx.fillStyle = shroudColor;
     ctx.beginPath();
-    ctx.ellipse(0, 0, e.radius, e.radius * 0.85, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, e.radius, e.radius * 0.86, 0, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
 
-    // Inner Dark Void
+    // Inner Dark Storm Core
     ctx.fillStyle = darkShroud;
     ctx.beginPath();
-    ctx.arc(e.radius * 0.2, 0, e.radius * 0.55, 0, Math.PI * 2);
+    ctx.arc(e.radius * 0.2, 0, e.radius * 0.56, 0, Math.PI * 2);
     ctx.fill();
 
-    // Thunder Crest Horns
-    ctx.fillStyle = '#fdcb6e';
+    // Radiant Golden Thunder Crest Horns
+    ctx.fillStyle = '#fde047';
     ctx.beginPath();
-    ctx.moveTo(e.radius * 0.2, -e.radius * 0.8);
-    ctx.lineTo(e.radius * 0.85, -e.radius * 0.6);
-    ctx.lineTo(e.radius * 0.4, -e.radius * 0.3);
+    ctx.moveTo(e.radius * 0.2, -e.radius * 0.82);
+    ctx.lineTo(e.radius * 0.88, -e.radius * 0.62);
+    ctx.lineTo(e.radius * 0.42, -e.radius * 0.3);
     ctx.closePath();
     ctx.fill(); ctx.stroke();
 
     ctx.beginPath();
-    ctx.moveTo(e.radius * 0.2, e.radius * 0.8);
-    ctx.lineTo(e.radius * 0.85, e.radius * 0.6);
-    ctx.lineTo(e.radius * 0.4, e.radius * 0.3);
+    ctx.moveTo(e.radius * 0.2, e.radius * 0.82);
+    ctx.lineTo(e.radius * 0.88, e.radius * 0.62);
+    ctx.lineTo(e.radius * 0.42, e.radius * 0.3);
     ctx.closePath();
     ctx.fill(); ctx.stroke();
 
     // Glowing Violet / Lightning Eyes
     if (!isHit) {
-        ctx.fillStyle = '#e056fd';
+        ctx.fillStyle = '#f0abfc';
         ctx.beginPath();
-        ctx.arc(e.radius * 0.4, -e.radius * 0.22, 3.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(e.radius * 0.4, e.radius * 0.22, 3.5, 0, Math.PI * 2);
+        ctx.arc(e.radius * 0.42, -e.radius * 0.22, 3.8, 0, Math.PI * 2);
+        ctx.arc(e.radius * 0.42, e.radius * 0.22, 3.8, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.arc(e.radius * 0.44, -e.radius * 0.22, 1.6, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(e.radius * 0.44, e.radius * 0.22, 1.6, 0, Math.PI * 2);
+        ctx.arc(e.radius * 0.46, -e.radius * 0.22, 1.8, 0, Math.PI * 2);
+        ctx.arc(e.radius * 0.46, e.radius * 0.22, 1.8, 0, Math.PI * 2);
         ctx.fill();
     }
 
@@ -714,17 +893,30 @@ function drawEnemyProjectiles() {
         ctx.save();
         ctx.translate(p.x, p.y);
 
+        // Soft glowing aura behind every projectile
+        ctx.globalAlpha = 0.35;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.radius * 1.6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
         if (p.visual === 'boulder') {
             ctx.rotate(p.spin || 0);
-            ctx.fillStyle = '#795548';
-            ctx.strokeStyle = '#3e2723';
-            ctx.lineWidth = 2.5;
+            ctx.fillStyle = '#8d6e63';
+            ctx.strokeStyle = '#2d1c12';
+            ctx.lineWidth = 2.4;
             ctx.beginPath();
             ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
             ctx.fill(); ctx.stroke();
 
-            ctx.strokeStyle = '#a1887f';
-            ctx.lineWidth = 1.8;
+            ctx.fillStyle = '#4e342e';
+            ctx.beginPath();
+            ctx.arc(p.radius * 0.3, p.radius * 0.2, p.radius * 0.35, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = '#d7ccc8';
+            ctx.lineWidth = 1.6;
             ctx.beginPath();
             ctx.moveTo(-p.radius * 0.5, -p.radius * 0.3);
             ctx.lineTo(0, 0);
@@ -732,37 +924,37 @@ function drawEnemyProjectiles() {
             ctx.stroke();
         } else if (p.visual === 'water_jet') {
             ctx.rotate(p.angle);
-            ctx.fillStyle = '#0984e3';
-            ctx.strokeStyle = '#74b9ff';
+            ctx.fillStyle = '#0ea5e9';
+            ctx.strokeStyle = '#bae6fd';
             ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.ellipse(0, 0, p.radius * 1.3, p.radius * 0.8, 0, 0, Math.PI * 2);
+            ctx.ellipse(0, 0, p.radius * 1.35, p.radius * 0.8, 0, 0, Math.PI * 2);
             ctx.fill(); ctx.stroke();
 
             ctx.fillStyle = '#ffffff';
             ctx.beginPath();
-            ctx.arc(p.radius * 0.3, 0, p.radius * 0.35, 0, Math.PI * 2);
+            ctx.arc(p.radius * 0.35, -p.radius * 0.12, p.radius * 0.35, 0, Math.PI * 2);
             ctx.fill();
         } else if (p.visual === 'spark') {
             ctx.rotate(p.spin || p.angle);
-            ctx.fillStyle = '#a29bfe';
-            ctx.strokeStyle = '#6c5ce7';
-            ctx.lineWidth = 2;
+            ctx.fillStyle = '#c084fc';
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.8;
             ctx.beginPath();
-            ctx.moveTo(0, -p.radius * 1.3);
-            ctx.lineTo(p.radius * 0.7, 0);
-            ctx.lineTo(0, p.radius * 1.3);
-            ctx.lineTo(-p.radius * 0.7, 0);
+            ctx.moveTo(0, -p.radius * 1.35);
+            ctx.lineTo(p.radius * 0.72, 0);
+            ctx.lineTo(0, p.radius * 1.35);
+            ctx.lineTo(-p.radius * 0.72, 0);
             ctx.closePath();
             ctx.fill(); ctx.stroke();
 
             ctx.fillStyle = '#ffffff';
             ctx.beginPath();
-            ctx.arc(0, 0, p.radius * 0.35, 0, Math.PI * 2);
+            ctx.arc(0, 0, p.radius * 0.38, 0, Math.PI * 2);
             ctx.fill();
         } else {
             ctx.fillStyle = p.color;
-            ctx.strokeStyle = '#181b22';
+            ctx.strokeStyle = '#181326';
             ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
@@ -770,7 +962,7 @@ function drawEnemyProjectiles() {
 
             ctx.fillStyle = '#ffffff';
             ctx.beginPath();
-            ctx.arc(0, 0, p.radius * 0.4, 0, Math.PI * 2);
+            ctx.arc(-p.radius * 0.15, -p.radius * 0.15, p.radius * 0.42, 0, Math.PI * 2);
             ctx.fill();
         }
 
@@ -821,67 +1013,93 @@ function updateEnemyHazards(dt) {
 }
 
 function drawEnemyHazards() {
+    const now = Date.now();
     for (const h of enemyHazards) {
         ctx.save();
         if (h.delay > 0) {
             const progress = clamp(1 - (h.delay / h.maxDelay), 0, 1);
-            const pulse = 0.25 + 0.15 * Math.sin(Date.now() * 0.015);
+            const pulse = 0.25 + 0.15 * Math.sin(now * 0.015);
 
+            // Crisp glowing danger perimeter ring
             ctx.strokeStyle = h.color;
-            ctx.lineWidth = 2.5;
-            ctx.globalAlpha = 0.75;
+            ctx.lineWidth = 2.4;
+            ctx.globalAlpha = 0.85;
             ctx.beginPath();
             ctx.arc(h.x, h.y, h.radius, 0, Math.PI * 2);
             ctx.stroke();
 
+            // Inner expanding charge circle
             ctx.fillStyle = h.color;
             ctx.globalAlpha = pulse * 0.55;
             ctx.beginPath();
             ctx.arc(h.x, h.y, h.radius * progress, 0, Math.PI * 2);
             ctx.fill();
 
-            ctx.fillStyle = '#ffffff';
-            ctx.globalAlpha = 0.85;
-            ctx.font = '900 13px "Segoe UI", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText('⚠️', h.x, h.y + 5);
+            // Crisp rotating danger diamond rune
+            ctx.save();
+            ctx.translate(h.x, h.y);
+            ctx.rotate(now * 0.004);
+            ctx.globalAlpha = 0.9;
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, -10);
+            ctx.lineTo(10, 0);
+            ctx.lineTo(0, 10);
+            ctx.lineTo(-10, 0);
+            ctx.closePath();
+            ctx.stroke();
+            ctx.restore();
         } else {
             const alpha = clamp(h.duration / h.maxDuration, 0, 1);
             ctx.globalAlpha = alpha;
 
             if (h.type === 'water_geyser') {
-                ctx.fillStyle = '#74b9ff';
-                ctx.strokeStyle = '#0984e3';
+                ctx.fillStyle = '#38bdf8';
+                ctx.strokeStyle = '#0284c7';
                 ctx.lineWidth = 3;
                 ctx.beginPath();
                 ctx.ellipse(h.x, h.y, h.radius, h.radius * 0.6, 0, 0, Math.PI * 2);
                 ctx.fill(); ctx.stroke();
 
-                ctx.fillStyle = '#ffffff';
+                ctx.fillStyle = '#e0f2fe';
                 ctx.beginPath();
-                ctx.ellipse(h.x, h.y - 8, h.radius * 0.65, h.radius * 0.4, 0, 0, Math.PI * 2);
+                ctx.ellipse(h.x, h.y - 10, h.radius * 0.65, h.radius * 0.42, 0, 0, Math.PI * 2);
                 ctx.fill();
             } else if (h.type === 'earth_spike') {
-                ctx.fillStyle = '#795548';
+                ctx.fillStyle = '#8d6e63';
                 ctx.strokeStyle = '#2d1505';
                 ctx.lineWidth = 2.5;
                 ctx.beginPath();
-                ctx.moveTo(h.x - h.radius * 0.6, h.y);
-                ctx.lineTo(h.x, h.y - h.radius * 1.1);
-                ctx.lineTo(h.x + h.radius * 0.6, h.y);
+                ctx.moveTo(h.x - h.radius * 0.65, h.y + 4);
+                ctx.lineTo(h.x, h.y - h.radius * 1.15);
+                ctx.lineTo(h.x + h.radius * 0.65, h.y + 4);
                 ctx.closePath();
                 ctx.fill(); ctx.stroke();
+
+                ctx.fillStyle = '#d7ccc8';
+                ctx.beginPath();
+                ctx.moveTo(h.x - h.radius * 0.25, h.y + 4);
+                ctx.lineTo(h.x, h.y - h.radius * 1.15);
+                ctx.lineTo(h.x + h.radius * 0.05, h.y + 4);
+                ctx.closePath();
+                ctx.fill();
             } else if (h.type === 'lightning_strike') {
-                ctx.strokeStyle = '#ffffff';
-                ctx.lineWidth = 4;
+                ctx.strokeStyle = '#c084fc';
+                ctx.lineWidth = 8;
+                ctx.lineCap = 'round';
                 ctx.beginPath();
                 ctx.moveTo(h.x, h.y - 180);
-                ctx.lineTo(h.x - 8, h.y - 90);
-                ctx.lineTo(h.x + 8, h.y - 50);
+                ctx.lineTo(h.x - 10, h.y - 95);
+                ctx.lineTo(h.x + 10, h.y - 50);
                 ctx.lineTo(h.x, h.y);
                 ctx.stroke();
 
-                ctx.fillStyle = '#a29bfe';
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 3.5;
+                ctx.stroke();
+
+                ctx.fillStyle = 'rgba(192, 132, 252, 0.55)';
                 ctx.beginPath();
                 ctx.arc(h.x, h.y, h.radius, 0, Math.PI * 2);
                 ctx.fill();
@@ -895,6 +1113,7 @@ function drawEnemyHazards() {
 function castBossSkill(e, directAngle) {
     e.bossSkillIndex = ((e.bossSkillIndex || 0) + 1) % 3;
     const isEnraged = e.hp < e.maxHp * 0.35;
+    if (typeof SoundSystem !== 'undefined') SoundSystem.playBossSkill(e.type);
 
     if (e.type === 'boss_water') {
         // Water Boss Skills (Element 2)
@@ -988,6 +1207,7 @@ function hitEnemy(e, damage, color = '#ffffff') {
     const floatColor = finalDamage >= 90 ? '#ff3838' : finalDamage >= 45 ? '#e67e22' : '#ffffff';
     spawnFloat(e.x, e.y - e.radius, `-${rounded}`, floatColor);
     spawnBurst(e.x, e.y, color, 6, 75, 3.5, 0.3);
+    if (typeof SoundSystem !== 'undefined') SoundSystem.playEnemyHit(finalDamage >= 45);
     if (e.hp <= 0) killEnemy(e);
 }
 
@@ -995,6 +1215,7 @@ function killEnemy(e) {
     e.dead = true;
     if (typeof wave !== 'undefined') wave.kills++;
     player.mana = Math.min(player.maxMana, player.mana + 7);
+    if (typeof SoundSystem !== 'undefined') SoundSystem.playEnemyKill(!!e.isBoss);
 
     if (e.isBoss) {
         doShake(8.0, 0.5);
@@ -1171,19 +1392,22 @@ function drawEnemies() {
     for (const e of enemies) {
         e.drawFn(e);
 
-        // HP bar above enemy head (Clean Pill Style)
+        // Sleek Forest-Framed HP bar above enemy head
         if (e.hp < e.maxHp) {
-            const bw = e.radius * 2.2;
+            const bw = e.radius * 2.3;
             const bx = e.x - bw / 2;
-            const by = e.y - e.radius - 12;
+            const by = e.y - e.radius - 13;
 
-            ctx.fillStyle = '#181b22';
+            ctx.fillStyle = 'rgba(10, 24, 14, 0.9)';
+            ctx.strokeStyle = 'rgba(212, 175, 55, 0.55)';
+            ctx.lineWidth = 1;
             ctx.beginPath();
-            ctx.roundRect(bx - 1, by - 1, bw + 2, 6, 3);
+            ctx.roundRect(bx - 1.5, by - 1.5, bw + 3, 7, 3.5);
             ctx.fill();
+            ctx.stroke();
 
             const pct = Math.max(0, e.hp / e.maxHp);
-            ctx.fillStyle = pct > 0.5 ? '#2ed573' : pct > 0.25 ? '#ffa502' : '#ff4757';
+            ctx.fillStyle = pct > 0.5 ? '#22c55e' : pct > 0.25 ? '#f59e0b' : '#ef4444';
             ctx.beginPath();
             ctx.roundRect(bx, by, bw * pct, 4, 2);
             ctx.fill();
