@@ -15,11 +15,24 @@ const player = {
     maxMana: 100,
     manaRegen: 10,
     damageMult: 1.0,
-    upgradeLevels: { strength: 0, speed: 0, hp: 0, mana: 0, magnet: 0 },
+    cdrMult: 1.0,
+    aoeMult: 1.0,
+    critChance: 0.05,
+    elementBonus: { '1': 1.0, '2': 1.0, '3': 1.0, '4': 1.0 },
+    bonusPierce: 0,
+    bonusChain: 0,
+    burnSpread: 0,
+    upgradeLevels: {},
     queue: [],
     castCooldown: 0,
     castCooldownMax: 0.38,
     invincible: 0,
+    dashTimer: 0,
+    dashCooldown: 0,
+    dashCooldownMax: 3.0,
+    dashDirX: 1,
+    dashDirY: 0,
+    dashLevel: 0,
     bodyRadius: 15,
     walkPhase: 0,
     isMoving: false,
@@ -51,9 +64,9 @@ function unlockElement(key) {
     const el = ELEMENTS[key];
     const elName = el ? el.name : key;
 
-    // Fully replenish player HP and Mana as celebration reward
-    player.hp = player.maxHp;
-    player.mana = player.maxMana;
+    // Moderate HP & Mana recovery on boss scroll unlock
+    player.hp = Math.min(player.maxHp, player.hp + 35);
+    player.mana = Math.min(player.maxMana, player.mana + 50);
 
     // Trigger HUD announcement banner
     activeUnlockBanner = {
@@ -295,11 +308,18 @@ function damagePlayer(amount) {
     }
 }
 
-// ─── Player Movement & State Update ──────────────────────────
-function updatePlayer(dt) {
+// ─── Player Dash / Dodge Action ──────────────────────────────
+function triggerDash() {
     const p = player;
+    if (p.dashTimer > 0) return;
+    if (p.dashCooldown > 0) {
+        if (typeof SoundSystem !== 'undefined') SoundSystem.playError();
+        if (typeof spawnFloat === 'function') {
+            spawnFloat(p.x, p.y - p.bodyRadius - 18, `Dash ${p.dashCooldown.toFixed(1)}s`, '#a3e635', 0.8);
+        }
+        return;
+    }
 
-    // Movement (WASD / Arrows)
     let dx = 0, dy = 0;
     if (keys['KeyW'] || keys['ArrowUp']) dy -= 1;
     if (keys['KeyS'] || keys['ArrowDown']) dy += 1;
@@ -309,23 +329,99 @@ function updatePlayer(dt) {
     const len = Math.hypot(dx, dy);
     if (len > 0) {
         dx /= len; dy /= len;
-        p.isMoving = true;
-        p.walkPhase += dt * 8;
-        if (Math.random() < dt * 9 && typeof spawnParticle === 'function') {
+    } else {
+        dx = Math.cos(p.angle);
+        dy = Math.sin(p.angle);
+    }
+
+    p.dashDirX = dx;
+    p.dashDirY = dy;
+    p.dashTimer = 0.16;
+    p.dashCooldown = Math.max(1.2, p.dashCooldownMax - (p.dashLevel || 0) * 0.45);
+    p.invincible = Math.max(p.invincible, 0.25);
+
+    if (typeof SoundSystem !== 'undefined') SoundSystem.playDash();
+    if (typeof spawnBurst === 'function') {
+        spawnBurst(p.x, p.y, '#86efac', 12, 130, 4, 0.32, 'leaf');
+        spawnBurst(p.x, p.y, '#fef08a', 6, 90, 3, 0.25);
+    }
+    if (typeof doShake === 'function') doShake(2.2, 0.09);
+
+    // Upgraded Wind Dash leaves an arcane shockwave burst at origin
+    if ((p.dashLevel || 0) > 0 && typeof enemies !== 'undefined') {
+        const dashDmg = (22 + p.dashLevel * 16) * (p.damageMult || 1);
+        const dashRad = 80 + p.dashLevel * 18;
+        if (typeof spells !== 'undefined') {
+            spells.push({
+                kind: 'area', x: p.x, y: p.y,
+                damage: 0, radius: 0, maxRadius: dashRad,
+                color: '#4ade80', glow: '#fef08a', visual: 'wind_dash',
+                duration: 0.28, maxDuration: 0.28,
+                chain: 0, burn: false, slow: 0, stun: 0, knockback: 0, aoe: 0,
+                hit: new Set(), name: 'wind_dash', animTime: 0
+            });
+        }
+        for (const e of enemies) {
+            if (e.dead) continue;
+            if (dist(p, e) < dashRad + e.radius) {
+                if (typeof hitEnemy === 'function') hitEnemy(e, dashDmg, '#86efac');
+                const ka = Math.atan2(e.y - p.y, e.x - p.x);
+                e.vx += Math.cos(ka) * 260;
+                e.vy += Math.sin(ka) * 260;
+            }
+        }
+    }
+}
+
+// ─── Player Movement & State Update ──────────────────────────
+function updatePlayer(dt) {
+    const p = player;
+
+    p.dashCooldown = Math.max(0, p.dashCooldown - dt);
+
+    if (p.dashTimer > 0) {
+        p.dashTimer -= dt;
+        const dashSpeed = 660;
+        const nx = p.x + p.dashDirX * dashSpeed * dt;
+        const ny = p.y + p.dashDirY * dashSpeed * dt;
+        wallSlide(p, nx, ny, p.bodyRadius);
+        if (typeof spawnParticle === 'function') {
             spawnParticle(
-                p.x + rng(-5, 5), p.y + p.bodyRadius * 0.6 + rng(-2, 2),
-                -dx * rng(10, 24) + rng(-8, 8), -dy * rng(10, 24) + rng(-8, 8),
-                Math.random() < 0.5 ? '#a3e635' : '#d9f99d',
-                0.28, rng(1.8, 3.0), 0, true, 'leaf'
+                p.x + rng(-6, 6), p.y + rng(-6, 6),
+                -p.dashDirX * 45 + rng(-20, 20), -p.dashDirY * 45 + rng(-20, 20),
+                Math.random() < 0.5 ? '#86efac' : '#fef08a',
+                0.24, rng(3, 5), 0, true, 'leaf'
             );
         }
     } else {
-        p.isMoving = false;
-    }
+        // Movement (WASD / Arrows)
+        let dx = 0, dy = 0;
+        if (keys['KeyW'] || keys['ArrowUp']) dy -= 1;
+        if (keys['KeyS'] || keys['ArrowDown']) dy += 1;
+        if (keys['KeyA'] || keys['ArrowLeft']) dx -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) dx += 1;
 
-    const nx = p.x + dx * p.speed * dt;
-    const ny = p.y + dy * p.speed * dt;
-    wallSlide(p, nx, ny, p.bodyRadius);
+        const len = Math.hypot(dx, dy);
+        if (len > 0) {
+            dx /= len; dy /= len;
+            p.isMoving = true;
+            p.walkPhase += dt * 8;
+            if (Math.random() < dt * 9 && typeof spawnParticle === 'function') {
+                spawnParticle(
+                    p.x + rng(-5, 5), p.y + p.bodyRadius * 0.6 + rng(-2, 2),
+                    -dx * rng(10, 24) + rng(-8, 8), -dy * rng(10, 24) + rng(-8, 8),
+                    Math.random() < 0.5 ? '#a3e635' : '#d9f99d',
+                    0.28, rng(1.8, 3.0), 0, true, 'leaf'
+                );
+            }
+        } else {
+            p.isMoving = false;
+        }
+
+        const nx = p.x + dx * p.speed * dt;
+        const ny = p.y + dy * p.speed * dt;
+        wallSlide(p, nx, ny, p.bodyRadius);
+    }
 
     // Dynamic mouse world coordinates
     mouse.x = mouse.screenX + camera.x;
@@ -353,6 +449,19 @@ function drawPlayer() {
     ctx.save();
     ctx.translate(p.x, p.y);
 
+    // Wind-Leaf Dash Speed Aura
+    if (p.dashTimer > 0) {
+        ctx.save();
+        ctx.strokeStyle = '#86efac';
+        ctx.fillStyle = 'rgba(134, 239, 172, 0.28)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.bodyRadius * 1.65, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+    }
+
     // Soft grounded oval shadow
     ctx.save();
     ctx.scale(1, 0.45);
@@ -365,7 +474,7 @@ function drawPlayer() {
     ctx.rotate(p.angle);
 
     const bob = p.isMoving ? Math.sin(p.walkPhase) * 2.2 : Math.sin(now * 0.003) * 0.6;
-    const isFlashing = p.invincible > 0 && Math.floor(now / 80) % 2 === 0;
+    const isFlashing = p.dashTimer <= 0 && p.invincible > 0 && Math.floor(now / 80) % 2 === 0;
     const activeOrbColor = p.queue.length ? ELEMENTS[p.queue[p.queue.length - 1]].color : '#f5d97e';
     const activeOrbGlow = p.queue.length ? ELEMENTS[p.queue[p.queue.length - 1]].glow : '#fef08a';
 

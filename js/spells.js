@@ -340,7 +340,19 @@ function getSpellCooldown(key) {
 }
 
 function getSpellMaxCooldown(key) {
-    return spellCooldownMax.get(key) || getRecipeCooldown(key, RECIPES[key]);
+    const cdr = (typeof player !== 'undefined' && player.cdrMult) ? player.cdrMult : 1.0;
+    return spellCooldownMax.get(key) || (getRecipeCooldown(key, RECIPES[key]) * cdr);
+}
+
+function getSpellElementMult(key) {
+    if (!key || typeof player === 'undefined' || !player.elementBonus) return 1.0;
+    let bonus = 0;
+    for (const k of ['1', '2', '3', '4']) {
+        if (key.includes(k)) {
+            bonus += Math.max(0, (player.elementBonus[k] || 1.0) - 1.0);
+        }
+    }
+    return 1.0 + bonus;
 }
 
 // ─── Ground Hazard Puddles ──────────────────────────────────
@@ -465,10 +477,43 @@ function castSpell(type) {
     player.mana -= manaCost;
 
     if (typeof SoundSystem !== 'undefined') SoundSystem.playSpellCast(key, spell);
-    executeSpell(spell, type);
 
-    // ── Apply Recipe Cooldown into Map ──
-    const cd = getRecipeCooldown(key, spell);
+    const prevCount = spells.length;
+    const prevPuddleCount = puddles.length;
+    executeSpell(spell, type, key);
+
+    const elBonusMult = getSpellElementMult(key);
+    const aoeMult = player.aoeMult || 1.0;
+    const extraPierce = player.bonusPierce || 0;
+    const extraChain = player.bonusChain || 0;
+
+    for (let i = prevCount; i < spells.length; i++) {
+        const ns = spells[i];
+        ns.spellKey = key;
+        if (elBonusMult !== 1.0 && ns.damage) ns.damage *= elBonusMult;
+        if (aoeMult !== 1.0) {
+            if (ns.aoe) ns.aoe *= aoeMult;
+            if (ns.maxRadius) ns.maxRadius *= aoeMult;
+            if (ns.pulseRadius) ns.pulseRadius *= aoeMult;
+            if (ns.radius && ns.kind !== 'projectile') ns.radius *= aoeMult;
+            if (ns.width) ns.width *= aoeMult;
+        }
+        if (extraPierce > 0 && (ns.kind === 'projectile' || ns.kind === 'homing_shard')) {
+            ns.pierce = true;
+            ns.maxHits = (ns.maxHits || 1) + extraPierce;
+        }
+        if (extraChain > 0 && ns.kind === 'projectile' && !ns.isTether) {
+            ns.chain = (ns.chain || 0) + extraChain;
+            ns.chainCount = (ns.chainCount || 0) + extraChain;
+        }
+    }
+    for (let i = prevPuddleCount; i < puddles.length; i++) {
+        if (elBonusMult !== 1.0) puddles[i].damage *= elBonusMult;
+        if (aoeMult !== 1.0) puddles[i].radius *= aoeMult;
+    }
+
+    // ── Apply Recipe Cooldown into Map (with CDR upgrade) ──
+    const cd = getRecipeCooldown(key, spell) * (player.cdrMult || 1.0);
     if (cd > 0) {
         spellCooldowns.set(key, cd);
         spellCooldownMax.set(key, cd);
@@ -558,16 +603,17 @@ function launchCyclone(wandX, wandY, baseAngle, curveDir, spell) {
     });
 }
 
-function fireDeathRay(startX, startY, angle, length, damage, color, glow) {
+function fireDeathRay(startX, startY, angle, length, damage, color, glow, spellKey = '144') {
     const endX = startX + Math.cos(angle) * length;
     const endY = startY + Math.sin(angle) * length;
+    const dmg = damage * getSpellElementMult(spellKey);
 
     // Hit all enemies along the line
     for (const e of enemies) {
         if (e.dead) continue;
         const d = distToSegment({ x: e.x, y: e.y }, { x: startX, y: startY }, { x: endX, y: endY });
         if (d < e.radius + 18) {
-            hitEnemy(e, damage, color);
+            hitEnemy(e, dmg, color, { spellKey });
             spawnBurst(e.x, e.y, color, 8, 100, 4, 0.35);
         }
     }
@@ -910,15 +956,18 @@ function executeSpell(spell, castType) {
         }
 
         // ── 25. Expanding Tsunami Rings (T3 Air+Air+Air) ──
-        case 'expanding_tsunami_rings':
+        case 'expanding_tsunami_rings': {
+            const elMult = getSpellElementMult('222');
+            const aoeMult = player.aoeMult || 1.0;
             for (let i = 0; i < 3; i++) {
                 setTimeout(() => {
                     spells.push({
                         kind: 'area',
+                        spellKey: '222',
                         x: player.x, y: player.y,
-                        damage: spell.damage * 0.7,
+                        damage: spell.damage * 0.7 * elMult,
                         radius: 0,
-                        maxRadius: (spell.radius || 170) * (0.8 + i * 0.2),
+                        maxRadius: (spell.radius || 170) * (0.8 + i * 0.2) * aoeMult,
                         visual: 'expanding_tsunami_rings',
                         color: spell.color, glow: spell.glow,
                         duration: 0.7, maxDuration: 0.7,
@@ -929,18 +978,20 @@ function executeSpell(spell, castType) {
                 }, i * 220);
             }
             break;
+        }
 
         // ── 26. Hydro Geyser (T3 Air+Air+Tanah) ──
         case 'hydro_geyser': {
             const distToTarget = Math.min(dist(player, { x: targetX, y: targetY }), 480);
             const burstX = player.x + Math.cos(mouseAngle) * distToTarget;
             const burstY = player.y + Math.sin(mouseAngle) * distToTarget;
+            const geyserDmg = spell.damage * 0.75 * getSpellElementMult('223');
 
             for (const e of enemies) {
                 if (e.dead) continue;
                 const d = distToSegment({ x: e.x, y: e.y }, { x: wandX, y: wandY }, { x: burstX, y: burstY });
                 if (d < e.radius + 22) {
-                    hitEnemy(e, spell.damage * 0.75, '#00a8ff');
+                    hitEnemy(e, geyserDmg, '#00a8ff', { spellKey: '223' });
                     const a = Math.atan2(e.y - wandY, e.x - wandX);
                     e.vx += Math.cos(a) * 440;
                     e.vy += Math.sin(a) * 440;
@@ -1203,6 +1254,11 @@ function updateSpells(dt) {
                 }
             }
 
+            if (hitEnemyRef && s.chain > 0 && !s.isTether && !s.chainedOnce && s.aoe <= 0) {
+                s.chainedOnce = true;
+                doChainLightning(s.x, s.y, 140, s.chainCount || s.chain, s.damage * 0.45, s.glow || s.color, new Set([hitEnemyRef.id]), s.spellKey);
+            }
+
             if (hitEnemyRef && (!s.pierce || s.hitsCount >= s.maxHits)) {
                 if (s.bounces > 0) {
                     s.bounces--;
@@ -1255,7 +1311,7 @@ function updateSpells(dt) {
             for (const e of enemies) {
                 if (e.dead || s.hit.has(e.id)) continue;
                 if (dist(s, e) < e.radius + 15) {
-                    hitEnemy(e, s.damage, s.color);
+                    hitEnemy(e, s.damage, s.color, { spellKey: s.spellKey });
                     s.hit.add(e.id);
                 }
             }
@@ -1296,7 +1352,7 @@ function updateSpells(dt) {
             for (const e of enemies) {
                 if (e.dead || s.hitCooldowns.has(e.id)) continue;
                 if (dist(s, e) < e.radius + s.radius) {
-                    hitEnemy(e, s.damage * 0.45, s.color);
+                    hitEnemy(e, s.damage * 0.45, s.color, { spellKey: s.spellKey });
                     s.hitCooldowns.set(e.id, 0.25);
                     const pushA = s.angle + s.curveDir * Math.PI * 0.4;
                     e.vx += Math.cos(pushA) * (s.knockback * 0.6);
@@ -1319,7 +1375,7 @@ function updateSpells(dt) {
             for (const e of enemies) {
                 if (e.dead || s.hit.has(e.id)) continue;
                 if (dist(s, e) < s.width * 0.48 + e.radius) {
-                    hitEnemy(e, s.damage, s.color);
+                    hitEnemy(e, s.damage, s.color, { spellKey: s.spellKey });
                     e.vx += Math.cos(s.angle) * s.knockback;
                     e.vy += Math.sin(s.angle) * s.knockback;
                     wallSlide(e, e.x + Math.cos(s.angle) * 35, e.y + Math.sin(s.angle) * 35, e.radius);
@@ -1357,7 +1413,7 @@ function updateSpells(dt) {
                         let diff = Math.abs(angToEnemy - wandA);
                         if (diff > Math.PI) diff = Math.PI * 2 - diff;
                         if (diff < 0.62) {
-                            hitEnemy(e, s.damage * 0.35, '#dfe6e9');
+                            hitEnemy(e, s.damage * 0.35, '#dfe6e9', { spellKey: s.spellKey });
                             e.vx += Math.cos(wandA) * (s.knockback || 140);
                             e.vy += Math.sin(wandA) * (s.knockback || 140);
                         }
@@ -1383,7 +1439,7 @@ function updateSpells(dt) {
                 for (const e of enemies) {
                     if (e.dead || s.hit.has(e.id)) continue;
                     if (dist({ x: gx, y: gy }, e) < 48 + e.radius) {
-                        hitEnemy(e, s.damage, '#00a8ff');
+                        hitEnemy(e, s.damage, '#00a8ff', { spellKey: s.spellKey });
                         e.burnTimer = Math.max(e.burnTimer, 2.5);
                         const pushA = Math.atan2(e.y - gy, e.x - gx);
                         e.vx += Math.cos(pushA) * 380;
@@ -1420,7 +1476,7 @@ function updateSpells(dt) {
                     if (e.dead) continue;
                     const d = Math.hypot(e.x - s.targetX, e.y - s.targetY);
                     if (d < s.aoe + e.radius) {
-                        hitEnemy(e, s.damage, s.color);
+                        hitEnemy(e, s.damage, s.color, { spellKey: s.spellKey });
                         e.burnTimer = 3.5;
                         const a = Math.atan2(e.y - s.targetY, e.x - s.targetX);
                         e.vx += Math.cos(a) * 240;
@@ -1443,7 +1499,7 @@ function updateSpells(dt) {
                 for (const e of enemies) {
                     if (e.dead) continue;
                     if (dist(s, e) < s.aoe + e.radius) {
-                        hitEnemy(e, s.damage, s.color);
+                        hitEnemy(e, s.damage, s.color, { spellKey: s.spellKey });
                         e.burnTimer = 3.5;
                     }
                 }
@@ -1459,7 +1515,7 @@ function updateSpells(dt) {
             for (const e of enemies) {
                 if (e.dead || s.hit.has(e.id)) continue;
                 if (dist(s, e) < s.radius + e.radius) {
-                    hitEnemy(e, s.damage, s.color);
+                    hitEnemy(e, s.damage, s.color, { spellKey: s.spellKey });
                     e.burnTimer = 4.5;
                     const a = Math.atan2(e.y - s.y, e.x - s.x);
                     e.vx += Math.cos(a) * 160;
@@ -1493,7 +1549,7 @@ function updateSpells(dt) {
                 for (const e of enemies) {
                     if (e.dead) continue;
                     if (dist(s, e) < s.radius + e.radius) {
-                        hitEnemy(e, s.damage * 0.32, s.color);
+                        hitEnemy(e, s.damage * 0.32, s.color, { spellKey: s.spellKey });
                         e.burnTimer = Math.max(e.burnTimer, 2.5);
                     }
                 }
@@ -1517,7 +1573,7 @@ function updateSpells(dt) {
                 for (const e of enemies) {
                     if (e.dead) continue;
                     if (dist(s, e) < s.radius + e.radius) {
-                        hitEnemy(e, s.damage * 0.35, '#a29bfe');
+                        hitEnemy(e, s.damage * 0.35, '#a29bfe', { spellKey: s.spellKey });
                         lightningFlashes.push({ x1: s.x, y1: s.y, x2: e.x, y2: e.y, color: '#a29bfe', life: 0.12, maxLife: 0.12 });
                     }
                 }
@@ -1553,7 +1609,7 @@ function updateSpells(dt) {
             for (const e of enemies) {
                 if (e.dead || s.hit.has(e.id)) continue;
                 if (dist(s, e) < e.radius + s.radius) {
-                    hitEnemy(e, s.damage, s.color);
+                    hitEnemy(e, s.damage, s.color, { spellKey: s.spellKey });
                     s.hit.add(e.id);
                     hit = true; break;
                 }
@@ -1575,7 +1631,7 @@ function updateSpells(dt) {
                 const endY = s.startY + Math.sin(s.angle) * currentLen;
                 const d = distToSegment({ x: e.x, y: e.y }, { x: s.startX, y: s.startY }, { x: endX, y: endY });
                 if (d < e.radius + 18) {
-                    hitEnemy(e, s.damage, '#d69e2e');
+                    hitEnemy(e, s.damage, '#d69e2e', { spellKey: s.spellKey });
                     e.stunTimer = s.stun;
                     s.hit.add(e.id);
                     spawnBurst(e.x, e.y, '#b7791f', 8, 90, 4, 0.35, 'square');
@@ -1596,7 +1652,7 @@ function updateSpells(dt) {
             for (const e of enemies) {
                 if (e.dead || s.hit.has(e.id)) continue;
                 if (dist(s, e) < e.radius + s.radius) {
-                    hitEnemy(e, s.damage, '#576574');
+                    hitEnemy(e, s.damage, '#576574', { spellKey: s.spellKey });
                     e.vx += Math.cos(s.angle) * s.knockback;
                     e.vy += Math.sin(s.angle) * s.knockback;
                     e.stunTimer = s.stun;
@@ -1629,7 +1685,7 @@ function updateSpells(dt) {
             for (const e of enemies) {
                 if (e.dead || s.hitCooldowns.has(e.id)) continue;
                 if (dist(s, e) < e.radius + s.radius + 4) {
-                    hitEnemy(e, s.damage, s.color);
+                    hitEnemy(e, s.damage, s.color, { spellKey: s.spellKey });
                     e.vx += Math.cos(orbitA) * s.knockback;
                     e.vy += Math.sin(orbitA) * s.knockback;
                     s.hitCooldowns.set(e.id, 0.4);
@@ -1650,7 +1706,7 @@ function updateSpells(dt) {
                 for (const e of enemies) {
                     if (e.dead) continue;
                     if (dist(s, e) < s.pulseRadius + e.radius) {
-                        hitEnemy(e, s.damage * 0.5, '#a29bfe');
+                        hitEnemy(e, s.damage * 0.5, '#a29bfe', { spellKey: s.spellKey });
                         e.stunTimer = Math.max(e.stunTimer, 0.6);
                         lightningFlashes.push({ x1: s.x, y1: s.y, x2: e.x, y2: e.y, color: '#a29bfe', life: 0.12, maxLife: 0.12 });
                     }
@@ -1671,7 +1727,7 @@ function updateSpells(dt) {
             for (const e of enemies) {
                 if (e.dead || s.hit.has(e.id)) continue;
                 if (dist(s, e) < s.radius + e.radius) {
-                    hitEnemy(e, s.damage, s.color);
+                    hitEnemy(e, s.damage, s.color, { spellKey: s.spellKey });
                     e.stunTimer = Math.max(e.stunTimer, s.stun);
                     s.hit.add(e.id);
                 }
@@ -1708,7 +1764,7 @@ function updateSpells(dt) {
                 for (const e of enemies) {
                     if (e.dead) continue;
                     if (Math.hypot(e.x - strikeX, e.y - strikeY) < 55) {
-                        hitEnemy(e, s.damage * 0.45, '#a29bfe');
+                        hitEnemy(e, s.damage * 0.45, '#a29bfe', { spellKey: s.spellKey });
                         e.stunTimer = Math.max(e.stunTimer, s.stun || 0.4);
                     }
                 }
@@ -1833,11 +1889,11 @@ function explodeSpell(s) {
     }
 
     if (s.chain > 0) {
-        doChainLightning(s.x, s.y, 130, s.chainCount, s.damage * 0.55, s.glow, new Set([...s.hit]));
+        doChainLightning(s.x, s.y, 130, s.chainCount, s.damage * 0.55, s.glow, new Set([...s.hit]), s.spellKey);
     }
 }
 
-function doChainLightning(x, y, range, chains, damage, color, alreadyHit) {
+function doChainLightning(x, y, range, chains, damage, color, alreadyHit, spellKey = null) {
     if (chains <= 0) return;
     let nearest = null, nd = Infinity;
     for (const e of enemies) {
@@ -1850,13 +1906,13 @@ function doChainLightning(x, y, range, chains, damage, color, alreadyHit) {
 
     if (typeof SoundSystem !== 'undefined') SoundSystem.playLightning();
     lightningFlashes.push({ x1: x, y1: y, x2: nearest.x, y2: nearest.y, color, life: 0.16, maxLife: 0.16 });
-    hitEnemy(nearest, damage, color);
-    doChainLightning(nearest.x, nearest.y, range * 0.9, chains - 1, damage * 0.85, color, alreadyHit);
+    hitEnemy(nearest, damage, color, { spellKey });
+    doChainLightning(nearest.x, nearest.y, range * 0.9, chains - 1, damage * 0.85, color, alreadyHit, spellKey);
 }
 
 function applySpellHit(s, e) {
     const dmg = s.damage + rng(-s.damage * 0.1, s.damage * 0.1);
-    hitEnemy(e, dmg, s.color);
+    hitEnemy(e, dmg, s.color, { spellKey: s.spellKey });
     if (s.knockback > 0) {
         const a = Math.atan2(e.y - (s.y || player.y), e.x - (s.x || player.x));
         e.vx += Math.cos(a) * s.knockback;
@@ -1865,8 +1921,17 @@ function applySpellHit(s, e) {
         wallSlide(e, e.x + Math.cos(a) * shove, e.y + Math.sin(a) * shove, e.radius);
     }
     if (s.burn) e.burnTimer = Math.max(e.burnTimer, 3.5);
-    if (s.slow > 0) { e.slowTimer = Math.max(e.slowTimer, 2.5); e.slowFactor = s.slow; }
-    if (s.stun > 0) e.stunTimer = Math.max(e.stunTimer, s.stun);
+    const hasWaterBonus = (s.spellKey && s.spellKey.includes('2') && typeof player !== 'undefined' && (player.elementBonus?.['2'] || 1) > 1);
+    if (s.slow > 0 || hasWaterBonus) {
+        const bonusSlow = hasWaterBonus ? Math.min(0.85, (s.slow || 0.2) + 0.15 * Math.round(((player.elementBonus['2'] - 1) / 0.25))) : s.slow;
+        e.slowTimer = Math.max(e.slowTimer, 2.5);
+        e.slowFactor = Math.min(e.slowFactor || 1, 1 - Math.min(0.85, bonusSlow));
+    }
+    const hasEarthBonus = (s.spellKey && s.spellKey.includes('3') && typeof player !== 'undefined' && (player.elementBonus?.['3'] || 1) > 1);
+    if (s.stun > 0 || hasEarthBonus) {
+        const extraStun = hasEarthBonus ? 0.25 * Math.round((player.elementBonus['3'] - 1) / 0.25) : 0;
+        e.stunTimer = Math.max(e.stunTimer, (s.stun || 0) + extraStun);
+    }
 }
 
 // ─── Custom Canvas 2D Drawing per Spell Output ───────────────

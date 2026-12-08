@@ -662,6 +662,18 @@ const SoundSystem = (() => {
         });
     }
 
+    function playDash() {
+        if (!canPlay('dash', 0.12)) return;
+        playNoise(0.16, 'bandpass', 1800, 480, 1.4, 0.18);
+        playTone(480, 210, 0.14, 'sine', 0.14, 0.005, 2400);
+    }
+
+    function playHealPickup() {
+        if (!canPlay('heal', 0.08)) return;
+        playTone(587.33, 783.99, 0.14, 'sine', 0.14, 0.006, 3600);
+        playTone(880, 1174.66, 0.16, 'triangle', 0.11, 0.01, 4200, null, 0.05);
+    }
+
     return {
         unlock,
         update,
@@ -684,6 +696,8 @@ const SoundSystem = (() => {
         playScrollUnlock,
         playWaveStart,
         playBossSkill,
-        playGameOver
+        playGameOver,
+        playDash,
+        playHealPickup
     };
 })();

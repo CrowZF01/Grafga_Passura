@@ -602,7 +602,10 @@ function drawHUD() {
     const textRightX = mmX - 18;
     ctx.textAlign = 'right';
     ctx.font = `900 20px ${DF_FONT_TITLE}`;
-    drawEngravedText(`WAVE ${String(wave.number).padStart(2, '0')}`, textRightX, 37, DF_PALETTE.goldBright, '#061a0e', 3.5);
+    const waveLabel = (typeof wave !== 'undefined' && wave.endlessMode)
+        ? `WAVE ${String(wave.number).padStart(2, '0')} ∞`
+        : `WAVE ${String(wave.number).padStart(2, '0')}`;
+    drawEngravedText(waveLabel, textRightX, 37, (typeof wave !== 'undefined' && wave.endlessMode) ? '#86efac' : DF_PALETTE.goldBright, '#061a0e', 3.5);
 
     ctx.font = `700 12.5px ${DF_FONT_UI}`;
     drawEngravedText(`KILLS: ${wave.kills}`, textRightX, 57, DF_PALETTE.parchment, '#061a0e', 3);
@@ -949,11 +952,59 @@ function drawHUD() {
     // ── Active Recipe Cooldown Rotation Tracker Badges ──
     drawSpellCooldownHUD(barY, !!spell);
 
+    // ── Dash Cooldown / Ready Indicator (Left of Hotbar) ──
+    {
+        const dashX = startBarX - 76;
+        const dashY = barY;
+        const dashSz = btnSize;
+        const maxDashCd = Math.max(1.2, (player.dashCooldownMax || 3.0) - (player.dashLevel || 0) * 0.45);
+        const curDashCd = player.dashCooldown || 0;
+        const dashReady = curDashCd <= 0.01;
+
+        drawOrnatePanel(dashX - 6, dashY - 10, dashSz + 12, dashSz + 20, 8, {
+            borderColor: dashReady ? '#4ade80' : '#64748b',
+            cornerSize: 5
+        });
+
+        ctx.save();
+        ctx.fillStyle = dashReady ? 'rgba(22, 101, 52, 0.85)' : 'rgba(15, 32, 22, 0.9)';
+        ctx.strokeStyle = dashReady ? '#86efac' : '#475569';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(dashX, dashY, dashSz, dashSz, 6);
+        ctx.fill(); ctx.stroke();
+
+        if (!dashReady) {
+            const pct = clamp(curDashCd / maxDashCd, 0, 1);
+            ctx.fillStyle = 'rgba(239, 68, 68, 0.32)';
+            ctx.beginPath();
+            ctx.roundRect(dashX, dashY + dashSz * (1 - pct), dashSz, dashSz * pct, 4);
+            ctx.fill();
+        }
+
+        ctx.font = `800 10px ${DF_FONT_UI}`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = dashReady ? '#bbf7d0' : '#fca5a5';
+        ctx.fillText(dashReady ? 'DASH' : `${curDashCd.toFixed(1)}s`, dashX + dashSz / 2, dashY + dashSz / 2 + 4);
+
+        ctx.fillStyle = '#0d2917';
+        ctx.strokeStyle = DF_PALETTE.gold;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(dashX + dashSz / 2 - 20, dashY - 16, 40, 15, 3);
+        ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = DF_PALETTE.goldBright;
+        ctx.font = `800 8.5px ${DF_FONT_UI}`;
+        ctx.fillText('SPACE', dashX + dashSz / 2, dashY - 5);
+        ctx.restore();
+    }
+
     // ── Controls Hint Text (Bottom-most) ──
     ctx.font = `700 10.5px ${DF_FONT_UI}`;
     ctx.textAlign = 'center';
     drawEngravedText(
-        'WASD: Gerak  •  1-4: Racik Elemen  •  Klik Kiri: Tembak  •  Klik Kanan: Area  •  Backspace: Hapus',
+        'WASD: Gerak  •  Space/Shift: Dash  •  1-4: Elemen  •  Klik Kiri: Tembak  •  Klik Kanan: Area  •  Backspace: Hapus',
         BASE_W / 2, BASE_H - 9, 'rgba(248, 243, 227, 0.85)', '#061a0e', 2.6
     );
 
@@ -1274,8 +1325,8 @@ function drawStartScreen() {
     });
 
     ctx.fillStyle = DF_PALETTE.parchment;
-    ctx.font = `700 11.5px ${DF_FONT_UI}`;
-    ctx.fillText('WASD: Gerak   •   1-4: Pilih Elemen   •   Klik Kiri: Tembak   •   Klik Kanan: Area', BASE_W / 2, BASE_H / 2 + 1);
+    ctx.font = `700 11px ${DF_FONT_UI}`;
+    ctx.fillText('WASD: Gerak  •  Space: Dash  •  1-4: Elemen  •  Klik Kiri: Tembak  •  Klik Kanan: Area', BASE_W / 2, BASE_H / 2 + 1);
 
     // Lore & Spell Alchemy Note
     ctx.fillStyle = '#dcfce7';
@@ -1381,6 +1432,74 @@ function drawPauseScreen() {
 
     drawSoundButton();
 
+    ctx.restore();
+}
+
+// ─── Wave 15 Victory Screen (With Endless Mode Option) ────────
+function drawVictoryScreen() {
+    ctx.save();
+    const vicBg = ctx.createRadialGradient(
+        BASE_W / 2, BASE_H / 2, 40,
+        BASE_W / 2, BASE_H / 2, BASE_W * 0.7
+    );
+    vicBg.addColorStop(0, 'rgba(20, 74, 38, 0.82)');
+    vicBg.addColorStop(1, 'rgba(5, 20, 10, 0.94)');
+    ctx.fillStyle = vicBg;
+    ctx.fillRect(0, 0, BASE_W, BASE_H);
+
+    drawOrnatePanel(BASE_W / 2 - 260, BASE_H / 2 - 140, 520, 270, 12, {
+        topColor: 'rgba(18, 56, 32, 0.96)',
+        bottomColor: 'rgba(8, 26, 15, 0.98)',
+        borderColor: DF_PALETTE.goldBright,
+        innerBorderColor: 'rgba(134, 239, 172, 0.35)',
+        cornerColor: DF_PALETTE.goldBright,
+        cornerSize: 16
+    });
+
+    ctx.textAlign = 'center';
+    ctx.font = `900 44px ${DF_FONT_DISPLAY}`;
+    const vicGrad = ctx.createLinearGradient(0, BASE_H / 2 - 115, 0, BASE_H / 2 - 60);
+    vicGrad.addColorStop(0, '#fef9c3');
+    vicGrad.addColorStop(0.5, '#facc15');
+    vicGrad.addColorStop(1, '#4ade80');
+    drawEngravedText('KEMENANGAN!', BASE_W / 2, BASE_H / 2 - 68, vicGrad, '#061a0e', 5);
+
+    ctx.font = `800 13.5px ${DF_FONT_TITLE}`;
+    drawEngravedText('PENGUASA BADAI WAVE 15 TELAH DITUMBANGKAN', BASE_W / 2, BASE_H / 2 - 40, '#dcfce7', '#061a0e', 3);
+
+    drawRuneDivider(BASE_W / 2, BASE_H / 2 - 22, 180, DF_PALETTE.gold);
+
+    ctx.font = `700 15px ${DF_FONT_TITLE}`;
+    drawEngravedText(`Level ${player.level}  •  Total Kills: ${wave.totalKills || wave.kills}  •  Semua 4 Elemen Terbuka`, BASE_W / 2, BASE_H / 2 + 12, DF_PALETTE.parchment, '#061a0e', 3);
+
+    ctx.font = `600 13.5px ${DF_FONT_BODY}`;
+    ctx.fillStyle = DF_PALETTE.parchmentMuted;
+    ctx.fillText('Lanjutkan ke Endless Mode dengan monster dan boss yang terus menguat?', BASE_W / 2, BASE_H / 2 + 34);
+
+    // Endless Mode & Restart Buttons
+    const hoverEnd = typeof isInRect === 'function' && isInRect(mouse.screenX, mouse.screenY, VICTORY_BTN_ENDLESS);
+    const hoverRes = typeof isInRect === 'function' && isInRect(mouse.screenX, mouse.screenY, VICTORY_BTN_RESTART);
+
+    drawOrnatePanel(VICTORY_BTN_ENDLESS.x, VICTORY_BTN_ENDLESS.y, VICTORY_BTN_ENDLESS.w, VICTORY_BTN_ENDLESS.h, 8, {
+        topColor: hoverEnd ? 'rgba(34, 197, 94, 0.95)' : 'rgba(22, 101, 52, 0.95)',
+        bottomColor: hoverEnd ? 'rgba(21, 128, 61, 0.98)' : 'rgba(11, 56, 28, 0.98)',
+        borderColor: hoverEnd ? '#ffffff' : DF_PALETTE.goldBright,
+        cornerSize: 6
+    });
+    ctx.font = `800 11.5px ${DF_FONT_TITLE}`;
+    ctx.fillStyle = hoverEnd ? '#052e16' : DF_PALETTE.goldBright;
+    ctx.fillText('✦ ENDLESS MODE ✦', VICTORY_BTN_ENDLESS.x + VICTORY_BTN_ENDLESS.w / 2, VICTORY_BTN_ENDLESS.y + 27);
+
+    drawOrnatePanel(VICTORY_BTN_RESTART.x, VICTORY_BTN_RESTART.y, VICTORY_BTN_RESTART.w, VICTORY_BTN_RESTART.h, 8, {
+        topColor: hoverRes ? 'rgba(212, 175, 55, 0.9)' : 'rgba(30, 58, 38, 0.92)',
+        bottomColor: hoverRes ? 'rgba(146, 108, 22, 0.95)' : 'rgba(13, 30, 19, 0.96)',
+        borderColor: hoverRes ? '#ffffff' : DF_PALETTE.goldDim,
+        cornerSize: 6
+    });
+    ctx.fillStyle = hoverRes ? '#161006' : DF_PALETTE.parchment;
+    ctx.fillText('MAIN ULANG', VICTORY_BTN_RESTART.x + VICTORY_BTN_RESTART.w / 2, VICTORY_BTN_RESTART.y + 27);
+
+    drawSoundButton();
     ctx.restore();
 }
 
@@ -1496,7 +1615,8 @@ function drawUpgradeScreen() {
         ctx.font = `700 9.5px ${DF_FONT_UI}`;
         ctx.fillStyle = DF_PALETTE.parchmentMuted;
         ctx.textAlign = 'right';
-        ctx.fillText(`LV.${curLvl + 1}`, cardX + cardW - 14, drawY + 26);
+        const lvlLabel = c.maxLevel ? `LV.${curLvl + 1}/${c.maxLevel}` : `LV.${curLvl + 1}`;
+        ctx.fillText(lvlLabel, cardX + cardW - 14, drawY + 26);
 
         drawArcaneSigilCircle(cardX + cardW / 2, drawY + 76, 37, (now * 0.0004) + i, c.isRare ? 'rgba(254, 240, 138, 0.3)' : c.color + '55');
         drawUpgradeCardIcon(cardX + cardW / 2, drawY + 76, c.id, c.color, c.isRare);
@@ -1737,6 +1857,120 @@ function drawUpgradeCardIcon(cx, cy, type, color, isRare) {
         ctx.lineTo(4, 9);
         ctx.lineTo(0, 14);
         ctx.lineTo(-4, 9);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+    } else if (type === 'cdr') {
+        // Arcane Hourglass / Tempo Clock
+        ctx.save();
+        ctx.strokeStyle = '#bae6fd';
+        ctx.fillStyle = '#0284c7';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 15, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(0, 0); ctx.lineTo(0, -9);
+        ctx.moveTo(0, 0); ctx.lineTo(7, 4);
+        ctx.stroke();
+        ctx.restore();
+    } else if (type === 'aoe') {
+        // Expanding Shockwave Concentric Rings
+        ctx.save();
+        ctx.strokeStyle = '#fb923c';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+    } else if (type === 'crit') {
+        // Radiant 4-Point Critical Star
+        ctx.save();
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#071a0e';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -18); ctx.lineTo(5, -5);
+        ctx.lineTo(18, 0); ctx.lineTo(5, 5);
+        ctx.lineTo(0, 18); ctx.lineTo(-5, 5);
+        ctx.lineTo(-18, 0); ctx.lineTo(-5, -5);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+    } else if (type === 'dash_mastery') {
+        // Wind Swirl & Leaf Arrow
+        ctx.save();
+        ctx.strokeStyle = '#86efac';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.arc(-2, 0, 12, Math.PI * 0.4, Math.PI * 1.6);
+        ctx.stroke();
+        ctx.fillStyle = '#4ade80';
+        ctx.strokeStyle = '#071a0e';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(16, 0); ctx.lineTo(2, -10); ctx.lineTo(5, 0); ctx.lineTo(2, 10);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+    } else if (type && type.startsWith('mastery_')) {
+        const keyMap = { mastery_fire: '1', mastery_water: '2', mastery_earth: '3', mastery_bolt: '4' };
+        const elObj = (typeof ELEMENTS !== 'undefined') ? ELEMENTS[keyMap[type]] : null;
+        if (elObj && typeof drawElementIcon === 'function') {
+            drawElementIcon(0, 0, 15, elObj);
+        }
+    } else if (type === 'pierce_plus') {
+        // Piercing Golden Spearhead
+        ctx.save();
+        ctx.rotate(-Math.PI / 4);
+        ctx.fillStyle = '#fde047';
+        ctx.strokeStyle = '#071a0e';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -19); ctx.lineTo(7, 2); ctx.lineTo(2, 2); ctx.lineTo(2, 16);
+        ctx.lineTo(-2, 16); ctx.lineTo(-2, 2); ctx.lineTo(-7, 2);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.restore();
+    } else if (type === 'chain_plus') {
+        // Forked Chain Lightning Emblem
+        ctx.save();
+        ctx.strokeStyle = '#e9d5ff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(-12, -12); ctx.lineTo(-2, -2); ctx.lineTo(-6, 4); ctx.lineTo(12, 13);
+        ctx.moveTo(-2, -2); ctx.lineTo(10, -11);
+        ctx.stroke();
+        ctx.restore();
+    } else if (type === 'burn_spread') {
+        // Triple Wildfire Flames
+        ctx.save();
+        ctx.fillStyle = '#fb7185';
+        ctx.strokeStyle = '#071a0e';
+        ctx.lineWidth = 1.6;
+        for (const [fx, fy, fr] of [[-8, 4, 7], [8, 4, 7], [0, -4, 10]]) {
+            ctx.beginPath();
+            ctx.moveTo(fx, fy - fr);
+            ctx.lineTo(fx + fr * 0.75, fy + fr * 0.7);
+            ctx.lineTo(fx - fr * 0.75, fy + fr * 0.7);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+        }
+        ctx.restore();
+    } else {
+        // Overcharge / Fallback Radiant Leaf Crystal
+        ctx.save();
+        ctx.fillStyle = '#86efac';
+        ctx.strokeStyle = '#071a0e';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, -16); ctx.lineTo(12, 0); ctx.lineTo(0, 16); ctx.lineTo(-12, 0);
         ctx.closePath();
         ctx.fill(); ctx.stroke();
         ctx.restore();

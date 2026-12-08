@@ -1,10 +1,11 @@
 // ============================================================
 //  PASSURA: Elemental Arena — js/xp.js
-//  XP Gems Drops, Homing Magnet, Level-Up Progression & 3-Card Upgrades
+//  XP Gems, Heal Orbs, Balanced XP Curve & 16+ Capped Upgrades
 // ============================================================
 
-// ─── XP Gems Collection Array ────────────────────────────────
+// ─── XP Gems & Heal Orbs Collection Arrays ───────────────────
 const xpGems = [];
+const healOrbs = [];
 
 // ─── Level Up & Upgrade System State ─────────────────────────
 let pendingLevelUps = 0;
@@ -19,16 +20,17 @@ const UPGRADE_DEFINITIONS = {
         category: 'SERANGAN',
         color: '#ff4757',
         glow: '#ff6b81',
-        weight: 30,
+        weight: 28,
+        maxLevel: 6,
         isRare: false,
-        desc: 'Meningkatkan seluruh daya hancur mantra sihir sebesar +20%.',
+        desc: 'Meningkatkan seluruh daya hancur mantra sihir sebesar +18%.',
         statPreview: () => {
             const cur = Math.round(((player.damageMult || 1) - 1) * 100);
-            const next = Math.round(((player.damageMult || 1) + 0.20 - 1) * 100);
+            const next = Math.round(((player.damageMult || 1) + 0.18 - 1) * 100);
             return `Damage: +${cur}% ➔ +${next}%`;
         },
         apply: () => {
-            player.damageMult = (player.damageMult || 1.0) + 0.20;
+            player.damageMult = (player.damageMult || 1.0) + 0.18;
             player.upgradeLevels.strength = (player.upgradeLevels.strength || 0) + 1;
         }
     },
@@ -39,16 +41,17 @@ const UPGRADE_DEFINITIONS = {
         category: 'MOBILITAS',
         color: '#2ed573',
         glow: '#7bed9f',
-        weight: 30,
+        weight: 26,
+        maxLevel: 5,
         isRare: false,
-        desc: 'Meningkatkan kelincahan lari penyihir sebesar +24 pixel/detik.',
+        desc: 'Meningkatkan kecepatan lari penyihir sebesar +20 pixel/detik.',
         statPreview: () => {
             const cur = Math.round(player.speed);
-            const next = Math.round(player.speed + 24);
+            const next = Math.round(player.speed + 20);
             return `Speed: ${cur} ➔ ${next} px/s`;
         },
         apply: () => {
-            player.speed += 24;
+            player.speed += 20;
             player.upgradeLevels.speed = (player.upgradeLevels.speed || 0) + 1;
         }
     },
@@ -57,11 +60,12 @@ const UPGRADE_DEFINITIONS = {
         name: 'Vitalitas Jiwa',
         sub: 'Max HP & Heal',
         category: 'PERTAHANAN',
-        color: '#ff3838',
-        glow: '#ff7675',
-        weight: 30,
+        color: '#ef4444',
+        glow: '#fca5a5',
+        weight: 26,
+        maxLevel: 6,
         isRare: false,
-        desc: 'Menambah +30 Max HP dan langsung menyembuhkan 45 HP seketika.',
+        desc: 'Menambah +30 Max HP dan langsung memulihkan +25 HP seketika.',
         statPreview: () => {
             const cur = Math.round(player.maxHp);
             const next = Math.round(player.maxHp + 30);
@@ -69,7 +73,7 @@ const UPGRADE_DEFINITIONS = {
         },
         apply: () => {
             player.maxHp += 30;
-            player.hp = Math.min(player.maxHp, player.hp + 45);
+            player.hp = Math.min(player.maxHp, player.hp + 25);
             player.upgradeLevels.hp = (player.upgradeLevels.hp || 0) + 1;
         }
     },
@@ -80,9 +84,10 @@ const UPGRADE_DEFINITIONS = {
         category: 'SIHIR',
         color: '#0984e3',
         glow: '#74b9ff',
-        weight: 30,
+        weight: 26,
+        maxLevel: 6,
         isRare: false,
-        desc: 'Menambah +25 Max Mana serta memulihkan +2.5 Mana per detik.',
+        desc: 'Menambah +25 Max Mana serta mempercepat regenerasi +2.5 Mana/s.',
         statPreview: () => {
             const cur = Math.round(player.maxMana);
             const next = Math.round(player.maxMana + 25);
@@ -90,9 +95,181 @@ const UPGRADE_DEFINITIONS = {
         },
         apply: () => {
             player.maxMana += 25;
-            player.mana = player.maxMana;
+            player.mana = Math.min(player.maxMana, player.mana + 40);
             player.manaRegen += 2.5;
             player.upgradeLevels.mana = (player.upgradeLevels.mana || 0) + 1;
+        }
+    },
+    cdr: {
+        id: 'cdr',
+        name: 'Ritme Cepat',
+        sub: 'Cooldown Reduction',
+        category: 'TEMPO',
+        color: '#38bdf8',
+        glow: '#bae6fd',
+        weight: 24,
+        maxLevel: 5,
+        isRare: false,
+        desc: 'Mengurangi cooldown semua kombinasi mantra sebesar 10% lebih cepat.',
+        statPreview: () => {
+            const cur = Math.round((1 - (player.cdrMult || 1)) * 100);
+            const next = Math.round((1 - Math.max(0.45, (player.cdrMult || 1) - 0.10)) * 100);
+            return `CDR: -${cur}% ➔ -${next}%`;
+        },
+        apply: () => {
+            player.cdrMult = Math.max(0.45, (player.cdrMult || 1.0) - 0.10);
+            player.upgradeLevels.cdr = (player.upgradeLevels.cdr || 0) + 1;
+        }
+    },
+    aoe: {
+        id: 'aoe',
+        name: 'Ledakan Luas',
+        sub: 'AoE & Radius',
+        category: 'AREA',
+        color: '#fb923c',
+        glow: '#fed7aa',
+        weight: 22,
+        maxLevel: 4,
+        isRare: false,
+        desc: 'Memperluas radius ledakan & jangkauan area mantra sebesar +18%.',
+        statPreview: () => {
+            const cur = Math.round(((player.aoeMult || 1) - 1) * 100);
+            const next = Math.round(((player.aoeMult || 1) + 0.18 - 1) * 100);
+            return `Area: +${cur}% ➔ +${next}%`;
+        },
+        apply: () => {
+            player.aoeMult = (player.aoeMult || 1.0) + 0.18;
+            player.upgradeLevels.aoe = (player.upgradeLevels.aoe || 0) + 1;
+        }
+    },
+    crit: {
+        id: 'crit',
+        name: 'Fokus Kritis',
+        sub: 'Critical Strike',
+        category: 'SERANGAN',
+        color: '#facc15',
+        glow: '#fef08a',
+        weight: 22,
+        maxLevel: 5,
+        isRare: false,
+        desc: 'Menambah +10% peluang Critical Hit (2x Damage) pada mantra.',
+        statPreview: () => {
+            const cur = Math.round((player.critChance || 0.05) * 100);
+            const next = Math.round(((player.critChance || 0.05) + 0.10) * 100);
+            return `Crit Chance: ${cur}% ➔ ${next}%`;
+        },
+        apply: () => {
+            player.critChance = Math.min(0.75, (player.critChance || 0.05) + 0.10);
+            player.upgradeLevels.crit = (player.upgradeLevels.crit || 0) + 1;
+        }
+    },
+    dash_mastery: {
+        id: 'dash_mastery',
+        name: 'Langkah Angin',
+        sub: 'Dash & Shockwave',
+        category: 'MOBILITAS',
+        color: '#4ade80',
+        glow: '#bbf7d0',
+        weight: 18,
+        maxLevel: 3,
+        isRare: false,
+        desc: 'Memangkas cooldown Dash -0.45s dan memicu ledakan angin saat Dash.',
+        statPreview: () => {
+            const cur = Math.max(1.2, (player.dashCooldownMax || 3.0) - (player.dashLevel || 0) * 0.45);
+            const next = Math.max(1.2, cur - 0.45);
+            return `Dash CD: ${cur.toFixed(2)}s ➔ ${next.toFixed(2)}s`;
+        },
+        apply: () => {
+            player.dashLevel = (player.dashLevel || 0) + 1;
+            player.upgradeLevels.dash_mastery = (player.upgradeLevels.dash_mastery || 0) + 1;
+        }
+    },
+    mastery_fire: {
+        id: 'mastery_fire',
+        name: 'Penguasa Api',
+        sub: 'Fire Element +25%',
+        category: 'ELEMEN API',
+        color: '#ff3838',
+        glow: '#ffa502',
+        weight: 20,
+        maxLevel: 3,
+        isRare: false,
+        condition: () => typeof isElementUnlocked !== 'function' || isElementUnlocked('1'),
+        desc: 'Meningkatkan +25% damage untuk seluruh mantra yang mengandung Api [1].',
+        statPreview: () => {
+            const cur = Math.round(((player.elementBonus?.['1'] || 1) - 1) * 100);
+            return `Api Dmg: +${cur}% ➔ +${cur + 25}%`;
+        },
+        apply: () => {
+            if (!player.elementBonus) player.elementBonus = { '1': 1, '2': 1, '3': 1, '4': 1 };
+            player.elementBonus['1'] = (player.elementBonus['1'] || 1) + 0.25;
+            player.upgradeLevels.mastery_fire = (player.upgradeLevels.mastery_fire || 0) + 1;
+        }
+    },
+    mastery_water: {
+        id: 'mastery_water',
+        name: 'Penguasa Air',
+        sub: 'Water Element +25%',
+        category: 'ELEMEN AIR',
+        color: '#0ea5e9',
+        glow: '#7dd3fc',
+        weight: 20,
+        maxLevel: 3,
+        isRare: false,
+        condition: () => typeof isElementUnlocked === 'function' && isElementUnlocked('2'),
+        desc: 'Mantra mengandung Air [2] memberi +25% damage & efek slow lebih kuat.',
+        statPreview: () => {
+            const cur = Math.round(((player.elementBonus?.['2'] || 1) - 1) * 100);
+            return `Air Dmg: +${cur}% ➔ +${cur + 25}%`;
+        },
+        apply: () => {
+            if (!player.elementBonus) player.elementBonus = { '1': 1, '2': 1, '3': 1, '4': 1 };
+            player.elementBonus['2'] = (player.elementBonus['2'] || 1) + 0.25;
+            player.upgradeLevels.mastery_water = (player.upgradeLevels.mastery_water || 0) + 1;
+        }
+    },
+    mastery_earth: {
+        id: 'mastery_earth',
+        name: 'Penguasa Tanah',
+        sub: 'Earth Element +25%',
+        category: 'ELEMEN TANAH',
+        color: '#d97706',
+        glow: '#fde047',
+        weight: 20,
+        maxLevel: 3,
+        isRare: false,
+        condition: () => typeof isElementUnlocked === 'function' && isElementUnlocked('3'),
+        desc: 'Mantra mengandung Tanah [3] memberi +25% damage & durasi stun +0.25s.',
+        statPreview: () => {
+            const cur = Math.round(((player.elementBonus?.['3'] || 1) - 1) * 100);
+            return `Tanah Dmg: +${cur}% ➔ +${cur + 25}%`;
+        },
+        apply: () => {
+            if (!player.elementBonus) player.elementBonus = { '1': 1, '2': 1, '3': 1, '4': 1 };
+            player.elementBonus['3'] = (player.elementBonus['3'] || 1) + 0.25;
+            player.upgradeLevels.mastery_earth = (player.upgradeLevels.mastery_earth || 0) + 1;
+        }
+    },
+    mastery_bolt: {
+        id: 'mastery_bolt',
+        name: 'Penguasa Petir',
+        sub: 'Lightning Element +25%',
+        category: 'ELEMEN PETIR',
+        color: '#a855f7',
+        glow: '#e9d5ff',
+        weight: 20,
+        maxLevel: 3,
+        isRare: false,
+        condition: () => typeof isElementUnlocked === 'function' && isElementUnlocked('4'),
+        desc: 'Meningkatkan +25% damage seluruh mantra yang mengandung Petir [4].',
+        statPreview: () => {
+            const cur = Math.round(((player.elementBonus?.['4'] || 1) - 1) * 100);
+            return `Petir Dmg: +${cur}% ➔ +${cur + 25}%`;
+        },
+        apply: () => {
+            if (!player.elementBonus) player.elementBonus = { '1': 1, '2': 1, '3': 1, '4': 1 };
+            player.elementBonus['4'] = (player.elementBonus['4'] || 1) + 0.25;
+            player.upgradeLevels.mastery_bolt = (player.upgradeLevels.mastery_bolt || 0) + 1;
         }
     },
     magnet: {
@@ -102,9 +279,10 @@ const UPGRADE_DEFINITIONS = {
         category: 'LANGKA',
         color: '#f1c40f',
         glow: '#00d2d3',
-        weight: 6, // RARE! (Langka)
+        weight: 10,
+        maxLevel: 4,
         isRare: true,
-        desc: 'Menyedot XP Gems dan Gulungan dari jarak sangat jauh (+65px radius).',
+        desc: 'Menyedot XP Gems, Heal Orb, & Gulungan dari jarak sangat jauh (+65px).',
         statPreview: () => {
             const cur = Math.round(player.pickupRadius || 105);
             const next = Math.round((player.pickupRadius || 105) + 65);
@@ -114,15 +292,91 @@ const UPGRADE_DEFINITIONS = {
             player.pickupRadius = (player.pickupRadius || 105) + 65;
             player.upgradeLevels.magnet = (player.upgradeLevels.magnet || 0) + 1;
         }
+    },
+    pierce_plus: {
+        id: 'pierce_plus',
+        name: 'Tombak Tembus',
+        sub: 'Projectile Pierce +1',
+        category: 'LANGKA',
+        color: '#fbbf24',
+        glow: '#fef08a',
+        weight: 10,
+        maxLevel: 2,
+        isRare: true,
+        desc: 'Semua proyektil sihir kini dapat menembus +1 musuh tambahan.',
+        statPreview: () => `Pierce: +${player.bonusPierce || 0} ➔ +${(player.bonusPierce || 0) + 1}`,
+        apply: () => {
+            player.bonusPierce = (player.bonusPierce || 0) + 1;
+            player.upgradeLevels.pierce_plus = (player.upgradeLevels.pierce_plus || 0) + 1;
+        }
+    },
+    chain_plus: {
+        id: 'chain_plus',
+        name: 'Rantai Kilat',
+        sub: 'Chain Bounce +1',
+        category: 'LANGKA',
+        color: '#c084fc',
+        glow: '#f5d0fe',
+        weight: 10,
+        maxLevel: 2,
+        isRare: true,
+        desc: 'Semua mantra memicu +1 sambaran rantai petir ekstra ke musuh terdekat.',
+        statPreview: () => `Chain: +${player.bonusChain || 0} ➔ +${(player.bonusChain || 0) + 1}`,
+        apply: () => {
+            player.bonusChain = (player.bonusChain || 0) + 1;
+            player.upgradeLevels.chain_plus = (player.upgradeLevels.chain_plus || 0) + 1;
+        }
+    },
+    burn_spread: {
+        id: 'burn_spread',
+        name: 'Api Menular',
+        sub: 'Wildfire Spread',
+        category: 'LANGKA',
+        color: '#fb7185',
+        glow: '#fda4af',
+        weight: 10,
+        maxLevel: 2,
+        isRare: true,
+        desc: 'Efek terbakar menyebar ke musuh di sekitar saat target terbakar/gugur.',
+        statPreview: () => `Spread: ${(player.burnSpread || 0) * 2} ➔ ${((player.burnSpread || 0) + 1) * 2} musuh`,
+        apply: () => {
+            player.burnSpread = (player.burnSpread || 0) + 1;
+            player.upgradeLevels.burn_spread = (player.upgradeLevels.burn_spread || 0) + 1;
+        }
+    },
+    overcharge: {
+        id: 'overcharge',
+        name: 'Berkah Rimba',
+        sub: 'Endless Power',
+        category: 'ENDLESS',
+        color: '#86efac',
+        glow: '#fef08a',
+        weight: 10,
+        maxLevel: null,
+        isRare: false,
+        desc: 'Kekuatan tak terbatas: +12% Damage & langsung pulihkan +20 HP dan Mana.',
+        statPreview: () => `Dmg: +${Math.round(((player.damageMult || 1) - 1) * 100)}% ➔ +${Math.round(((player.damageMult || 1) + 0.12 - 1) * 100)}%`,
+        apply: () => {
+            player.damageMult = (player.damageMult || 1.0) + 0.12;
+            player.hp = Math.min(player.maxHp, player.hp + 20);
+            player.mana = player.maxMana;
+            player.upgradeLevels.overcharge = (player.upgradeLevels.overcharge || 0) + 1;
+        }
     }
 };
 
-// ─── Weighted Random Card Sampler (3 Unique Cards) ───────────
+// ─── Weighted Random Card Sampler (3 Unique Valid Cards) ─────
 function rollUpgradeCards() {
-    const keys = ['strength', 'speed', 'hp', 'mana', 'magnet'];
-    const chosen = [];
-    const pool = [...keys];
+    const allKeys = Object.keys(UPGRADE_DEFINITIONS).filter(k => k !== 'overcharge');
+    const pool = allKeys.filter(k => {
+        const def = UPGRADE_DEFINITIONS[k];
+        const cur = player.upgradeLevels?.[k] || 0;
+        if (def.maxLevel && cur >= def.maxLevel) return false;
+        if (def.condition && !def.condition()) return false;
+        return true;
+    });
 
+    const chosen = [];
     for (let i = 0; i < 3; i++) {
         if (pool.length === 0) break;
         const totalWeight = pool.reduce((sum, k) => sum + UPGRADE_DEFINITIONS[k].weight, 0);
@@ -137,6 +391,11 @@ function rollUpgradeCards() {
             }
         }
     }
+
+    // Fallback if all capped upgrades are maxed out
+    while (chosen.length < 3) {
+        chosen.push(UPGRADE_DEFINITIONS.overcharge);
+    }
     return chosen;
 }
 
@@ -145,7 +404,6 @@ function openUpgradeMenu() {
     hoveredUpgradeCard = -1;
     gameState = 'upgrade';
 
-    // Clear all held keyboard keys and mouse clicks so player stops immediately
     if (typeof keys !== 'undefined') {
         for (const k in keys) keys[k] = false;
     }
@@ -162,10 +420,8 @@ function selectUpgradeCard(index) {
     if (!currentUpgradeCards || !currentUpgradeCards[index]) return;
     const card = currentUpgradeCards[index];
 
-    // Apply upgrade effect
     card.apply();
 
-    // Sound / Float notification & celebratory VFX
     if (typeof SoundSystem !== 'undefined') SoundSystem.playUpgradeSelect(card.isRare);
     if (typeof spawnFloat === 'function') {
         spawnFloat(player.x, player.y - player.bodyRadius - 26, `+ ${card.name}!`, card.color, 2.0);
@@ -179,16 +435,13 @@ function selectUpgradeCard(index) {
     pendingLevelUps = Math.max(0, pendingLevelUps - 1);
 
     if (pendingLevelUps > 0) {
-        // More level-ups queued!
         currentUpgradeCards = rollUpgradeCards();
         hoveredUpgradeCard = -1;
     } else {
-        // Finished all level ups, resume normal gameplay
         gameState = 'playing';
         currentUpgradeCards = [];
         hoveredUpgradeCard = -1;
 
-        // Clear keys again when resuming so no leftover pressed keys persist
         if (typeof keys !== 'undefined') {
             for (const k in keys) keys[k] = false;
         }
@@ -218,6 +471,108 @@ function getUpgradeCardAtPos(mx, my) {
         }
     }
     return -1;
+}
+
+// ─── Heal Orbs Drop & Magnet System ──────────────────────────
+function spawnHealOrb(x, y, amount = 14) {
+    const a = rng(0, Math.PI * 2);
+    const spd = rng(35, 80);
+    healOrbs.push({
+        x, y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        amount,
+        size: 7.5,
+        bobPhase: rng(0, Math.PI * 2),
+        homing: false,
+        speed: 170,
+        life: 24.0
+    });
+}
+
+function updateHealOrbs(dt) {
+    const p = player;
+    const pullRadius = Math.max(70, (p.pickupRadius || 105) * 0.85);
+
+    for (let i = healOrbs.length - 1; i >= 0; i--) {
+        const o = healOrbs[i];
+        o.life -= dt;
+        if (o.life <= 0) { healOrbs.splice(i, 1); continue; }
+
+        o.vx *= Math.pow(0.04, dt);
+        o.vy *= Math.pow(0.04, dt);
+        o.x += o.vx * dt;
+        o.y += o.vy * dt;
+
+        const d = dist(o, p);
+        if (p.hp < p.maxHp && d < pullRadius) {
+            o.homing = true;
+        }
+
+        if (o.homing) {
+            const angle = Math.atan2(p.y - o.y, p.x - o.x);
+            o.speed += dt * 620;
+            o.x += Math.cos(angle) * o.speed * dt;
+            o.y += Math.sin(angle) * o.speed * dt;
+        }
+
+        if (d < p.bodyRadius + o.size + 4) {
+            if (p.hp < p.maxHp) {
+                const healed = Math.min(o.amount, p.maxHp - p.hp);
+                p.hp = Math.min(p.maxHp, p.hp + o.amount);
+                if (typeof SoundSystem !== 'undefined') SoundSystem.playHealPickup();
+                if (typeof spawnBurst === 'function') spawnBurst(o.x, o.y, '#4ade80', 10, 95, 3.5, 0.35);
+                if (typeof spawnFloat === 'function') spawnFloat(o.x, o.y - 14, `+${Math.round(healed)} HP`, '#4ade80', 1.05);
+                healOrbs.splice(i, 1);
+            }
+        }
+    }
+}
+
+function drawHealOrbs() {
+    const now = Date.now();
+    for (const o of healOrbs) {
+        const bob = Math.sin(now * 0.006 + o.bobPhase) * 2.5;
+        const y = o.y + bob;
+        const r = o.size;
+        const fadeAlpha = o.life < 4 ? clamp(o.life / 4, 0.25, 1) : 1;
+
+        ctx.save();
+        ctx.globalAlpha = fadeAlpha;
+        ctx.translate(o.x, y);
+
+        // Shadow
+        ctx.save();
+        ctx.scale(1, 0.45);
+        ctx.fillStyle = 'rgba(6, 20, 10, 0.32)';
+        ctx.beginPath();
+        ctx.arc(0, r * 1.9, r * 1.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Warm emerald-rose aura
+        const aura = ctx.createRadialGradient(0, 0, 1, 0, 0, r * 2.3);
+        aura.addColorStop(0, 'rgba(74, 222, 128, 0.55)');
+        aura.addColorStop(1, 'rgba(74, 222, 128, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 2.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp Crimson-Coral Heart Orb with Golden Cross
+        ctx.fillStyle = '#ef4444';
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-1.4, -4, 2.8, 8);
+        ctx.fillRect(-4, -1.4, 8, 2.8);
+
+        ctx.restore();
+    }
 }
 
 // ─── Spawn XP Gem Drop ───────────────────────────────────────
@@ -305,7 +660,7 @@ function updateXpGems(dt) {
     }
 }
 
-// ─── Add XP & Handle Level Up ────────────────────────────────
+// ─── Add XP & Handle Level Up (Balanced ~1.20x Curve) ────────
 function addPlayerXp(amount) {
     player.xp = (player.xp || 0) + amount;
 
@@ -313,16 +668,15 @@ function addPlayerXp(amount) {
         player.xp -= player.nextXp;
         player.level = (player.level || 1) + 1;
 
-        // Scaling XP requirement for subsequent levels
-        player.nextXp = Math.floor(20 * Math.pow(1.32, player.level - 1) + (player.level - 1) * 6);
+        // Smoother scaling curve so Level 15-25+ is rewarding and reachable
+        player.nextXp = Math.floor(20 * Math.pow(1.20, player.level - 1) + (player.level - 1) * 8);
 
-        // Instant gentle recovery on level up
-        player.hp = Math.min(player.maxHp, player.hp + 15);
-        player.mana = player.maxMana;
+        // Modest level-up recovery (instead of full heal)
+        player.hp = Math.min(player.maxHp, player.hp + 5);
+        player.mana = Math.min(player.maxMana, player.mana + Math.round(player.maxMana * 0.5));
 
         pendingLevelUps++;
 
-        // Celebratory visual and audio effects
         if (typeof SoundSystem !== 'undefined') SoundSystem.playLevelUp();
         if (typeof spawnFloat === 'function') {
             spawnFloat(player.x, player.y - player.bodyRadius - 26, `LEVEL UP! [LV. ${player.level}]`, '#f1c40f', 1.7);
@@ -351,7 +705,6 @@ function drawXpGems() {
         ctx.save();
         ctx.translate(g.x, y);
 
-        // Ground drop shadow
         ctx.save();
         ctx.scale(1, 0.42);
         ctx.fillStyle = 'rgba(6, 20, 10, 0.36)';
@@ -360,7 +713,6 @@ function drawXpGems() {
         ctx.fill();
         ctx.restore();
 
-        // Pulsing luminous crystal halo
         const glowAlpha = 0.28 + 0.16 * Math.sin(now * 0.008 + g.bobPhase);
         const aura = ctx.createRadialGradient(0, 0, 1, 0, 0, r * 2.4);
         aura.addColorStop(0, g.glow);
@@ -371,7 +723,6 @@ function drawXpGems() {
         ctx.arc(0, 0, r * 2.4, 0, Math.PI * 2);
         ctx.fill();
 
-        // High-value crystal orbit ring
         if (g.value >= 15) {
             ctx.globalAlpha = 0.6;
             ctx.strokeStyle = g.glow;
@@ -381,7 +732,6 @@ function drawXpGems() {
             ctx.stroke();
         }
 
-        // Faceted Diamond Crystal Body
         ctx.globalAlpha = 1.0;
         ctx.strokeStyle = '#0f2616';
         ctx.lineWidth = 1.7;
@@ -397,7 +747,6 @@ function drawXpGems() {
         ctx.fill();
         ctx.stroke();
 
-        // Bright sunlit left-top crystal facet
         ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
         ctx.beginPath();
         ctx.moveTo(0, -r * 1.35);
@@ -406,7 +755,6 @@ function drawXpGems() {
         ctx.closePath();
         ctx.fill();
 
-        // Deep bottom-right crystal facet
         ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
         ctx.beginPath();
         ctx.moveTo(r * 0.95, 0);
@@ -415,7 +763,6 @@ function drawXpGems() {
         ctx.closePath();
         ctx.fill();
 
-        // Crisp 4-point star sparkle twinkle
         const twinkle = 0.5 + 0.5 * Math.sin(now * 0.01 + g.bobPhase * 2);
         ctx.fillStyle = '#ffffff';
         ctx.globalAlpha = 0.65 + 0.35 * twinkle;

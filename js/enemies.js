@@ -29,43 +29,100 @@ const ENEMY_TYPES = {
         xpValue: 15, drawFn: drawWizardEnemy, ranged: true, shootCd: 0, shootRate: 2.3
     },
     wraith: {
-        name: 'Wraith', hp: 60, speed: 125, damage: 24, radius: 12,
+        name: 'Wraith', hp: 65, speed: 125, damage: 24, radius: 12,
         color: '#9b59b6', darkColor: '#4a235a',
-        xpValue: 10, drawFn: drawWraith, phaseTimer: 0
+        xpValue: 11, drawFn: drawWraith, phaseTimer: 0
+    },
+    swarm: {
+        name: 'Hornet Imp', hp: 28, speed: 150, damage: 10, radius: 9,
+        color: '#a3e635', darkColor: '#3f6212',
+        xpValue: 3, drawFn: drawSwarm
+    },
+    charger: {
+        name: 'Thorn Charger', hp: 115, speed: 74, damage: 28, radius: 17,
+        color: '#c2410c', darkColor: '#7c2d12',
+        xpValue: 14, drawFn: drawCharger
+    },
+    shielded: {
+        name: 'Runic Sentinel', hp: 105, speed: 68, damage: 22, radius: 16,
+        color: '#0f766e', darkColor: '#134e4a',
+        xpValue: 16, drawFn: drawShielded
     },
 
-    // ── Boss Types (Wave 5, 10, 15) ──
+    // ── Boss Types (Wave 5, 10, 15, and Endless Cycles) ──
     boss_water: {
         name: 'Aqua Overlord', hp: 850, speed: 52, damage: 20, radius: 34,
         color: '#0984e3', darkColor: '#0c2461', glow: '#74b9ff',
         xpValue: 120, drawFn: drawAquaBoss, isBoss: true, bossElement: '2',
-        title: 'Penguasa Samudra (Wave 5 Boss)'
+        title: 'Penguasa Samudra'
     },
     boss_earth: {
         name: 'Terra Titan', hp: 1800, speed: 42, damage: 32, radius: 40,
         color: '#b7791f', darkColor: '#78350f', glow: '#d69e2e',
         xpValue: 240, drawFn: drawTerraBoss, isBoss: true, bossElement: '3',
-        title: 'Raksasa Granit (Wave 10 Boss)'
+        title: 'Raksasa Granit'
     },
     boss_lightning: {
         name: 'Volt Archon', hp: 3200, speed: 70, damage: 34, radius: 32,
         color: '#9b59b6', darkColor: '#6c5ce7', glow: '#a29bfe',
         xpValue: 400, drawFn: drawVoltBoss, isBoss: true, bossElement: '4',
-        title: 'Dewa Badai Halilintar (Wave 15 Boss)'
+        title: 'Dewa Badai Halilintar'
     },
 };
 
-function spawnEnemy(type, x, y) {
+function spawnEnemy(type, x, y, opts = {}) {
     const t = ENEMY_TYPES[type];
     if (!t) return null;
-    const waveDmgMult = (typeof wave !== 'undefined' && wave.number > 1) ? (1 + (wave.number - 1) * 0.08) : 1;
-    const finalDamage = Math.round(t.damage * (t.isBoss ? 1 : waveDmgMult));
+    const wn = (typeof wave !== 'undefined' && wave.number > 0) ? wave.number : 1;
+
+    // HP & Damage Scaling per wave (and boss cycle scaling past Wave 15)
+    const waveHpMult = 1 + (wn - 1) * 0.14;
+    const waveDmgMult = 1 + (wn - 1) * 0.08;
+    const waveXpMult = 1 + (wn - 1) * 0.08;
+    const bossCycleScale = wn <= 15 ? 1 : (1 + Math.floor((wn - 15) / 5) * 0.65 + (wn - 15) * 0.06);
+    const bossDmgScale = wn <= 15 ? 1 : (1 + (wn - 15) * 0.05);
+
+    const isElite = !t.isBoss && (opts.isElite || (wn >= 4 && Math.random() < Math.min(0.28, 0.05 + wn * 0.014)));
+
+    let finalHp = Math.round(t.hp * (t.isBoss ? bossCycleScale : waveHpMult));
+    let finalDamage = Math.round(t.damage * (t.isBoss ? bossDmgScale : waveDmgMult));
+    let finalSpeed = t.speed;
+    let finalRadius = t.radius;
+    let finalXp = Math.round((t.xpValue || 5) * (t.isBoss ? Math.max(1, bossCycleScale * 0.8) : waveXpMult));
+
+    if (isElite) {
+        finalHp = Math.round(finalHp * 1.85);
+        finalDamage = Math.round(finalDamage * 1.25);
+        finalSpeed = Math.round(finalSpeed * 1.18);
+        finalRadius = Math.round(finalRadius * 1.18);
+        finalXp = Math.round(finalXp * 2.2);
+    }
+
+    // Choose shield element from unlocked elements (when shielded spawns)
+    let shieldElement = null;
+    if (type === 'shielded') {
+        const unlocked = ['1', '2', '3', '4'].filter(k => typeof isElementUnlocked === 'function' ? isElementUnlocked(k) : k === '1');
+        if (unlocked.length > 1) {
+            shieldElement = unlocked[Math.floor(Math.random() * unlocked.length)];
+        } else {
+            shieldElement = '2'; // Safe fallback if somehow spawned early
+        }
+    }
+
+    const title = t.isBoss ? `${t.title} (Wave ${wn} Boss)` : t.title;
+
     const e = {
         id: enemyIdCounter++,
         type, ...t,
+        title,
+        isElite,
+        shieldElement,
         damage: finalDamage,
+        speed: finalSpeed,
+        radius: finalRadius,
+        xpValue: finalXp,
         x, y,
-        hp: t.hp, maxHp: t.hp,
+        hp: finalHp, maxHp: finalHp,
         angle: 0,
         vx: 0, vy: 0,
         walkPhase: rng(0, Math.PI * 2),
@@ -75,6 +132,11 @@ function spawnEnemy(type, x, y) {
         burnTimer: 0,
         shootCd: t.shootCd || 0,
         phaseTimer: t.phaseTimer || 0,
+        blinkCd: rng(2.2, 3.6),
+        chargeCd: rng(1.4, 2.5),
+        chargePrep: 0,
+        chargeActive: 0,
+        chargeAngle: 0,
         dead: false,
         // Anti-stuck & navigation system
         lastX: x,
@@ -522,6 +584,212 @@ function drawWraith(e) {
     }
 
     ctx.restore();
+}
+
+// ── Swarm: Fast Forest Hornet / Thorn Imp ────────────────────
+function drawSwarm(e) {
+    const wingFlap = Math.sin(Date.now() * 0.03 + e.id) * 4;
+    ctx.save();
+    ctx.translate(e.x, e.y);
+
+    // Shadow
+    ctx.save();
+    ctx.scale(1, 0.45);
+    ctx.fillStyle = 'rgba(6, 20, 10, 0.3)';
+    ctx.beginPath();
+    ctx.arc(0, e.radius + 9, e.radius * 0.85, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.rotate(e.angle);
+
+    const isHit = e.flashTimer > 0;
+    ctx.strokeStyle = '#14260e';
+    ctx.lineWidth = 1.8;
+
+    // Translucent buzzing insect wings
+    ctx.fillStyle = isHit ? '#ffffff' : 'rgba(236, 253, 245, 0.72)';
+    ctx.beginPath();
+    ctx.ellipse(-2, -e.radius * 0.9 - wingFlap * 0.3, e.radius * 0.55, e.radius * 0.85, -0.4, 0, Math.PI * 2);
+    ctx.ellipse(-2, e.radius * 0.9 + wingFlap * 0.3, e.radius * 0.55, e.radius * 0.85, 0.4, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+
+    // Wasp-like striped green/gold body
+    ctx.fillStyle = isHit ? '#ffffff' : e.color;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, e.radius * 1.1, e.radius * 0.78, 0, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+
+    if (!isHit) {
+        ctx.fillStyle = '#365314';
+        ctx.fillRect(-4, -e.radius * 0.65, 3, e.radius * 1.3);
+
+        // Stinger tip
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.moveTo(e.radius * 0.95, -2.5);
+        ctx.lineTo(e.radius * 1.5, 0);
+        ctx.lineTo(e.radius * 0.95, 2.5);
+        ctx.closePath();
+        ctx.fill();
+
+        // Eyes
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(e.radius * 0.45, -3, 1.8, 0, Math.PI * 2);
+        ctx.arc(e.radius * 0.45, 3, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    ctx.restore();
+}
+
+// ── Charger: Horned Thorn Boar / Beast with Charge Telegraph ─
+function drawCharger(e) {
+    ctx.save();
+    ctx.translate(e.x, e.y);
+
+    // Charge warning telegraph line
+    if (e.chargePrep > 0) {
+        ctx.save();
+        ctx.rotate(e.chargeAngle);
+        const pulse = 0.45 + 0.4 * Math.sin(Date.now() * 0.025);
+        ctx.strokeStyle = `rgba(239, 68, 68, ${pulse})`;
+        ctx.lineWidth = 4;
+        ctx.setLineDash([10, 6]);
+        ctx.beginPath();
+        ctx.moveTo(e.radius, 0);
+        ctx.lineTo(220, 0);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+    }
+
+    // Shadow
+    ctx.save();
+    ctx.scale(1, 0.45);
+    ctx.fillStyle = 'rgba(6, 20, 10, 0.38)';
+    ctx.beginPath();
+    ctx.arc(0, e.radius + 8, e.radius * 1.05, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.rotate(e.chargePrep > 0 || e.chargeActive > 0 ? e.chargeAngle : e.angle);
+
+    const isHit = e.flashTimer > 0;
+    ctx.strokeStyle = '#1f1008';
+    ctx.lineWidth = 2.4;
+    ctx.lineJoin = 'round';
+
+    // Spiky Armored Back Shell
+    ctx.fillStyle = isHit ? '#ffffff' : (e.chargeActive > 0 ? '#ef4444' : e.color);
+    ctx.beginPath();
+    ctx.ellipse(-1, 0, e.radius * 1.05, e.radius * 0.84, 0, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+
+    // Twin Ivory Charging Tusks
+    ctx.fillStyle = isHit ? '#ffffff' : '#fef3c7';
+    ctx.beginPath();
+    ctx.moveTo(e.radius * 0.5, -e.radius * 0.55);
+    ctx.lineTo(e.radius * 1.48, -e.radius * 0.38);
+    ctx.lineTo(e.radius * 0.72, -e.radius * 0.15);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(e.radius * 0.5, e.radius * 0.55);
+    ctx.lineTo(e.radius * 1.48, e.radius * 0.38);
+    ctx.lineTo(e.radius * 0.72, e.radius * 0.15);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    if (!isHit) {
+        // Dorsal stripe
+        ctx.fillStyle = e.darkColor;
+        ctx.beginPath();
+        ctx.ellipse(-4, 0, e.radius * 0.55, e.radius * 0.28, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Fierce Glowing Eyes
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(e.radius * 0.45, -5, 2.8, 0, Math.PI * 2);
+        ctx.arc(e.radius * 0.45, 5, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    ctx.restore();
+}
+
+// ── Shielded: Runic Elemental Barrier Sentinel ───────────────
+function drawShielded(e) {
+    const el = (typeof ELEMENTS !== 'undefined' && e.shieldElement) ? ELEMENTS[e.shieldElement] : null;
+    const shieldColor = el ? el.color : '#38bdf8';
+
+    ctx.save();
+    ctx.translate(e.x, e.y);
+
+    // Shadow
+    ctx.save();
+    ctx.scale(1, 0.45);
+    ctx.fillStyle = 'rgba(6, 20, 10, 0.38)';
+    ctx.beginPath();
+    ctx.arc(0, e.radius + 8, e.radius * 1.0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Rotating Elemental Barrier Ring
+    ctx.save();
+    ctx.rotate(Date.now() * 0.003 + e.id);
+    ctx.strokeStyle = shieldColor;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([12, 6]);
+    ctx.beginPath();
+    ctx.arc(0, 0, e.radius + 7, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    ctx.rotate(e.angle);
+
+    const isHit = e.flashTimer > 0;
+    ctx.strokeStyle = '#091f18';
+    ctx.lineWidth = 2.4;
+
+    // Armored Guardian Body
+    ctx.fillStyle = isHit ? '#ffffff' : e.color;
+    ctx.beginPath();
+    ctx.roundRect(-e.radius * 0.82, -e.radius * 0.85, e.radius * 1.64, e.radius * 1.7, 6);
+    ctx.fill(); ctx.stroke();
+
+    // Front Rune Shield Plate
+    ctx.fillStyle = isHit ? '#ffffff' : shieldColor;
+    ctx.beginPath();
+    ctx.roundRect(e.radius * 0.38, -e.radius * 0.78, 6, e.radius * 1.56, 3);
+    ctx.fill(); ctx.stroke();
+
+    if (!isHit) {
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(3, -4.5, 2.4, 0, Math.PI * 2);
+        ctx.arc(3, 4.5, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    ctx.restore();
+
+    // Small Element Immunity Tag below/beside sentinel
+    if (el && typeof drawElementIcon === 'function') {
+        ctx.save();
+        ctx.fillStyle = 'rgba(9, 25, 16, 0.9)';
+        ctx.strokeStyle = shieldColor;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(e.x + e.radius + 3, e.y - e.radius + 2, 8, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+        drawElementIcon(e.x + e.radius + 3, e.y - e.radius + 2, 4.5, el, 1.0, '#ffffff');
+        ctx.restore();
+    }
 }
 
 // ── Boss 1: Aqua Overlord (Wave 5 Boss - River Spirit Leviathan) ──
@@ -1198,24 +1466,76 @@ function castBossSkill(e, directAngle) {
 }
 
 // ─── Damage & Elimination ────────────────────────────────────
-function hitEnemy(e, damage, color = '#ffffff') {
+function hitEnemy(e, damage, color = '#ffffff', meta = {}) {
+    if (!e || e.dead) return;
+
+    // Elemental Shield Immunity / Resistance Check
+    if (e.shieldElement && meta && meta.spellKey) {
+        const keyChars = meta.spellKey.split('');
+        if (keyChars.length > 0 && keyChars.every(ch => ch === e.shieldElement)) {
+            const elName = (typeof ELEMENTS !== 'undefined' && ELEMENTS[e.shieldElement]) ? ELEMENTS[e.shieldElement].name : 'Elemen';
+            spawnFloat(e.x, e.y - e.radius - 6, `KEBAL (${elName})!`, color, 0.9);
+            spawnBurst(e.x, e.y, color, 4, 60, 3, 0.22);
+            return;
+        }
+    }
+
     const mult = (typeof player !== 'undefined' && player.damageMult) ? player.damageMult : 1.0;
-    const finalDamage = damage * mult;
+    let finalDamage = damage * mult;
+
+    // Partial resistance if hybrid spell includes shielded element
+    if (e.shieldElement && meta && meta.spellKey && meta.spellKey.includes(e.shieldElement)) {
+        finalDamage *= 0.45;
+    }
+
+    // Critical Hit Roll (non-DoT hits)
+    let isCrit = !!meta.isCrit;
+    if (!isCrit && !meta.isDot && typeof player !== 'undefined' && (player.critChance || 0) > 0) {
+        if (Math.random() < player.critChance) {
+            isCrit = true;
+            finalDamage *= 2.0;
+        }
+    }
+
     e.hp -= finalDamage;
     e.flashTimer = 0.14;
     const rounded = Math.round(finalDamage);
-    const floatColor = finalDamage >= 90 ? '#ff3838' : finalDamage >= 45 ? '#e67e22' : '#ffffff';
-    spawnFloat(e.x, e.y - e.radius, `-${rounded}`, floatColor);
-    spawnBurst(e.x, e.y, color, 6, 75, 3.5, 0.3);
-    if (typeof SoundSystem !== 'undefined') SoundSystem.playEnemyHit(finalDamage >= 45);
+    const floatColor = isCrit ? '#fde047' : (finalDamage >= 90 ? '#ff3838' : finalDamage >= 45 ? '#e67e22' : '#ffffff');
+    const floatText = isCrit ? `CRIT -${rounded}!` : `-${rounded}`;
+    spawnFloat(e.x, e.y - e.radius, floatText, floatColor, isCrit ? 1.4 : 1.0);
+    spawnBurst(e.x, e.y, isCrit ? '#fde047' : color, isCrit ? 9 : 6, 75, 3.5, 0.3);
+    if (typeof SoundSystem !== 'undefined') SoundSystem.playEnemyHit(isCrit || finalDamage >= 45);
     if (e.hp <= 0) killEnemy(e);
+}
+
+function spreadBurnFromEnemy(sourceEnemy) {
+    const spreadLvl = (typeof player !== 'undefined' && player.burnSpread) ? player.burnSpread : 0;
+    if (spreadLvl <= 0) return;
+    let count = 0;
+    const maxTargets = spreadLvl * 2;
+    const range = 105 + spreadLvl * 25;
+    for (const other of enemies) {
+        if (other.dead || other.id === sourceEnemy.id || other.burnTimer > 0.5) continue;
+        if (dist(sourceEnemy, other) <= range) {
+            other.burnTimer = Math.max(other.burnTimer, 3.0);
+            spawnFire(other.x, other.y - other.radius * 0.5, 4);
+            count++;
+            if (count >= maxTargets) break;
+        }
+    }
 }
 
 function killEnemy(e) {
     e.dead = true;
-    if (typeof wave !== 'undefined') wave.kills++;
-    player.mana = Math.min(player.maxMana, player.mana + 7);
+    if (typeof wave !== 'undefined') {
+        wave.kills++;
+        wave.totalKills = (wave.totalKills || 0) + 1;
+    }
+    player.mana = Math.min(player.maxMana, player.mana + 5);
     if (typeof SoundSystem !== 'undefined') SoundSystem.playEnemyKill(!!e.isBoss);
+
+    // Wildfire Burn Spread on death if burning
+    if (e.burnTimer > 0) spreadBurnFromEnemy(e);
 
     if (e.isBoss) {
         doShake(8.0, 0.5);
@@ -1232,8 +1552,16 @@ function killEnemy(e) {
             }
         }
 
-        // Spawn Elemental Scroll Drop
-        if (typeof spawnScroll === 'function' && e.bossElement) {
+        // Boss drops 3 Heal Orbs
+        if (typeof spawnHealOrb === 'function') {
+            for (let h = 0; h < 3; h++) {
+                spawnHealOrb(e.x + rng(-30, 30), e.y + rng(-30, 30), 18);
+            }
+        }
+
+        // Spawn Elemental Scroll Drop (only on Wave 5, 10, 15 if still locked)
+        if (typeof spawnScroll === 'function' && e.bossElement &&
+            (typeof isElementUnlocked !== 'function' || !isElementUnlocked(e.bossElement))) {
             spawnScroll(e.x, e.y, e.bossElement);
         }
     } else {
@@ -1244,6 +1572,14 @@ function killEnemy(e) {
         // Spawn XP Gem drop at enemy position
         if (typeof spawnXpGem === 'function') {
             spawnXpGem(e.x, e.y, e.xpValue || 5);
+        }
+
+        // Random Heal Orb drops (higher chance on Elites & Golems)
+        if (typeof spawnHealOrb === 'function') {
+            const healChance = e.isElite ? 0.65 : e.type === 'golem' ? 0.22 : 0.08;
+            if (Math.random() < healChance) {
+                spawnHealOrb(e.x + rng(-8, 8), e.y + rng(-8, 8), e.isElite ? 18 : 14);
+            }
         }
     }
 }
@@ -1261,10 +1597,12 @@ function updateEnemies(dt) {
 
         if (e.stunTimer > 0) { e.stunTimer -= dt; continue; }
         if (e.burnTimer > 0) {
+            const prevTick = Math.floor(e.burnTimer * 4);
             e.burnTimer -= dt;
-            if (Math.floor(e.burnTimer * 4) % 2 === 0) {
-                hitEnemy(e, 5, '#ff4757');
+            if (Math.floor(e.burnTimer * 4) !== prevTick && Math.floor(e.burnTimer * 4) % 2 === 0) {
+                hitEnemy(e, 5, '#ff4757', { isDot: true });
                 spawnFire(e.x, e.y - e.radius, 2);
+                if ((player.burnSpread || 0) > 0 && Math.random() < 0.35) spreadBurnFromEnemy(e);
             }
         }
         if (e.slowTimer > 0) e.slowTimer -= dt;
@@ -1348,6 +1686,83 @@ function updateEnemies(dt) {
                 e.shootCd = e.shootRate;
                 spawnEnemyProjectile(e.x, e.y, directAngle + rng(-0.15, 0.15), 180, e.damage, e.color);
             }
+        } else if (e.type === 'wraith') {
+            // Wraith AI: Phase-blink closer to flank the player
+            e.blinkCd -= dt;
+            const d = dist(e, player);
+            if (e.blinkCd <= 0 && d > 95 && d < 390) {
+                const flankA = directAngle + (Math.random() < 0.5 ? 0.55 : -0.55);
+                const blinkDist = rng(95, 135);
+                const tx = clamp(e.x + Math.cos(flankA) * blinkDist, TILE * 2, WORLD_W - TILE * 2);
+                const ty = clamp(e.y + Math.sin(flankA) * blinkDist, TILE * 2, WORLD_H - TILE * 2);
+                if (!isWallBox(tx, ty, e.radius)) {
+                    spawnBurst(e.x, e.y, '#c084fc', 8, 90, 4, 0.3);
+                    e.x = tx; e.y = ty;
+                    spawnBurst(e.x, e.y, '#e9d5ff', 10, 110, 4, 0.35);
+                    e.blinkCd = rng(2.8, 4.2);
+                } else {
+                    e.blinkCd = 0.6;
+                }
+            }
+            const spd = e.speed * e.slowFactor;
+            const nx = e.x + (Math.cos(moveAngle) * spd + e.vx) * dt;
+            const ny = e.y + (Math.sin(moveAngle) * spd + e.vy) * dt;
+            wallSlide(e, nx, ny, e.radius);
+
+            if (dist(e, player) < player.bodyRadius + e.radius + 3 && player.invincible <= 0) {
+                damagePlayer(e.damage);
+            }
+        } else if (e.type === 'charger') {
+            // Charger AI: Telegraph & high-speed lunge
+            const d = dist(e, player);
+            e.chargeCd -= dt;
+            if (e.chargePrep > 0) {
+                e.chargePrep -= dt;
+                if (e.chargePrep <= 0) {
+                    e.chargeActive = 0.42;
+                }
+            } else if (e.chargeActive > 0) {
+                e.chargeActive -= dt;
+                const lungeSpd = 380 * e.slowFactor;
+                const nx = e.x + Math.cos(e.chargeAngle) * lungeSpd * dt;
+                const ny = e.y + Math.sin(e.chargeAngle) * lungeSpd * dt;
+                if (isWallBox(nx, ny, e.radius)) {
+                    e.chargeActive = 0;
+                    e.stunTimer = 0.55;
+                    spawnBurst(e.x, e.y, '#d69e2e', 8, 90, 3.5, 0.3);
+                } else {
+                    e.x = nx; e.y = ny;
+                }
+                if (dist(e, player) < player.bodyRadius + e.radius + 3 && player.invincible <= 0) {
+                    damagePlayer(Math.round(e.damage * 1.25));
+                }
+            } else {
+                if (e.chargeCd <= 0 && d < 250 && d > 55) {
+                    e.chargePrep = 0.62;
+                    e.chargeAngle = directAngle;
+                    e.chargeCd = rng(2.4, 3.3);
+                } else {
+                    const spd = e.speed * e.slowFactor;
+                    const nx = e.x + (Math.cos(moveAngle) * spd + e.vx) * dt;
+                    const ny = e.y + (Math.sin(moveAngle) * spd + e.vy) * dt;
+                    wallSlide(e, nx, ny, e.radius);
+                }
+                if (dist(e, player) < player.bodyRadius + e.radius + 3 && player.invincible <= 0) {
+                    damagePlayer(e.damage);
+                }
+            }
+        } else if (e.type === 'swarm') {
+            // Swarm AI: Fast weaving approach
+            const weave = Math.sin(e.walkPhase * 1.5 + e.id) * 0.55;
+            const swarmA = moveAngle + weave;
+            const spd = e.speed * e.slowFactor;
+            const nx = e.x + (Math.cos(swarmA) * spd + e.vx) * dt;
+            const ny = e.y + (Math.sin(swarmA) * spd + e.vy) * dt;
+            wallSlide(e, nx, ny, e.radius);
+
+            if (dist(e, player) < player.bodyRadius + e.radius + 3 && player.invincible <= 0) {
+                damagePlayer(e.damage);
+            }
         } else {
             const spd = e.speed * e.slowFactor;
             const nx = e.x + (Math.cos(moveAngle) * spd + e.vx) * dt;
@@ -1389,8 +1804,36 @@ function updateEnemies(dt) {
 
 // ─── Enemy Rendering & Head HP Bars ──────────────────────────
 function drawEnemies() {
+    const now = Date.now();
     for (const e of enemies) {
+        // Elite Aura Ring beneath Elite monsters
+        if (e.isElite) {
+            const pulse = 0.5 + 0.35 * Math.sin(now * 0.008 + e.id);
+            ctx.save();
+            ctx.strokeStyle = `rgba(250, 204, 21, ${pulse})`;
+            ctx.fillStyle = 'rgba(250, 204, 21, 0.14)';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.ellipse(e.x, e.y + 4, e.radius * 1.35, e.radius * 0.9, 0, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+            ctx.restore();
+        }
+
         e.drawFn(e);
+
+        // Elite Crown Tag
+        if (e.isElite) {
+            ctx.save();
+            ctx.fillStyle = '#fde047';
+            ctx.strokeStyle = '#091f12';
+            ctx.lineWidth = 2.5;
+            ctx.font = '800 9px "Plus Jakarta Sans", sans-serif';
+            ctx.textAlign = 'center';
+            const tagY = e.y - e.radius - (e.hp < e.maxHp ? 18 : 9);
+            ctx.strokeText('★ ELITE', e.x, tagY);
+            ctx.fillText('★ ELITE', e.x, tagY);
+            ctx.restore();
+        }
 
         // Sleek Forest-Framed HP bar above enemy head
         if (e.hp < e.maxHp) {

@@ -13,9 +13,14 @@ function startGame() {
     player.manaRegen = 10;
     player.hp = player.maxHp;
     player.mana = player.maxMana;
+    player.speed = 195;
     player.queue = [];
     player.castCooldown = 0;
     player.invincible = 0;
+    player.dashTimer = 0;
+    player.dashCooldown = 0;
+    player.dashCooldownMax = 3.0;
+    player.dashLevel = 0;
     player.level = 1;
     player.xp = 0;
     player.nextXp = 20;
@@ -26,7 +31,14 @@ function startGame() {
 
     // Reset stats & upgrades
     player.damageMult = 1.0;
-    player.upgradeLevels = { strength: 0, speed: 0, hp: 0, mana: 0, magnet: 0 };
+    player.cdrMult = 1.0;
+    player.aoeMult = 1.0;
+    player.critChance = 0.05;
+    player.elementBonus = { '1': 1.0, '2': 1.0, '3': 1.0, '4': 1.0 };
+    player.bonusPierce = 0;
+    player.bonusChain = 0;
+    player.burnSpread = 0;
+    player.upgradeLevels = {};
     if (typeof pendingLevelUps !== 'undefined') pendingLevelUps = 0;
     if (typeof currentUpgradeCards !== 'undefined') currentUpgradeCards = [];
     if (typeof hoveredUpgradeCard !== 'undefined') hoveredUpgradeCard = -1;
@@ -42,6 +54,7 @@ function startGame() {
     lightningFlashes.length = 0;
     enemyProjectiles.length = 0;
     if (typeof xpGems !== 'undefined') xpGems.length = 0;
+    if (typeof healOrbs !== 'undefined') healOrbs.length = 0;
     if (typeof scrolls !== 'undefined') scrolls.length = 0;
     if (typeof enemyHazards !== 'undefined') enemyHazards.length = 0;
     if (typeof activeUnlockBanner !== 'undefined') activeUnlockBanner = null;
@@ -51,6 +64,7 @@ function startGame() {
 
     wave.number = 0;
     wave.kills = 0;
+    wave.totalKills = 0;
     wave.toSpawn = [];
     wave.active = false;
     wave.bossWave = false;
@@ -58,6 +72,8 @@ function startGame() {
     wave.bossAlertTimer = 0;
     wave.waitingForScroll = false;
     wave.betweenWaveTimer = 1.0;
+    wave.endlessMode = false;
+    wave.victoryTriggered = false;
 
     gameState = 'playing';
 }
@@ -96,6 +112,7 @@ function renderWorldScene() {
     drawPuddles();
     if (typeof drawEnemyHazards === 'function') drawEnemyHazards();
     if (typeof drawXpGems === 'function') drawXpGems();
+    if (typeof drawHealOrbs === 'function') drawHealOrbs();
     if (typeof drawScrolls === 'function') drawScrolls();
     drawParticles();
     drawEnemyProjectiles();
@@ -140,6 +157,14 @@ function loop(now) {
         return;
     }
 
+    if (gameState === 'victory') {
+        renderWorldScene();
+        drawHUD();
+        if (typeof drawVictoryScreen === 'function') drawVictoryScreen();
+        requestAnimationFrame(loop);
+        return;
+    }
+
     if (gameState === 'upgrade') {
         renderWorldScene();
 
@@ -161,6 +186,7 @@ function loop(now) {
     camera.update(dt);
     updateEnemies(dt);
     if (typeof updateXpGems === 'function') updateXpGems(dt);
+    if (typeof updateHealOrbs === 'function') updateHealOrbs(dt);
     if (typeof updateScrolls === 'function') updateScrolls(dt);
     if (typeof updateEnemyHazards === 'function') updateEnemyHazards(dt);
     updateSpells(dt);

@@ -63,6 +63,12 @@ function isInSoundBtn(mx, my) {
            my >= SOUND_BTN.y && my <= SOUND_BTN.y + SOUND_BTN.h;
 }
 
+const VICTORY_BTN_ENDLESS = { x: BASE_W / 2 - 210, y: BASE_H / 2 + 52, w: 200, h: 44 };
+const VICTORY_BTN_RESTART = { x: BASE_W / 2 + 10, y: BASE_H / 2 + 52, w: 200, h: 44 };
+function isInRect(mx, my, r) {
+    return mx >= r.x && mx <= r.x + r.w && my >= r.y && my <= r.y + r.h;
+}
+
 const keys = {};
 const mouse = {
     screenX: BASE_W / 2,
@@ -120,6 +126,13 @@ window.addEventListener('keydown', e => {
     if (e.code === 'Space' && (gameState === 'start' || gameState === 'dead') && typeof startGame === 'function') {
         if (typeof SoundSystem !== 'undefined') SoundSystem.playUiClick();
         startGame();
+        e.preventDefault();
+        return;
+    }
+    if ((e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') && gameState === 'playing' && typeof triggerDash === 'function') {
+        triggerDash();
+        e.preventDefault();
+        return;
     }
     if (e.code === 'Escape') {
         if (gameState === 'playing') {
@@ -159,6 +172,12 @@ canvas.addEventListener('mousemove', e => {
         canvas.style.cursor = 'pointer';
         return;
     }
+    if (gameState === 'victory') {
+        const hoverAny = isInRect(mouse.screenX, mouse.screenY, VICTORY_BTN_ENDLESS) ||
+                         isInRect(mouse.screenX, mouse.screenY, VICTORY_BTN_RESTART);
+        canvas.style.cursor = hoverAny ? 'pointer' : 'default';
+        return;
+    }
     if (gameState === 'upgrade' && typeof getUpgradeCardAtPos === 'function') {
         hoveredUpgradeCard = getUpgradeCardAtPos(mouse.screenX, mouse.screenY);
         canvas.style.cursor = (hoveredUpgradeCard >= 0) ? 'pointer' : 'default';
@@ -174,6 +193,17 @@ canvas.addEventListener('mousedown', e => {
     if (e.button === 0) {
         if (isInSoundBtn(mouse.screenX, mouse.screenY) && typeof SoundSystem !== 'undefined') {
             SoundSystem.toggleMute();
+            return;
+        }
+
+        if (gameState === 'victory') {
+            if (isInRect(mouse.screenX, mouse.screenY, VICTORY_BTN_ENDLESS)) {
+                if (typeof SoundSystem !== 'undefined') SoundSystem.playUiClick();
+                if (typeof enterEndlessMode === 'function') enterEndlessMode();
+            } else if (isInRect(mouse.screenX, mouse.screenY, VICTORY_BTN_RESTART)) {
+                if (typeof SoundSystem !== 'undefined') SoundSystem.playUiClick();
+                if (typeof startGame === 'function') startGame();
+            }
             return;
         }
 

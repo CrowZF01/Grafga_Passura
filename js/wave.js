@@ -1,15 +1,16 @@
 // ============================================================
 //  PASSURA: Elemental Arena — js/wave.js
-//  Wave Progression, Boss Spawning & Safe Placement
+//  Wave Progression, Boss Spawning, Endless Mode & Safe Placement
 // ============================================================
 
 // ─── Wave Management State ───────────────────────────────────
 const wave = {
     number: 0,
     kills: 0,
+    totalKills: 0,
     toSpawn: [],
     spawnTimer: 0,
-    spawnInterval: 1.1,
+    spawnInterval: 1.05,
     betweenWaveTimer: 0,
     betweenWaveMax: 3.5,
     active: false,
@@ -17,9 +18,11 @@ const wave = {
     bossType: null,
     bossAlertTimer: 0,
     waitingForScroll: false,
+    endlessMode: false,
+    victoryTriggered: false,
 };
 
-// ─── Procedural Wave Composition ─────────────────────────────
+// ─── Procedural Wave Composition (Uncapped Scaling & Variety) ─
 function buildWave(wn) {
     const list = [];
     const isBoss = (wn > 0 && wn % 5 === 0);
@@ -31,35 +34,46 @@ function buildWave(wn) {
         else if (wn === 15) wave.bossType = 'boss_lightning';
         else {
             const cycle = ['boss_water', 'boss_earth', 'boss_lightning'];
-            wave.bossType = cycle[Math.floor(wn / 5) % 3];
+            wave.bossType = cycle[Math.floor((wn / 5) - 1) % 3];
         }
 
-        // Minions for boss wave (focused escort squad)
-        const goblins = Math.min(4 + Math.floor(wn / 4), 10);
-        const skeletons = Math.min(Math.floor(wn / 3), 6);
-        const wizards = Math.min(Math.floor(wn / 10), 3);
+        // Escort squad scales up with wave
+        const goblins = 4 + Math.floor(wn * 0.6);
+        const skeletons = Math.floor(wn * 0.45);
+        const wizards = Math.floor(wn / 5);
+        const chargers = wn >= 10 ? Math.floor(wn / 5) : 0;
+        const shielded = wn >= 10 ? Math.floor(wn / 5) : 0;
 
         for (let i = 0; i < goblins; i++) list.push('goblin');
         for (let i = 0; i < skeletons; i++) list.push('skeleton');
         for (let i = 0; i < wizards; i++) list.push('wizard');
+        for (let i = 0; i < chargers; i++) list.push('charger');
+        for (let i = 0; i < shielded; i++) list.push('shielded');
     } else {
         wave.bossWave = false;
         wave.bossType = null;
 
-        const goblins = Math.min(4 + wn * 3, 25);
-        const skeletons = wn >= 2 ? Math.min(wn * 2, 12) : 0;
-        const golems = wn >= 3 ? Math.floor(wn / 2) : 0;
-        const wizards = wn >= 4 ? Math.floor(wn / 3) : 0;
-        const wraiths = wn >= 5 ? Math.min(wn - 2, 6) : 0;
+        // Uncapped scaling so pressure continues rising into late waves & endless mode
+        const goblins = 5 + wn * 3;
+        const skeletons = wn >= 2 ? 2 + Math.floor(wn * 2.1) : 0;
+        const swarms = wn >= 3 ? Math.floor(3 + wn * 1.4) : 0;
+        const golems = wn >= 3 ? Math.floor(1 + wn * 0.55) : 0;
+        const wizards = wn >= 4 ? Math.floor(1 + wn * 0.45) : 0;
+        const chargers = wn >= 4 ? Math.floor(1 + (wn - 2) * 0.55) : 0;
+        const wraiths = wn >= 5 ? Math.floor(1 + (wn - 3) * 0.65) : 0;
+        const shielded = wn >= 6 ? Math.floor(1 + (wn - 5) * 0.45) : 0;
 
         for (let i = 0; i < goblins; i++) list.push('goblin');
         for (let i = 0; i < skeletons; i++) list.push('skeleton');
+        for (let i = 0; i < swarms; i++) list.push('swarm');
         for (let i = 0; i < golems; i++) list.push('golem');
         for (let i = 0; i < wizards; i++) list.push('wizard');
+        for (let i = 0; i < chargers; i++) list.push('charger');
         for (let i = 0; i < wraiths; i++) list.push('wraith');
+        for (let i = 0; i < shielded; i++) list.push('shielded');
     }
 
-    // Shuffle minions
+    // Shuffle enemies
     for (let i = list.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [list[i], list[j]] = [list[j], list[i]];
@@ -79,7 +93,6 @@ function getSpawnPos(type = 'goblin') {
         tries++;
     } while (isWallBox(x, y, rad + 4) && tries < 60);
 
-    // If still in wall after 60 tries, scan open floor tiles with distance
     if (isWallBox(x, y, rad + 4)) {
         for (let r = 4; r < MAP_ROWS - 4; r += 2) {
             for (let c = 4; c < MAP_COLS - 4; c += 2) {
@@ -104,7 +117,6 @@ function startNextWave() {
     wave.spawnTimer = 0;
     wave.betweenWaveTimer = 0;
 
-    // If it's a Boss wave, spawn the boss immediately!
     if (wave.bossWave && wave.bossType) {
         wave.bossAlertTimer = 3.5;
         const pos = getSpawnPos(wave.bossType);
@@ -114,6 +126,13 @@ function startNextWave() {
     } else if (typeof SoundSystem !== 'undefined') {
         SoundSystem.playWaveStart(false);
     }
+}
+
+function enterEndlessMode() {
+    wave.endlessMode = true;
+    wave.active = false;
+    wave.betweenWaveTimer = 1.5;
+    gameState = 'playing';
 }
 
 // ─── Wave Update Tick ────────────────────────────────────────
@@ -135,15 +154,17 @@ function updateWave(dt) {
     if (wave.toSpawn.length > 0) {
         wave.spawnTimer -= dt;
         if (wave.spawnTimer <= 0) {
-            wave.spawnTimer = wave.spawnInterval * Math.max(0.35, 1 - wave.number * 0.04);
-            const type = wave.toSpawn.shift();
-            const pos = getSpawnPos(type);
-            spawnEnemy(type, pos.x, pos.y);
+            wave.spawnTimer = wave.spawnInterval * Math.max(0.18, 1 - wave.number * 0.045);
+            const batch = wave.toSpawn.length > 26 ? 2 : 1;
+            for (let b = 0; b < batch && wave.toSpawn.length > 0; b++) {
+                const type = wave.toSpawn.shift();
+                const pos = getSpawnPos(type);
+                spawnEnemy(type, pos.x, pos.y);
+            }
         }
     }
 
     if (wave.toSpawn.length === 0 && enemies.filter(e => !e.dead).length === 0) {
-        // If there are uncollected scrolls on the ground, wait for player to pick it up!
         const hasUncollectedScroll = (typeof scrolls !== 'undefined' && scrolls.some(s => !s.collected));
         if (hasUncollectedScroll) {
             wave.waitingForScroll = true;
@@ -151,9 +172,20 @@ function updateWave(dt) {
         }
 
         wave.waitingForScroll = false;
+
+        // Wave 15 Victory Milestone (Offers Endless Mode)
+        if (wave.number === 15 && !wave.endlessMode && !wave.victoryTriggered) {
+            wave.victoryTriggered = true;
+            wave.active = false;
+            gameState = 'victory';
+            if (typeof SoundSystem !== 'undefined') SoundSystem.playScrollUnlock();
+            return;
+        }
+
         wave.active = false;
         wave.betweenWaveTimer = wave.betweenWaveMax;
-        player.hp = Math.min(player.maxHp, player.hp + 30);
-        player.mana = player.maxMana;
+        // Balanced, non-excessive automatic wave-clear recovery
+        player.hp = Math.min(player.maxHp, player.hp + 10);
+        player.mana = Math.min(player.maxMana, player.mana + Math.round(player.maxMana * 0.5));
     }
 }
