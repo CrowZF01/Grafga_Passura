@@ -1,9 +1,9 @@
 // ============================================================
-//  PASSURA: Elemental Arena — js/enemies.js
-//  Enemy Types, Bosses, Custom Sprites, AI, Projectiles & Hazards
+//  PASSURA: Arena Hutan Sihir — js/enemies.js
+//  Tipe Musuh, 3 Boss, Gambar Karakter, AI, Proyektil & Jebakan
 // ============================================================
 
-// ─── Enemy State & Definitions ───────────────────────────────
+// ─── Daftar Musuh & Definisi Statistik Dasar ─────────────────
 const enemies = [];
 let enemyIdCounter = 0;
 
@@ -49,7 +49,7 @@ const ENEMY_TYPES = {
         xpValue: 16, drawFn: drawShielded
     },
 
-    // ── Boss Types (Wave 5, 10, 15, and Endless Cycles) ──
+    // ── Daftar Boss (Wave 5, 10, 15, dan Siklus Endless) ──
     boss_water: {
         name: 'Aqua Overlord', hp: 850, speed: 52, damage: 20, radius: 34,
         color: '#0984e3', darkColor: '#0c2461', glow: '#74b9ff',
@@ -75,7 +75,7 @@ function spawnEnemy(type, x, y, opts = {}) {
     if (!t) return null;
     const wn = (typeof wave !== 'undefined' && wave.number > 0) ? wave.number : 1;
 
-    // HP & Damage Scaling per wave (and boss cycle scaling past Wave 15)
+    // Penskalaan HP & Damage per wave (dan siklus boss setelah Wave 15)
     const waveHpMult = 1 + (wn - 1) * 0.14;
     const waveDmgMult = 1 + (wn - 1) * 0.08;
     const waveXpMult = 1 + (wn - 1) * 0.08;
@@ -98,14 +98,14 @@ function spawnEnemy(type, x, y, opts = {}) {
         finalXp = Math.round(finalXp * 2.2);
     }
 
-    // Choose shield element from unlocked elements (when shielded spawns)
+    // Pilih elemen perisai dari elemen yang sudah terbuka (khusus Runic Sentinel)
     let shieldElement = null;
     if (type === 'shielded') {
         const unlocked = ['1', '2', '3', '4'].filter(k => typeof isElementUnlocked === 'function' ? isElementUnlocked(k) : k === '1');
         if (unlocked.length > 1) {
             shieldElement = unlocked[Math.floor(Math.random() * unlocked.length)];
         } else {
-            shieldElement = '2'; // Safe fallback if somehow spawned early
+            shieldElement = '2'; // Cadangan aman jika muncul lebih awal
         }
     }
 
@@ -138,13 +138,13 @@ function spawnEnemy(type, x, y, opts = {}) {
         chargeActive: 0,
         chargeAngle: 0,
         dead: false,
-        // Anti-stuck & navigation system
+        // Sistem navigasi & anti-nyangkut di dinding
         lastX: x,
         lastY: y,
         stuckTimer: 0,
         steerTimer: 0,
         steerAngle: 0,
-        // Boss timers
+        // Timer serangan skill boss
         bossSkillTimer: 2.2,
         bossSkillIndex: 0,
     };
@@ -152,12 +152,12 @@ function spawnEnemy(type, x, y, opts = {}) {
     return e;
 }
 
-// ── Goblin: Lively Forest Goblin Scout with Spear & Vest ─────
+// ── [MUSUH GOBLIN] Pengintai Hutan dengan Tombak & Rompi ─────
 function drawGoblin(e) {
     ctx.save();
     ctx.translate(e.x, e.y);
 
-    // Drop shadow
+    // Bayangan di tanah
     ctx.save();
     ctx.scale(1, 0.45);
     ctx.fillStyle = 'rgba(6, 20, 10, 0.36)';
@@ -180,7 +180,7 @@ function drawGoblin(e) {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // Legs
+    // Kaki goblin
     ctx.fillStyle = skinDark;
     ctx.beginPath();
     ctx.roundRect(-7, e.radius * 0.25 + legSwing, 5, 8, 2);
@@ -189,7 +189,7 @@ function drawGoblin(e) {
     ctx.roundRect(2, e.radius * 0.25 - legSwing, 5, 8, 2);
     ctx.fill(); ctx.stroke();
 
-    // Jagged Forest Dagger / Spear held in Right Hand
+    // Belati / Tombak kayu bergerigi di tangan kanan
     if (!isHit) {
         ctx.fillStyle = '#e2e8f0';
         ctx.beginPath();
@@ -200,7 +200,7 @@ function drawGoblin(e) {
         ctx.fill(); ctx.stroke();
     }
 
-    // Arms
+    // Lengan goblin
     ctx.fillStyle = skinColor;
     ctx.beginPath();
     ctx.roundRect(-e.radius * 0.9, -e.radius * 0.4 + armSwing, 4.5, 8, 2);
@@ -209,19 +209,19 @@ function drawGoblin(e) {
     ctx.roundRect(e.radius * 0.6, -e.radius * 0.4 - armSwing, 4.5, 8, 2);
     ctx.fill(); ctx.stroke();
 
-    // Leather Explorer Vest / Torso
+    // Rompi kulit penjelajah / Badan
     ctx.fillStyle = vestColor;
     ctx.beginPath();
     ctx.ellipse(0, 0, e.radius * 0.72, e.radius * 0.66, 0, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
 
-    // Belt buckle highlight
+    // Kilau gesper sabuk
     if (!isHit) {
         ctx.fillStyle = '#f5d97e';
         ctx.fillRect(-2.5, e.radius * 0.2, 5, 3);
     }
 
-    // Pointy Expressive Goblin Ears
+    // Telinga goblin lancip ekspresif
     const earWiggle = Math.sin(e.walkPhase * 1.3) * 1.5;
     ctx.fillStyle = skinColor;
     ctx.beginPath();
@@ -238,13 +238,13 @@ function drawGoblin(e) {
     ctx.closePath();
     ctx.fill(); ctx.stroke();
 
-    // Head with sunlit shading
+    // Kepala dengan pencahayaan matahari hutan
     ctx.fillStyle = skinColor;
     ctx.beginPath();
     ctx.arc(0, -e.radius * 0.65, e.radius * 0.76, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
 
-    // Fierce Glowing Yellow Goblin Eyes
+    // Mata kuning menyala garang
     if (!isHit) {
         ctx.fillStyle = '#122116';
         ctx.beginPath();
@@ -268,12 +268,12 @@ function drawGoblin(e) {
     ctx.restore();
 }
 
-// ── Skeleton: Overgrown Mossy Bone Stalker ───────────────────
+// ── [MUSUH SKELETON] Tengkorak Berlumut Pengintai ──────────────
 function drawSkeleton(e) {
     ctx.save();
     ctx.translate(e.x, e.y);
 
-    // Drop shadow
+    // Bayangan di tanah
     ctx.save();
     ctx.scale(1, 0.42);
     ctx.fillStyle = 'rgba(6, 20, 10, 0.32)';
@@ -295,7 +295,7 @@ function drawSkeleton(e) {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // Skeleton Legs
+    // Kaki tengkorak
     ctx.fillStyle = boneShade;
     ctx.beginPath();
     ctx.roundRect(-6, e.radius * 0.2 + legSwing, 4.2, 10, 2);
@@ -304,7 +304,7 @@ function drawSkeleton(e) {
     ctx.roundRect(2, e.radius * 0.2 - legSwing, 4.2, 10, 2);
     ctx.fill(); ctx.stroke();
 
-    // Curved Rusted Blade in Hand
+    // Pedang melengkung berkarat di tangan
     if (!isHit) {
         ctx.fillStyle = '#94a3b8';
         ctx.beginPath();
@@ -315,7 +315,7 @@ function drawSkeleton(e) {
         ctx.fill(); ctx.stroke();
     }
 
-    // Skeleton Arms
+    // Lengan tengkorak
     ctx.fillStyle = boneColor;
     ctx.beginPath();
     ctx.roundRect(-e.radius * 0.9, -e.radius * 0.3 + armSwing, 3.8, 9, 2);
@@ -324,13 +324,13 @@ function drawSkeleton(e) {
     ctx.roundRect(e.radius * 0.6, -e.radius * 0.3 - armSwing, 3.8, 9, 2);
     ctx.fill(); ctx.stroke();
 
-    // Ribcage Torso
+    // Tulang rusuk badan
     ctx.fillStyle = boneColor;
     ctx.beginPath();
     ctx.roundRect(-e.radius * 0.48, -e.radius * 0.2, e.radius * 0.96, e.radius * 0.72, 3);
     ctx.fill(); ctx.stroke();
 
-    // Mossy Vine draped across shoulder
+    // Sulur lumut menjuntai di bahu
     if (!isHit) {
         ctx.strokeStyle = '#2d8a3e';
         ctx.lineWidth = 2.4;
@@ -340,7 +340,7 @@ function drawSkeleton(e) {
         ctx.stroke();
     }
 
-    // Skull Head
+    // Kepala tengkorak
     ctx.strokeStyle = '#1e293b';
     ctx.lineWidth = 2.1;
     ctx.fillStyle = boneColor;
@@ -348,7 +348,7 @@ function drawSkeleton(e) {
     ctx.arc(0, -e.radius * 0.7, e.radius * 0.72, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
 
-    // Hollow Eye Sockets with eerie emerald soul sparks
+    // Rongga mata dengan percikan jiwa hijau zamrud
     if (!isHit) {
         ctx.fillStyle = '#1e293b';
         ctx.beginPath();
@@ -366,12 +366,12 @@ function drawSkeleton(e) {
     ctx.restore();
 }
 
-// ── Golem: Ancient Mossy Forest Granite Guardian ─────────────
+// ── [MUSUH GOLEM] Penjaga Batu Granit Kuno Berlumut ─────────
 function drawGolem(e) {
     ctx.save();
     ctx.translate(e.x, e.y);
 
-    // Heavy grounded shadow
+    // Bayangan berat di tanah
     ctx.save();
     ctx.scale(1, 0.45);
     ctx.fillStyle = 'rgba(6, 20, 10, 0.42)';
@@ -391,7 +391,7 @@ function drawGolem(e) {
     ctx.lineWidth = 2.6;
     ctx.lineJoin = 'round';
 
-    // Heavy Granite Fists
+    // Tinju batu granit besar
     ctx.fillStyle = stoneDark;
     ctx.beginPath();
     ctx.roundRect(e.radius * 0.3, -e.radius * 1.05 + fistSwing, e.radius * 0.55, e.radius * 0.48, 5);
@@ -400,7 +400,7 @@ function drawGolem(e) {
     ctx.roundRect(e.radius * 0.3, e.radius * 0.58 - fistSwing, e.radius * 0.55, e.radius * 0.48, 5);
     ctx.fill(); ctx.stroke();
 
-    // Sculpted Angular Stone Torso
+    // Badan batu bersudut kokoh
     ctx.fillStyle = stoneColor;
     ctx.beginPath();
     const pts = 8;
@@ -413,7 +413,7 @@ function drawGolem(e) {
     ctx.closePath();
     ctx.fill(); ctx.stroke();
 
-    // Lush Green Moss Caps & Sprout on Shoulders
+    // Lapisan lumut hijau & tunas di bahu
     if (!isHit) {
         ctx.fillStyle = '#389e45';
         ctx.beginPath();
@@ -424,7 +424,7 @@ function drawGolem(e) {
         ctx.ellipse(-e.radius * 0.35, -e.radius * 0.48, e.radius * 0.24, e.radius * 0.12, -0.3, 0, Math.PI * 2);
         ctx.fill();
 
-        // Glowing Amber-Gold Runic Core & Eyes
+        // Inti rune & mata kuning-emas menyala
         ctx.fillStyle = '#f59e0b';
         ctx.beginPath();
         ctx.arc(6, -5, 3.6, 0, Math.PI * 2);
@@ -441,12 +441,12 @@ function drawGolem(e) {
     ctx.restore();
 }
 
-// ── Wizard Enemy: Blight-Wood Forest Warlock ─────────────────
+// ── [MUSUH WIZARD] Penyihir Gelap Hutan Penembak Jarak Jauh ───
 function drawWizardEnemy(e) {
     ctx.save();
     ctx.translate(e.x, e.y);
 
-    // Drop shadow
+    // Bayangan di tanah
     ctx.save();
     ctx.scale(1, 0.45);
     ctx.fillStyle = 'rgba(6, 20, 10, 0.36)';
@@ -465,7 +465,7 @@ function drawWizardEnemy(e) {
     ctx.lineWidth = 2.2;
     ctx.lineJoin = 'round';
 
-    // Gnarled Staff & Glowing Amethyst Orb
+    // Tongkat kayu bengkok & bola kristal ungu menyala
     ctx.strokeStyle = '#5d3a22';
     ctx.lineWidth = 3.2;
     ctx.beginPath();
@@ -486,14 +486,14 @@ function drawWizardEnemy(e) {
     ctx.arc(23, 7, 4.4, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
 
-    // Robe Cloak Body
+    // Badan jubah penyihir
     ctx.fillStyle = robeColor;
     ctx.lineWidth = 2.3;
     ctx.beginPath();
     ctx.arc(0, 0, e.radius * 0.85, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
 
-    // Golden Robe Trim
+    // Garis tepi emas pada jubah
     if (!isHit) {
         ctx.strokeStyle = '#f5d97e';
         ctx.lineWidth = 1.3;
@@ -502,7 +502,7 @@ function drawWizardEnemy(e) {
         ctx.stroke();
     }
 
-    // Tall Pointed Warlock Hat
+    // Topi lancip tinggi penyihir gelap
     ctx.strokeStyle = '#181326';
     ctx.lineWidth = 2.2;
     ctx.fillStyle = hatColor;
@@ -513,7 +513,7 @@ function drawWizardEnemy(e) {
     ctx.closePath();
     ctx.fill(); ctx.stroke();
 
-    // Hat Ribbon & Glowing Eyes
+    // Pita topi & mata menyala
     if (!isHit) {
         ctx.fillStyle = '#e056fd';
         ctx.beginPath();
@@ -525,7 +525,7 @@ function drawWizardEnemy(e) {
     ctx.restore();
 }
 
-// ── Wraith: Translucent Forest Spirit Phantom ────────────────
+// ── [MUSUH WRAITH] Roh Hantu Hutan Transparan (Bisa Blink) ──
 function drawWraith(e) {
     ctx.save();
     ctx.translate(e.x, e.y);
@@ -535,7 +535,7 @@ function drawWraith(e) {
     const ghostColor = isHit ? '#ffffff' : '#a855f7';
     const bob = Math.sin(e.phaseTimer * 5) * 3.5;
 
-    // Soft Spirit Aura Halo
+    // Lingkaran aura roh lembut
     if (!isHit) {
         const aura = ctx.createRadialGradient(0, 0, 2, 0, 0, e.radius * 1.9);
         aura.addColorStop(0, 'rgba(192, 132, 252, 0.45)');
@@ -551,7 +551,7 @@ function drawWraith(e) {
     ctx.strokeStyle = '#2e1065';
     ctx.lineWidth = 2;
 
-    // Flowing Spectral Shroud Tail
+    // Ekor kain hantu berkibar
     ctx.beginPath();
     ctx.arc(0, 0, e.radius, Math.PI * 0.5, Math.PI * 1.5, true);
     ctx.lineTo(-e.radius * 1.4 + bob, -e.radius * 0.55);
@@ -560,7 +560,7 @@ function drawWraith(e) {
     ctx.closePath();
     ctx.fill(); ctx.stroke();
 
-    // Inner Bright Ectoplasm Core
+    // Inti ektoplasma terang di dalam tubuh
     if (!isHit) {
         ctx.fillStyle = '#e9d5ff';
         ctx.globalAlpha = 0.6;
@@ -568,7 +568,7 @@ function drawWraith(e) {
         ctx.arc(1, 0, e.radius * 0.52, 0, Math.PI * 2);
         ctx.fill();
 
-        // Piercing Red-Gold Eyes
+        // Mata merah-emas tajam
         ctx.globalAlpha = 1;
         ctx.fillStyle = '#ff4757';
         ctx.beginPath();
@@ -586,13 +586,13 @@ function drawWraith(e) {
     ctx.restore();
 }
 
-// ── Swarm: Fast Forest Hornet / Thorn Imp ────────────────────
+// ── [MUSUH SWARM] Tawon Duri Hutan (Hornet Imp) Super Cepat ──
 function drawSwarm(e) {
     const wingFlap = Math.sin(Date.now() * 0.03 + e.id) * 4;
     ctx.save();
     ctx.translate(e.x, e.y);
 
-    // Shadow
+    // Bayangan musuh
     ctx.save();
     ctx.scale(1, 0.45);
     ctx.fillStyle = 'rgba(6, 20, 10, 0.3)';
@@ -607,14 +607,14 @@ function drawSwarm(e) {
     ctx.strokeStyle = '#14260e';
     ctx.lineWidth = 1.8;
 
-    // Translucent buzzing insect wings
+    // Sayap serangga transparan bergetar cepat
     ctx.fillStyle = isHit ? '#ffffff' : 'rgba(236, 253, 245, 0.72)';
     ctx.beginPath();
     ctx.ellipse(-2, -e.radius * 0.9 - wingFlap * 0.3, e.radius * 0.55, e.radius * 0.85, -0.4, 0, Math.PI * 2);
     ctx.ellipse(-2, e.radius * 0.9 + wingFlap * 0.3, e.radius * 0.55, e.radius * 0.85, 0.4, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
 
-    // Wasp-like striped green/gold body
+    // Badan belang hijau/emas mirip tawon
     ctx.fillStyle = isHit ? '#ffffff' : e.color;
     ctx.beginPath();
     ctx.ellipse(0, 0, e.radius * 1.1, e.radius * 0.78, 0, 0, Math.PI * 2);
@@ -624,7 +624,7 @@ function drawSwarm(e) {
         ctx.fillStyle = '#365314';
         ctx.fillRect(-4, -e.radius * 0.65, 3, e.radius * 1.3);
 
-        // Stinger tip
+        // Ujung sengat ekor
         ctx.fillStyle = '#fde047';
         ctx.beginPath();
         ctx.moveTo(e.radius * 0.95, -2.5);
@@ -644,12 +644,12 @@ function drawSwarm(e) {
     ctx.restore();
 }
 
-// ── Charger: Horned Thorn Boar / Beast with Charge Telegraph ─
+// ── [MUSUH CHARGER] Babi Duri Penyeruduk (Thorn Charger) ─────
 function drawCharger(e) {
     ctx.save();
     ctx.translate(e.x, e.y);
 
-    // Charge warning telegraph line
+    // Garis peringatan merah sebelum menyeruduk
     if (e.chargePrep > 0) {
         ctx.save();
         ctx.rotate(e.chargeAngle);
@@ -665,7 +665,7 @@ function drawCharger(e) {
         ctx.restore();
     }
 
-    // Shadow
+    // Bayangan musuh
     ctx.save();
     ctx.scale(1, 0.45);
     ctx.fillStyle = 'rgba(6, 20, 10, 0.38)';
@@ -681,13 +681,13 @@ function drawCharger(e) {
     ctx.lineWidth = 2.4;
     ctx.lineJoin = 'round';
 
-    // Spiky Armored Back Shell
+    // Tempurung punggung berduri keras
     ctx.fillStyle = isHit ? '#ffffff' : (e.chargeActive > 0 ? '#ef4444' : e.color);
     ctx.beginPath();
     ctx.ellipse(-1, 0, e.radius * 1.05, e.radius * 0.84, 0, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
 
-    // Twin Ivory Charging Tusks
+    // Sepasang taring gading penyeruduk
     ctx.fillStyle = isHit ? '#ffffff' : '#fef3c7';
     ctx.beginPath();
     ctx.moveTo(e.radius * 0.5, -e.radius * 0.55);
@@ -704,13 +704,13 @@ function drawCharger(e) {
     ctx.fill(); ctx.stroke();
 
     if (!isHit) {
-        // Dorsal stripe
+        // Garis belang punggung
         ctx.fillStyle = e.darkColor;
         ctx.beginPath();
         ctx.ellipse(-4, 0, e.radius * 0.55, e.radius * 0.28, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Fierce Glowing Eyes
+        // Mata garang menyala
         ctx.fillStyle = '#fde047';
         ctx.beginPath();
         ctx.arc(e.radius * 0.45, -5, 2.8, 0, Math.PI * 2);
@@ -721,7 +721,7 @@ function drawCharger(e) {
     ctx.restore();
 }
 
-// ── Shielded: Runic Elemental Barrier Sentinel ───────────────
+// ── [MUSUH SHIELDED] Penjaga Perisai Elemen (Runic Sentinel) ─
 function drawShielded(e) {
     const el = (typeof ELEMENTS !== 'undefined' && e.shieldElement) ? ELEMENTS[e.shieldElement] : null;
     const shieldColor = el ? el.color : '#38bdf8';
@@ -729,7 +729,7 @@ function drawShielded(e) {
     ctx.save();
     ctx.translate(e.x, e.y);
 
-    // Shadow
+    // Bayangan musuh
     ctx.save();
     ctx.scale(1, 0.45);
     ctx.fillStyle = 'rgba(6, 20, 10, 0.38)';
@@ -738,7 +738,7 @@ function drawShielded(e) {
     ctx.fill();
     ctx.restore();
 
-    // Rotating Elemental Barrier Ring
+    // Cincin perisai elemen berputar mengelilingi penjaga
     ctx.save();
     ctx.rotate(Date.now() * 0.003 + e.id);
     ctx.strokeStyle = shieldColor;
@@ -756,13 +756,13 @@ function drawShielded(e) {
     ctx.strokeStyle = '#091f18';
     ctx.lineWidth = 2.4;
 
-    // Armored Guardian Body
+    // Badan penjaga lapis baja
     ctx.fillStyle = isHit ? '#ffffff' : e.color;
     ctx.beginPath();
     ctx.roundRect(-e.radius * 0.82, -e.radius * 0.85, e.radius * 1.64, e.radius * 1.7, 6);
     ctx.fill(); ctx.stroke();
 
-    // Front Rune Shield Plate
+    // Pelat perisai rune di bagian depan
     ctx.fillStyle = isHit ? '#ffffff' : shieldColor;
     ctx.beginPath();
     ctx.roundRect(e.radius * 0.38, -e.radius * 0.78, 6, e.radius * 1.56, 3);
@@ -778,7 +778,7 @@ function drawShielded(e) {
 
     ctx.restore();
 
-    // Small Element Immunity Tag below/beside sentinel
+    // Label kecil kekebalan elemen di bawah penjaga
     if (el && typeof drawElementIcon === 'function') {
         ctx.save();
         ctx.fillStyle = 'rgba(9, 25, 16, 0.9)';
@@ -792,13 +792,13 @@ function drawShielded(e) {
     }
 }
 
-// ── Boss 1: Aqua Overlord (Wave 5 Boss - River Spirit Leviathan) ──
+// ── [BOSS 1 - WAVE 5] Aqua Overlord (Penguasa Samudra) ───────
 function drawAquaBoss(e) {
     const time = Date.now() * 0.003;
     ctx.save();
     ctx.translate(e.x, e.y);
 
-    // Swirling River Vortex Aura Beneath Boss
+    // Aura pusaran air sungai di bawah boss
     ctx.save();
     ctx.rotate(time * 0.8);
     ctx.strokeStyle = 'rgba(116, 185, 255, 0.45)';
@@ -810,7 +810,7 @@ function drawAquaBoss(e) {
     ctx.setLineDash([]);
     ctx.restore();
 
-    // Giant Drop Shadow
+    // Bayangan raksasa boss
     ctx.save();
     ctx.scale(1, 0.45);
     ctx.fillStyle = 'rgba(4, 20, 30, 0.42)';
@@ -819,7 +819,7 @@ function drawAquaBoss(e) {
     ctx.fill();
     ctx.restore();
 
-    // Floating glistening water spheres orbiting boss
+    // Bola-bola air berkilau mengorbit mengelilingi boss
     for (let k = 0; k < 4; k++) {
         const orbitA = time + (k / 4) * Math.PI * 2;
         const ox = Math.cos(orbitA) * (e.radius + 15);
@@ -848,7 +848,7 @@ function drawAquaBoss(e) {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // Aquatic Leviathan Side Fins
+    // Sirip samping naga air (Leviathan)
     const finWave = Math.sin(e.walkPhase * 0.8) * 4.5;
     ctx.fillStyle = isHit ? '#ffffff' : '#00cec9';
     ctx.beginPath();
@@ -865,7 +865,7 @@ function drawAquaBoss(e) {
     ctx.closePath();
     ctx.fill(); ctx.stroke();
 
-    // Armored Leviathan Body Shell with Azure Gradient
+    // Cangkang tubuh lapis baja biru laut
     const shellGrad = ctx.createRadialGradient(8, -6, 4, 0, 0, e.radius * 1.1);
     shellGrad.addColorStop(0, isHit ? '#ffffff' : '#38bdf8');
     shellGrad.addColorStop(0.65, bodyColor);
@@ -875,7 +875,7 @@ function drawAquaBoss(e) {
     ctx.ellipse(0, 0, e.radius * 1.06, e.radius * 0.86, 0, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
 
-    // Crest / Golden-Cyan Crown Fins
+    // Mahkota sirip emas-biru di kepala
     ctx.fillStyle = isHit ? '#ffffff' : '#22d3ee';
     ctx.beginPath();
     ctx.moveTo(e.radius * 0.3, -e.radius * 0.7);
@@ -885,13 +885,13 @@ function drawAquaBoss(e) {
     ctx.closePath();
     ctx.fill(); ctx.stroke();
 
-    // Ocean Rune Shell Plate
+    // Pelat rune samudra di punggung
     ctx.fillStyle = darkColor;
     ctx.beginPath();
     ctx.arc(-e.radius * 0.3, 0, e.radius * 0.44, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
 
-    // Glowing Azure Eyes
+    // Mata biru menyala tajam
     if (!isHit) {
         ctx.fillStyle = '#67e8f9';
         ctx.beginPath();
@@ -909,19 +909,19 @@ function drawAquaBoss(e) {
     ctx.restore();
 }
 
-// ── Boss 2: Terra Titan (Wave 10 Boss - Ancient Forest Titan) ─
+// ── [BOSS 2 - WAVE 10] Terra Titan (Raksasa Granit) ──────────
 function drawTerraBoss(e) {
     ctx.save();
     ctx.translate(e.x, e.y);
 
-    // Earthen Shockwave Aura Ring
+    // Cincin aura gelombang kejut tanah
     ctx.strokeStyle = 'rgba(245, 158, 11, 0.32)';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.arc(0, 0, e.radius + 10 + Math.sin(Date.now() * 0.005) * 3, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Heavy Drop Shadow
+    // Bayangan berat boss tanah
     ctx.save();
     ctx.scale(1, 0.45);
     ctx.fillStyle = 'rgba(6, 20, 10, 0.46)';
@@ -941,7 +941,7 @@ function drawTerraBoss(e) {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // Massive Moss-Capped Boulder Fists
+    // Kepalan batu raksasa berlapis lumut
     const punchBob = Math.sin(e.walkPhase * 0.7) * 5.5;
     ctx.fillStyle = darkStone;
     ctx.beginPath();
@@ -951,7 +951,7 @@ function drawTerraBoss(e) {
     ctx.roundRect(-e.radius * 0.2, e.radius * 0.68 - punchBob, e.radius * 0.78, e.radius * 0.66, 7);
     ctx.fill(); ctx.stroke();
 
-    // Granite Angular Torso
+    // Badan batu granit bersudut raksasa
     ctx.fillStyle = stoneColor;
     ctx.beginPath();
     const pts = 8;
@@ -964,7 +964,7 @@ function drawTerraBoss(e) {
     ctx.closePath();
     ctx.fill(); ctx.stroke();
 
-    // Overgrown Forest Moss Shoulders & Glowing Amber Core
+    // Bahu berlumut tebal & inti rune emas menyala
     if (!isHit) {
         ctx.fillStyle = '#389e45';
         ctx.beginPath();
@@ -972,7 +972,7 @@ function drawTerraBoss(e) {
         ctx.ellipse(-e.radius * 0.35, e.radius * 0.45, e.radius * 0.4, e.radius * 0.22, 0.4, 0, Math.PI * 2);
         ctx.fill();
 
-        // Glowing Golden Runic Core in Chest
+        // Inti rune emas menyala di dada
         ctx.fillStyle = '#f59e0b';
         ctx.beginPath();
         ctx.roundRect(-e.radius * 0.34, -e.radius * 0.34, e.radius * 0.68, e.radius * 0.68, 5);
@@ -981,7 +981,7 @@ function drawTerraBoss(e) {
         ctx.lineWidth = 2;
         ctx.stroke();
 
-        // Blazing Amber Eye Slits
+        // Celah mata menyala kuning bara
         ctx.fillStyle = '#fbbf24';
         ctx.beginPath();
         ctx.arc(e.radius * 0.56, -e.radius * 0.3, 4.4, 0, Math.PI * 2);
@@ -998,13 +998,13 @@ function drawTerraBoss(e) {
     ctx.restore();
 }
 
-// ── Boss 3: Volt Archon (Wave 15 Boss - Storm Canopy Sovereign) ─
+// ── [BOSS 3 - WAVE 15] Volt Archon (Dewa Badai Halilintar) ───
 function drawVoltBoss(e) {
     const time = Date.now() * 0.004;
     ctx.save();
     ctx.translate(e.x, e.y);
 
-    // Floating storm shadow
+    // Bayangan melayang boss petir
     ctx.save();
     ctx.scale(1, 0.45);
     ctx.fillStyle = 'rgba(12, 10, 28, 0.4)';
@@ -1013,7 +1013,7 @@ function drawVoltBoss(e) {
     ctx.fill();
     ctx.restore();
 
-    // Floating magnetic runic obelisks orbiting the boss
+    // Pilar rune magnetik melayang mengorbit boss
     const obsPts = [];
     for (let k = 0; k < 5; k++) {
         const orbitA = time + (k / 5) * Math.PI * 2;
@@ -1022,7 +1022,7 @@ function drawVoltBoss(e) {
         obsPts.push({ x: ox, y: oy });
     }
 
-    // Electric arcs between obelisks
+    // Sambaran listrik antar pilar obelisk
     ctx.strokeStyle = 'rgba(167, 139, 250, 0.65)';
     ctx.lineWidth = 1.5;
     for (let k = 0; k < obsPts.length; k++) {
@@ -1059,19 +1059,19 @@ function drawVoltBoss(e) {
     ctx.strokeStyle = '#181326';
     ctx.lineWidth = 2.8;
 
-    // Outer Storm Robe Cloak
+    // Jubah luar badai petir
     ctx.fillStyle = shroudColor;
     ctx.beginPath();
     ctx.ellipse(0, 0, e.radius, e.radius * 0.86, 0, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
 
-    // Inner Dark Storm Core
+    // Inti badai gelap di bagian dalam
     ctx.fillStyle = darkShroud;
     ctx.beginPath();
     ctx.arc(e.radius * 0.2, 0, e.radius * 0.56, 0, Math.PI * 2);
     ctx.fill();
 
-    // Radiant Golden Thunder Crest Horns
+    // Tanduk mahkota petir emas menyala
     ctx.fillStyle = '#fde047';
     ctx.beginPath();
     ctx.moveTo(e.radius * 0.2, -e.radius * 0.82);
@@ -1087,7 +1087,7 @@ function drawVoltBoss(e) {
     ctx.closePath();
     ctx.fill(); ctx.stroke();
 
-    // Glowing Violet / Lightning Eyes
+    // Mata ungu / petir menyala terang
     if (!isHit) {
         ctx.fillStyle = '#f0abfc';
         ctx.beginPath();
@@ -1105,7 +1105,7 @@ function drawVoltBoss(e) {
     ctx.restore();
 }
 
-// ─── Enemy Projectiles ───────────────────────────────────────
+// ─── Proyektil Serangan Musuh ────────────────────────────────
 const enemyProjectiles = [];
 
 function spawnEnemyProjectile(x, y, angle, speed, damage, color, radius = 7, extra = {}) {
@@ -1161,7 +1161,7 @@ function drawEnemyProjectiles() {
         ctx.save();
         ctx.translate(p.x, p.y);
 
-        // Soft glowing aura behind every projectile
+        // Aura cahaya lembut di belakang setiap proyektil musuh
         ctx.globalAlpha = 0.35;
         ctx.fillStyle = p.color;
         ctx.beginPath();
@@ -1238,7 +1238,7 @@ function drawEnemyProjectiles() {
     }
 }
 
-// ─── Enemy Hazards (Ground Telegraphs & Traps) ───────────────
+// ─── Jebakan Tanah & Peringatan Serangan Boss (Hazards) ───────
 const enemyHazards = [];
 
 function spawnEnemyHazard(x, y, radius, delay, duration, damage, type, color, glow) {
@@ -1288,7 +1288,7 @@ function drawEnemyHazards() {
             const progress = clamp(1 - (h.delay / h.maxDelay), 0, 1);
             const pulse = 0.25 + 0.15 * Math.sin(now * 0.015);
 
-            // Crisp glowing danger perimeter ring
+            // Cincin batas bahaya merah menyala
             ctx.strokeStyle = h.color;
             ctx.lineWidth = 2.4;
             ctx.globalAlpha = 0.85;
@@ -1296,14 +1296,14 @@ function drawEnemyHazards() {
             ctx.arc(h.x, h.y, h.radius, 0, Math.PI * 2);
             ctx.stroke();
 
-            // Inner expanding charge circle
+            // Lingkaran pengisi waktu ledakan di dalam area
             ctx.fillStyle = h.color;
             ctx.globalAlpha = pulse * 0.55;
             ctx.beginPath();
             ctx.arc(h.x, h.y, h.radius * progress, 0, Math.PI * 2);
             ctx.fill();
 
-            // Crisp rotating danger diamond rune
+            // Rune berlian peringatan berputar di tengah area
             ctx.save();
             ctx.translate(h.x, h.y);
             ctx.rotate(now * 0.004);
@@ -1377,14 +1377,14 @@ function drawEnemyHazards() {
     }
 }
 
-// ─── Boss Skill Casting System ───────────────────────────────
+// ─── Sistem Serangan Skill Khusus Boss ───────────────────────
 function castBossSkill(e, directAngle) {
     e.bossSkillIndex = ((e.bossSkillIndex || 0) + 1) % 3;
     const isEnraged = e.hp < e.maxHp * 0.35;
     if (typeof SoundSystem !== 'undefined') SoundSystem.playBossSkill(e.type);
 
     if (e.type === 'boss_water') {
-        // Water Boss Skills (Element 2)
+        // Skill Boss Air (Wave 5 - Elemen Air)
         if (e.bossSkillIndex === 0) {
             spawnFloat(e.x, e.y - e.radius - 16, '🌊 SEMBURAN AIR!', '#74b9ff', 1.2);
             doShake(3.0, 0.12);
@@ -1411,7 +1411,7 @@ function castBossSkill(e, directAngle) {
             }
         }
     } else if (e.type === 'boss_earth') {
-        // Earth Boss Skills (Element 3)
+        // Skill Boss Tanah (Wave 10 - Elemen Tanah)
         if (e.bossSkillIndex === 0) {
             spawnFloat(e.x, e.y - e.radius - 16, '⛰️ GELOMBANG BATU!', '#d69e2e', 1.2);
             doShake(4.0, 0.15);
@@ -1439,7 +1439,7 @@ function castBossSkill(e, directAngle) {
             }
         }
     } else if (e.type === 'boss_lightning') {
-        // Lightning Boss Skills (Element 4)
+        // Skill Boss Petir (Wave 15 - Elemen Petir)
         if (e.bossSkillIndex === 0) {
             spawnFloat(e.x, e.y - e.radius - 16, '⚡ SAMBARAN PETIR!', '#a29bfe', 1.2);
             const count = isEnraged ? 4 : 3;
@@ -1465,11 +1465,11 @@ function castBossSkill(e, directAngle) {
     }
 }
 
-// ─── Damage & Elimination ────────────────────────────────────
+// ─── [DAMAGE & CRITICAL] Perhitungan Damage & Eliminasi Musuh ─
 function hitEnemy(e, damage, color = '#ffffff', meta = {}) {
     if (!e || e.dead) return;
 
-    // Elemental Shield Immunity / Resistance Check
+    // Cek kekebalan & resistensi perisai elemen (khusus Runic Sentinel)
     if (e.shieldElement && meta && meta.spellKey) {
         const keyChars = meta.spellKey.split('');
         if (keyChars.length > 0 && keyChars.every(ch => ch === e.shieldElement)) {
@@ -1483,12 +1483,12 @@ function hitEnemy(e, damage, color = '#ffffff', meta = {}) {
     const mult = (typeof player !== 'undefined' && player.damageMult) ? player.damageMult : 1.0;
     let finalDamage = damage * mult;
 
-    // Partial resistance if hybrid spell includes shielded element
+    // Resistensi parsial (45% damage) jika mantra campuran mengandung elemen perisai
     if (e.shieldElement && meta && meta.spellKey && meta.spellKey.includes(e.shieldElement)) {
         finalDamage *= 0.45;
     }
 
-    // Critical Hit Roll (non-DoT hits)
+    // Peluang Serangan Kritis (Critical Hit 2x damage, tidak berlaku untuk DoT)
     let isCrit = !!meta.isCrit;
     if (!isCrit && !meta.isDot && typeof player !== 'undefined' && (player.critChance || 0) > 0) {
         if (Math.random() < player.critChance) {
@@ -1534,7 +1534,7 @@ function killEnemy(e) {
     player.mana = Math.min(player.maxMana, player.mana + 5);
     if (typeof SoundSystem !== 'undefined') SoundSystem.playEnemyKill(!!e.isBoss);
 
-    // Wildfire Burn Spread on death if burning
+    // Efek kartu Wildfire: sebarkan api ke musuh sekitar saat mati terbakar
     if (e.burnTimer > 0) spreadBurnFromEnemy(e);
 
     if (e.isBoss) {
@@ -1545,21 +1545,21 @@ function killEnemy(e) {
 
         spawnFloat(e.x, e.y - e.radius - 20, '🏆 BOSS DIKALAHKAN!', '#f1c40f', 3.0);
 
-        // Spawn XP Gems explosion!
+        // Ledakan banyak kristal XP saat boss kalah!
         if (typeof spawnXpGem === 'function') {
             for (let k = 0; k < 12; k++) {
                 spawnXpGem(e.x + rng(-25, 25), e.y + rng(-25, 25), Math.floor((e.xpValue || 200) / 10));
             }
         }
 
-        // Boss drops 3 Heal Orbs
+        // Boss menjatuhkan 3 Orb Penyembuh (Heal Orb)
         if (typeof spawnHealOrb === 'function') {
             for (let h = 0; h < 3; h++) {
                 spawnHealOrb(e.x + rng(-30, 30), e.y + rng(-30, 30), 18);
             }
         }
 
-        // Spawn Elemental Scroll Drop (only on Wave 5, 10, 15 if still locked)
+        // Jatuhkan Gulungan Elemen (khusus Wave 5, 10, 15 jika elemen masih terkunci)
         if (typeof spawnScroll === 'function' && e.bossElement &&
             (typeof isElementUnlocked !== 'function' || !isElementUnlocked(e.bossElement))) {
             spawnScroll(e.x, e.y, e.bossElement);
@@ -1569,12 +1569,12 @@ function killEnemy(e) {
         spawnBurst(e.x, e.y, '#ffffff', 8, 90, 3, 0.35);
         doShake(2.5, 0.12);
 
-        // Spawn XP Gem drop at enemy position
+        // Jatuhkan Kristal XP di posisi musuh mati
         if (typeof spawnXpGem === 'function') {
             spawnXpGem(e.x, e.y, e.xpValue || 5);
         }
 
-        // Random Heal Orb drops (higher chance on Elites & Golems)
+        // Peluang acak menjatuhkan Orb Penyembuh (lebih tinggi pada Elite & Golem)
         if (typeof spawnHealOrb === 'function') {
             const healChance = e.isElite ? 0.65 : e.type === 'golem' ? 0.22 : 0.08;
             if (Math.random() < healChance) {
@@ -1584,7 +1584,7 @@ function killEnemy(e) {
     }
 }
 
-// ─── Enemy Updates & AI ──────────────────────────────────────
+// ─── Pembaruan AI & Pergerakan Semua Musuh ────────────────────
 function updateEnemies(dt) {
     const toRemove = [];
     for (let i = enemies.length - 1; i >= 0; i--) {
@@ -1611,7 +1611,7 @@ function updateEnemies(dt) {
         e.vx *= Math.pow(0.03, dt);
         e.vy *= Math.pow(0.03, dt);
 
-        // ── Smart Anti-Stuck & Navigation AI ──
+        // ── AI Navigasi Pintar & Anti-Nyangkut ──
         const directAngle = Math.atan2(player.y - e.y, player.x - e.x);
 
         const movedDist = Math.hypot(e.x - (e.lastX || e.x), e.y - (e.lastY || e.y));
@@ -1650,7 +1650,7 @@ function updateEnemies(dt) {
         e.angle = directAngle;
 
         if (e.isBoss) {
-            // Boss Movement AI
+            // AI Gerakan Boss
             const d = dist(e, player);
             const preferDist = 180;
             const moveDir = d < preferDist ? -0.4 : (d > 260 ? 1 : 0.2);
@@ -1664,7 +1664,7 @@ function updateEnemies(dt) {
                 damagePlayer(e.damage);
             }
 
-            // Boss Skill Casting Cycle
+            // Siklus Skill Khusus Boss
             e.bossSkillTimer -= dt;
             if (e.bossSkillTimer <= 0) {
                 const isEnraged = e.hp < e.maxHp * 0.35;
@@ -1687,7 +1687,7 @@ function updateEnemies(dt) {
                 spawnEnemyProjectile(e.x, e.y, directAngle + rng(-0.15, 0.15), 180, e.damage, e.color);
             }
         } else if (e.type === 'wraith') {
-            // Wraith AI: Phase-blink closer to flank the player
+            // AI Wraith: Teleport (blink) mendekat untuk menyergap pemain
             e.blinkCd -= dt;
             const d = dist(e, player);
             if (e.blinkCd <= 0 && d > 95 && d < 390) {
@@ -1713,7 +1713,7 @@ function updateEnemies(dt) {
                 damagePlayer(e.damage);
             }
         } else if (e.type === 'charger') {
-            // Charger AI: Telegraph & high-speed lunge
+            // AI Charger: Peringatan lalu seruduk cepat ke arah pemain
             const d = dist(e, player);
             e.chargeCd -= dt;
             if (e.chargePrep > 0) {
@@ -1752,7 +1752,7 @@ function updateEnemies(dt) {
                 }
             }
         } else if (e.type === 'swarm') {
-            // Swarm AI: Fast weaving approach
+            // AI Swarm: Terbang zig-zag cepat mendekati pemain
             const weave = Math.sin(e.walkPhase * 1.5 + e.id) * 0.55;
             const swarmA = moveAngle + weave;
             const spd = e.speed * e.slowFactor;
@@ -1774,7 +1774,7 @@ function updateEnemies(dt) {
             }
         }
 
-        // Push out of walls failsafe
+        // Pengaman agar musuh terdorong keluar jika menembus dinding
         if (isWall(e.x, e.y)) {
             const tcX = Math.floor(e.x / TILE) * TILE + TILE / 2;
             const tcY = Math.floor(e.y / TILE) * TILE + TILE / 2;
@@ -1785,7 +1785,7 @@ function updateEnemies(dt) {
             e.y += (pushY / pushLen) * 70 * dt;
         }
 
-        // Boid separation between enemies
+        // Pemisahan jarak (boid separation) agar musuh tidak menumpuk satu titik
         for (let j = 0; j < enemies.length; j++) {
             if (i === j || enemies[j].dead) continue;
             const dx = e.x - enemies[j].x, dy = e.y - enemies[j].y;
@@ -1802,11 +1802,11 @@ function updateEnemies(dt) {
     for (const i of toRemove) enemies.splice(i, 1);
 }
 
-// ─── Enemy Rendering & Head HP Bars ──────────────────────────
+// ─── Menggambar Semua Musuh, Aura Elite & Bar Darah (HP) ────
 function drawEnemies() {
     const now = Date.now();
     for (const e of enemies) {
-        // Elite Aura Ring beneath Elite monsters
+        // Cincin aura emas di bawah monster Elite
         if (e.isElite) {
             const pulse = 0.5 + 0.35 * Math.sin(now * 0.008 + e.id);
             ctx.save();
@@ -1821,7 +1821,7 @@ function drawEnemies() {
 
         e.drawFn(e);
 
-        // Elite Crown Tag
+        // Label mahkota ★ ELITE di atas kepala
         if (e.isElite) {
             ctx.save();
             ctx.fillStyle = '#fde047';
@@ -1835,7 +1835,7 @@ function drawEnemies() {
             ctx.restore();
         }
 
-        // Sleek Forest-Framed HP bar above enemy head
+        // Bar darah (HP) berbingkai emas di atas kepala musuh
         if (e.hp < e.maxHp) {
             const bw = e.radius * 2.3;
             const bx = e.x - bw / 2;

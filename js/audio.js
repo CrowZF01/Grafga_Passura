@@ -1,6 +1,6 @@
 // ============================================================
-//  PASSURA: Elemental Arena — js/audio.js
-//  Procedural Web Audio Engine: Adaptive Enchanted Forest BGM & SFX
+//  PASSURA: Arena Hutan Sihir — js/audio.js
+//  Mesin Audio Prosedural Web Audio: Musik Latar Adaptif & Efek Suara
 // ============================================================
 
 const SoundSystem = (() => {
@@ -21,21 +21,21 @@ const SoundSystem = (() => {
         muted = false;
     }
 
-    // Rate-limiting map so rapid multi-hits/pickups never clip or spam
+    // Pembatas jeda suara agar hit beruntun tidak pecah atau menumpuk
     const lastPlayed = new Map();
 
-    // BGM sequencer state
+    // Status pengatur ritme musik latar (BGM)
     let nextStepTime = 0;
     let stepIndex = 0;
     let currentMood = 'menu'; // 'menu' | 'forest' | 'boss'
     let currentDuck = 1.0;
 
-    // ─── MIDI Note to Hz Helper ──────────────────────────────
+    // ─── Pengubah Nada MIDI ke Frekuensi Hz ──────────────────
     function mtof(midi) {
         return 440 * Math.pow(2, (midi - 69) / 12);
     }
 
-    // ─── Lazy Initialization & Browser Autoplay Unlock ───────
+    // ─── Inisialisasi Audio & Buka Kunci Autoplay Browser ────
     function ensureContext() {
         if (!ac) {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -58,7 +58,7 @@ const SoundSystem = (() => {
             bgmGain = ac.createGain();
             bgmGain.gain.value = 0.36;
 
-            // Warm forest echo bus for BGM instruments
+            // Jalur gema (echo) hutan hangat untuk instrumen musik latar
             bgmDry = ac.createGain();
             bgmDry.gain.value = 1.0;
 
@@ -91,7 +91,7 @@ const SoundSystem = (() => {
             compressor.connect(masterGain);
             masterGain.connect(ac.destination);
 
-            // Pre-build reusable noise buffer (1.5s)
+            // Buat buffer noise siap pakai (1.5 detik) untuk efek angin/ledakan
             const len = Math.floor(ac.sampleRate * 1.5);
             noiseBuffer = ac.createBuffer(1, len, ac.sampleRate);
             const data = noiseBuffer.getChannelData(0);
@@ -144,7 +144,7 @@ const SoundSystem = (() => {
         return true;
     }
 
-    // ─── Low-level Synthesis Primitives ──────────────────────
+    // ─── Fungsi Dasar Pembentuk Gelombang Suara ──────────────
     function playTone(freqStart, freqEnd, dur, type = 'sine', vol = 0.2, attack = 0.01, filterHz = 4500, dest = null, startOffset = 0) {
         if (!ac || muted) return;
         const t = ac.currentTime + startOffset;
@@ -199,7 +199,7 @@ const SoundSystem = (() => {
         src.start(t, Math.random() * 0.4, dur + 0.05);
     }
 
-    // ─── BGM Instruments (Scheduled at precise audio time `t`) ─
+    // ─── Instrumen Musik Latar (Dijadwalkan pada waktu audio `t`) ─
     function bgmFlute(midi, t, dur, vol = 0.11) {
         const freq = mtof(midi);
         const osc = ac.createOscillator();
@@ -214,7 +214,7 @@ const SoundSystem = (() => {
         sub.type = 'sine';
         sub.frequency.setValueAtTime(freq * 2, t);
 
-        // Gentle expressive woodwind vibrato
+        // Vibrato lembut ala seruling kayu hutan
         lfo.type = 'sine';
         lfo.frequency.setValueAtTime(5.2, t);
         lfoGain.gain.setValueAtTime(freq * 0.008, t);
@@ -353,8 +353,8 @@ const SoundSystem = (() => {
         }
     }
 
-    // ─── Musical Patterns (D Dorian Enchanted Forest) ────────
-    // 32-step menu serenity (~88 BPM eighth notes)
+    // ─── Pola Melodi Musik (Tangga Nada D Dorian Hutan Sihir) ─
+    // 32-ketukan melodi menu tenang (~88 BPM)
     const MENU_ARP = [
         62, 69, 72, 76, 74, 72, 69, 65,
         58, 65, 69, 74, 72, 69, 65, 62,
@@ -368,7 +368,7 @@ const SoundSystem = (() => {
         [45, 52, 57, 60]  // Am7
     ];
 
-    // 32-step lively forest adventure (~114 BPM 8th notes)
+    // 32-ketukan petualangan hutan aktif (~114 BPM)
     const FOREST_LEAD = [
         74, 0, 77, 79, 81, 0, 79, 77,
         76, 0, 74, 72, 74, 0, 69, 0,
@@ -388,7 +388,7 @@ const SoundSystem = (() => {
         33, 0, 40, 0, 38, 0, 45, 0
     ];
 
-    // 32-step urgent boss battle (~132 BPM 8th notes)
+    // 32-ketukan pertarungan boss menegangkan (~132 BPM)
     const BOSS_LEAD = [
         74, 0, 74, 77, 76, 0, 74, 72,
         74, 0, 79, 77, 76, 74, 72, 69,
@@ -441,7 +441,7 @@ const SoundSystem = (() => {
     function update() {
         if (!ac || ac.state !== 'running') return;
 
-        // Determine desired mood & ducking from game state
+        // Tentukan suasana musik & pelankan volume saat menu pause/upgrade
         let desiredMood = 'forest';
         let desiredDuck = 1.0;
 
@@ -488,7 +488,7 @@ const SoundSystem = (() => {
         }
     }
 
-    // ─── Gameplay & UI Sound Effects ─────────────────────────
+    // ─── Efek Suara Permainan & Antarmuka (SFX) ──────────────
     function playUiClick() {
         if (!canPlay('uiClick', 0.04)) return;
         playTone(620, 880, 0.07, 'triangle', 0.14, 0.005, 3200);
@@ -547,7 +547,7 @@ const SoundSystem = (() => {
             playTone(1760, 620, 0.09, 'sine', 0.11, 0.003, 5200);
         }
 
-        // Extra dramatic chord shimmer for Tier-3 ultimate spells
+        // Tambahan kilau akor dramatis untuk mantra Tier-3 (kombinasi 3 elemen)
         if (tier >= 3) {
             const notes = [587.33, 880, 1174.66];
             notes.forEach((n, idx) => {

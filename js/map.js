@@ -1,9 +1,9 @@
 // ============================================================
-//  PASSURA: Elemental Arena — js/map.js
-//  Enchanted Forest World, Collision, Camera, Flora & Atmosphere
+//  PASSURA: Arena Hutan Sihir — js/map.js
+//  Dunia Hutan Sihir, Tabrakan Dinding, Kamera, Flora & Atmosfer
 // ============================================================
 
-// ─── Camera System ───────────────────────────────────────────
+// ─── Sistem Kamera Mengikuti Pemain ──────────────────────────
 const camera = {
     x: 0,
     y: 0,
@@ -17,19 +17,19 @@ const camera = {
         this.targetX = clamp(this.targetX, 0, WORLD_W - BASE_W);
         this.targetY = clamp(this.targetY, 0, WORLD_H - BASE_H);
 
-        // Smooth lerp
+        // Gerak kamera halus (smooth lerp)
         const lerpFactor = Math.min(1, dt * 9);
         this.x += (this.targetX - this.x) * lerpFactor;
         this.y += (this.targetY - this.y) * lerpFactor;
 
-        // Sync world mouse position
+        // Sinkronkan posisi mouse terhadap dunia game
         mouse.x = mouse.screenX + this.x;
         mouse.y = mouse.screenY + this.y;
     }
 };
 
-// ─── Map Grid & Deterministic Hash Helpers ───────────────────
-// 0 = Forest Meadow Floor, 1 = Solid Forest Obstacle (Tree / Mossy Rock)
+// ─── Grid Peta & Fungsi Hash Deterministik ───────────────────
+// 0 = Lantai Padang Rumput Hutan, 1 = Penghalang Padat (Pohon / Batu Berlumut)
 const MAP = [];
 let miniMapCanvas = null;
 
@@ -39,7 +39,7 @@ function mapHash(a, b, seed = 1) {
     return n / 4294967296;
 }
 
-// ─── High-Resolution Cached Forest Sprites & Terrain Chunks ──
+// ─── Cache Sprite Hutan & Potongan Medan Resolusi Tinggi ──────
 const TERRAIN_CACHE_SCALE = 2;
 const CHUNK_COLS = 2;
 const CHUNK_ROWS = 2;
@@ -50,10 +50,10 @@ let terrainChunks = [];
 const SPRITE_CACHE_SCALE = 3;
 let treeSprites = [];
 let boulderSprites = [];
-let mapObstacles = []; // Precomputed obstacle entries in world order
-let swayingTufts = []; // Precomputed animated grass & flower tufts
+let mapObstacles = []; // Daftar posisi pohon/batu yang sudah dihitung sebelumnya
+let swayingTufts = []; // Daftar rumput & bunga bergoyang yang sudah dihitung sebelumnya
 
-// ─── Ambient Living Forest Atmosphere ────────────────────────
+// ─── Atmosfer Hutan Hidup (Kunang-Kunang, Daun, Kupu-Kupu) ──
 const forestFireflies = [];
 const forestLeaves = [];
 const forestButterflies = [];
@@ -64,7 +64,7 @@ function initForestAtmosphere() {
     forestLeaves.length = 0;
     forestButterflies.length = 0;
 
-    // Glowing fireflies & emerald wisps
+    // Kunang-kunang bercahaya & cahaya roh hutan zamrud
     for (let i = 0; i < 65; i++) {
         const isEmerald = i % 3 === 0;
         forestFireflies.push({
@@ -80,7 +80,7 @@ function initForestAtmosphere() {
         });
     }
 
-    // Gently drifting sunlit leaves & golden pollen motes
+    // Daun tersinari matahari & serbuk sari emas melayang lembut
     const leafColors = ['#6ab04c', '#badc58', '#82ccdd', '#a3cb38', '#f6e58d'];
     for (let i = 0; i < 42; i++) {
         forestLeaves.push({
@@ -97,7 +97,7 @@ function initForestAtmosphere() {
         });
     }
 
-    // Woodland butterflies fluttering over meadows
+    // Kupu-kupu hutan terbang di atas padang rumput
     const wingColors = [
         { main: '#ffd32a', accent: '#fff200' },
         { main: '#70a1ff', accent: '#dfe4ea' },
@@ -165,9 +165,9 @@ function updateForestAtmosphere(dt) {
     }
 }
 
-// ─── Pre-render Lush 3x Tree & Mossy Boulder Sprites ─────────
+// ─── Pra-Render Sprite Pohon & Batu Berlumut 3x Resolusi ───────
 function createTreeSprite(variant) {
-    // Canvas covers overhanging lush canopy around 40x40 tile
+    // Kanvas mencakup kanopi daun rimbun di sekitar petak 40x40
     const size = 96;
     const c = document.createElement('canvas');
     c.width = size * SPRITE_CACHE_SCALE;
@@ -179,19 +179,19 @@ function createTreeSprite(variant) {
     const cy = size / 2;
 
     const palettes = [
-        // 0: Lush Sunlit Emerald Oak
+        // 0: Pohon Ek Zamrud Terkena Sinar Matahari
         { deep: '#144524', mid: '#1f6b32', bright: '#389e45', highlight: '#7bed65', blossom: null },
-        // 1: Golden-Tipped Birch / Lime Canopy
+        // 1: Pohon Birch / Kanopi Ujung Emas
         { deep: '#1e5423', mid: '#2f822f', bright: '#57b33e', highlight: '#b8e94f', blossom: '#fff3a1' },
-        // 2: Deep Pine / Mystic Evergreen
+        // 2: Pohon Pinus Hutan Dalam
         { deep: '#0e3622', mid: '#185436', bright: '#267d4e', highlight: '#52c47d', blossom: '#9bf6ff' },
-        // 3: Flowering Enchanted Woodland Tree
+        // 3: Pohon Hutan Sihir Berbunga
         { deep: '#174d2c', mid: '#24753d', bright: '#3ca353', highlight: '#8ae673', blossom: '#ffb8df' }
     ];
     const pal = palettes[variant % palettes.length];
 
     if (variant === 2) {
-        // Layered Pine / Conifer silhouette
+        // Siluet pohon pinus berlapis
         const tiers = [
             { r: 30, y: cy + 2, col: pal.deep },
             { r: 24, y: cy - 3, col: pal.mid },
@@ -217,7 +217,7 @@ function createTreeSprite(variant) {
             tctx.stroke();
         }
     } else {
-        // Fluffy Organic Deciduous Leaf Crown Clusters
+        // Rumpun mahkota daun rimbun alami
         const lobes = [
             { dx: -11, dy: 8, r: 18, col: pal.deep },
             { dx: 12, dy: 9, r: 17, col: pal.deep },
@@ -232,7 +232,7 @@ function createTreeSprite(variant) {
             { dx: 3, dy: -8, r: 9, col: pal.highlight }
         ];
 
-        // Dark outer crisp woodland silhouette behind crown
+        // Garis luar gelap tegas di belakang mahkota daun
         tctx.fillStyle = '#0b2613';
         for (const lb of lobes.slice(0, 6)) {
             tctx.beginPath();
@@ -240,7 +240,7 @@ function createTreeSprite(variant) {
             tctx.fill();
         }
 
-        // Paint layered leaf clusters
+        // Gambar lapisan rumpun daun
         for (const lb of lobes) {
             tctx.fillStyle = lb.col;
             tctx.beginPath();
@@ -248,7 +248,7 @@ function createTreeSprite(variant) {
             tctx.fill();
         }
 
-        // Crisp sunlit leaf texture dots
+        // Titik-titik tekstur daun terkena cahaya matahari
         tctx.fillStyle = 'rgba(255, 255, 220, 0.22)';
         const leafSpecks = [[-8, -14], [-14, -5], [-2, -16], [6, -12], [11, -4], [-4, -4], [2, 2]];
         for (const [sx, sy] of leafSpecks) {
@@ -258,7 +258,7 @@ function createTreeSprite(variant) {
         }
     }
 
-    // Optional blossoms or forest spirit buds on crown
+    // Bunga mekar atau kuncup cahaya hutan pada mahkota pohon
     if (pal.blossom) {
         const spots = [[-10, -8], [9, -11], [-3, 3], [12, 4], [-13, 5], [2, -14]];
         for (const [bx, by] of spots) {
@@ -288,7 +288,7 @@ function createBoulderSprite(variant) {
     const cy = size / 2;
 
     if (variant === 0 || variant === 1) {
-        // Mossy Ancient Forest Boulder
+        // Batu Besar Hutan Kuno Berlumut
         bctx.fillStyle = '#5c6b5e';
         bctx.strokeStyle = '#19291e';
         bctx.lineWidth = 2;
@@ -302,7 +302,7 @@ function createBoulderSprite(variant) {
         bctx.fill();
         bctx.stroke();
 
-        // Sunlit top-left rock bevel
+        // Pantulan sinar matahari di sisi kiri-atas batu
         bctx.fillStyle = '#7f9180';
         bctx.beginPath();
         bctx.moveTo(cx - 13, cy - 8);
@@ -313,7 +313,7 @@ function createBoulderSprite(variant) {
         bctx.closePath();
         bctx.fill();
 
-        // Lush thick emerald moss cap & vine tendrils
+        // Lapisan lumut zamrud tebal & sulur tanaman di atas batu
         bctx.fillStyle = '#389e45';
         bctx.strokeStyle = '#154721';
         bctx.lineWidth = 1.2;
@@ -327,7 +327,7 @@ function createBoulderSprite(variant) {
         bctx.ellipse(cx - 5, cy - 9, 6, 3.2, -0.25, 0, Math.PI * 2);
         bctx.fill();
 
-        // Tiny glowing mushroom or wildflower on boulder
+        // Jamur kecil bercahaya atau bunga liar di atas batu
         bctx.fillStyle = variant === 0 ? '#ffd32a' : '#ff6b81';
         bctx.beginPath();
         bctx.arc(cx + 7, cy - 4, 2.5, 0, Math.PI * 2);
@@ -337,7 +337,7 @@ function createBoulderSprite(variant) {
         bctx.arc(cx + 6.4, cy - 4.6, 0.9, 0, Math.PI * 2);
         bctx.fill();
     } else {
-        // Ancient Overgrown Forest Rune Waystone
+        // Batu Penunjuk Rune Hutan Kuno Berlumut
         bctx.fillStyle = '#4e5d52';
         bctx.strokeStyle = '#16241b';
         bctx.lineWidth = 2;
@@ -346,13 +346,13 @@ function createBoulderSprite(variant) {
         bctx.fill();
         bctx.stroke();
 
-        // Top stone highlight
+        // Sorotan cahaya bagian atas batu
         bctx.fillStyle = '#738577';
         bctx.beginPath();
         bctx.roundRect(cx - 11, cy - 13, 22, 10, 4);
         bctx.fill();
 
-        // Glowing nature rune glyph carved into stone
+        // Ukiran simbol rune alam bercahaya pada batu
         bctx.strokeStyle = '#4ade80';
         bctx.lineWidth = 2;
         bctx.lineCap = 'round';
@@ -364,7 +364,7 @@ function createBoulderSprite(variant) {
         bctx.lineTo(cx + 6, cy);
         bctx.stroke();
 
-        // Moss wraps on corners
+        // Lumut melilit di sudut-sudut batu
         bctx.fillStyle = '#2d8a3e';
         bctx.beginPath();
         bctx.arc(cx - 10, cy + 10, 6, 0, Math.PI * 2);
@@ -384,14 +384,14 @@ function ensureForestSpriteCache() {
     }
 }
 
-// ─── Pre-render Seamless High-Res Forest Terrain Chunks ──────
+// ─── Pra-Render Potongan Medan Hutan Resolusi Tinggi ──────────
 function buildTerrainChunks() {
     ensureForestSpriteCache();
     terrainChunks = [];
     mapObstacles = [];
     swayingTufts = [];
 
-    // Precompute obstacle metadata & animated grass tufts
+    // Hitung lebih dulu metadata penghalang & rumpun rumput bergoyang
     for (let r = 0; r < MAP_ROWS; r++) {
         for (let c = 0; c < MAP_COLS; c++) {
             const cx = c * TILE + TILE / 2;
@@ -411,7 +411,7 @@ function buildTerrainChunks() {
                     swayOffset: mapHash(c, r, 31) * Math.PI * 2
                 });
             } else {
-                // Scatter live swaying grass & small wildflower tufts on open floor
+                // Sebar rumpun rumput hidup & bunga liar kecil di lantai terbuka
                 const h = mapHash(c, r, 41);
                 if (h < 0.42) {
                     const tx = c * TILE + 8 + mapHash(c, r, 43) * (TILE - 16);
@@ -435,7 +435,7 @@ function buildTerrainChunks() {
     const centerX = WORLD_W / 2;
     const centerY = WORLD_H / 2;
 
-    // Build 4 seamless high-res terrain chunks
+    // Bangun 4 potongan (chunk) medan mulus beresolusi tinggi
     for (let cy = 0; cy < CHUNK_ROWS; cy++) {
         for (let cx = 0; cx < CHUNK_COLS; cx++) {
             const ox = cx * CHUNK_W;
@@ -448,7 +448,7 @@ function buildTerrainChunks() {
             g.scale(TERRAIN_CACHE_SCALE, TERRAIN_CACHE_SCALE);
             g.translate(-ox, -oy);
 
-            // 1. Rich Vibrant Emerald Meadow Base
+            // 1. Dasar Padang Rumput Hijau Zamrud Cerah
             const baseGrad = g.createRadialGradient(centerX, centerY, 80, centerX, centerY, WORLD_W * 0.65);
             baseGrad.addColorStop(0, '#367c39');
             baseGrad.addColorStop(0.55, '#29632e');
@@ -456,7 +456,7 @@ function buildTerrainChunks() {
             g.fillStyle = baseGrad;
             g.fillRect(ox, oy, CHUNK_W, CHUNK_H);
 
-            // 2. Organic Sunlit Meadow & Deep Moss Patches (no square tiles!)
+            // 2. Bercak Padang Rumput Terang & Lumut Dalam (tanpa kotak kaku!)
             for (let i = 0; i < 220; i++) {
                 const px = mapHash(i, 1, 101) * WORLD_W;
                 const py = mapHash(i, 2, 103) * WORLD_H;
@@ -481,7 +481,7 @@ function buildTerrainChunks() {
                 g.fill();
             }
 
-            // 3. Winding Warm Woodland Dirt Paths from Central Sanctuary
+            // 3. Jalan Setapak Tanah Hutan Berkelok dari Altar Tengah
             g.save();
             g.lineCap = 'round';
             const pathArms = [
@@ -491,7 +491,7 @@ function buildTerrainChunks() {
                 [centerX, centerY, centerX + 480, centerY + 230, centerX + 820, centerY + 370]
             ];
             for (const [x0, y0, mx, my, x1, y1] of pathArms) {
-                // Soft moss-loam border
+                // Pinggiran tanah berlumut lembut
                 g.strokeStyle = 'rgba(72, 92, 46, 0.45)';
                 g.lineWidth = 54;
                 g.beginPath();
@@ -499,7 +499,7 @@ function buildTerrainChunks() {
                 g.quadraticCurveTo(mx, my, x1, y1);
                 g.stroke();
 
-                // Warm sunlit woodland path soil
+                // Tanah jalan setapak hutan hangat terkena matahari
                 g.strokeStyle = 'rgba(128, 108, 72, 0.58)';
                 g.lineWidth = 34;
                 g.beginPath();
@@ -509,7 +509,7 @@ function buildTerrainChunks() {
             }
             g.restore();
 
-            // 4. Central Ancient Sunlit Forest Sanctuary Ring
+            // 4. Lingkaran Altar Suci Hutan Kuno di Tengah Arena
             if (centerX + 200 >= ox && centerX - 200 <= ox + CHUNK_W &&
                 centerY + 200 >= oy && centerY - 200 <= oy + CHUNK_H) {
                 const sanGrad = g.createRadialGradient(centerX, centerY, 20, centerX, centerY, 175);
@@ -521,7 +521,7 @@ function buildTerrainChunks() {
                 g.arc(centerX, centerY, 175, 0, Math.PI * 2);
                 g.fill();
 
-                // Ring of weathered mossy sanctuary flagstones
+                // Lingkaran batu ubin altar berlumut
                 for (let k = 0; k < 12; k++) {
                     const a = (k / 12) * Math.PI * 2;
                     const sx = centerX + Math.cos(a) * 112;
@@ -539,7 +539,7 @@ function buildTerrainChunks() {
                     g.restore();
                 }
 
-                // Inner sacred mossy stone altar circle
+                // Lingkaran altar batu suci bagian dalam
                 g.strokeStyle = 'rgba(163, 230, 53, 0.35)';
                 g.lineWidth = 2.5;
                 g.beginPath();
@@ -553,7 +553,7 @@ function buildTerrainChunks() {
                 g.stroke();
             }
 
-            // 5. Lush Ground Flora: Clovers, Ferns, Pebbles, Wildflowers & Mushrooms
+            // 5. Flora Lantai Hutan: Semanggi, Pakis, Kerikil, Bunga Liar & Jamur
             for (let r = 0; r < MAP_ROWS; r++) {
                 for (let c = 0; c < MAP_COLS; c++) {
                     const tx = c * TILE;
@@ -567,7 +567,7 @@ function buildTerrainChunks() {
                         const px = tx + 6 + h1 * (TILE - 12);
                         const py = ty + 6 + h2 * (TILE - 12);
 
-                        // Subtle grass blade strokes & clover leaves
+                        // Goresan helai rumput halus & daun semanggi
                         if (h1 < 0.72) {
                             g.fillStyle = h2 < 0.5 ? 'rgba(116, 208, 86, 0.38)' : 'rgba(30, 82, 36, 0.42)';
                             g.beginPath();
@@ -577,7 +577,7 @@ function buildTerrainChunks() {
                             g.fill();
                         }
 
-                        // Wildflower cluster
+                        // Rumpun bunga liar warna-warni
                         if (mapHash(c, r, 211) < 0.22) {
                             const fColors = ['#ffd32a', '#ff9ff3', '#70a1ff', '#f8fafc', '#ff6b81'];
                             const fc = fColors[Math.floor(mapHash(c, r, 219) * fColors.length)];
@@ -595,14 +595,14 @@ function buildTerrainChunks() {
                             }
                         }
 
-                        // Tiny woodland pebbles or red-cap mushrooms
+                        // Kerikil hutan kecil atau jamur topi merah
                         if (mapHash(c, r, 233) < 0.10) {
                             g.fillStyle = '#8b998c';
                             g.beginPath();
                             g.ellipse(px + 4, py + 4, 3.2, 2.1, h1, 0, Math.PI * 2);
                             g.fill();
                         } else if (mapHash(c, r, 239) < 0.05) {
-                            // Cute tiny forest toadstool
+                            // Jamur hutan kecil menggemaskan
                             g.fillStyle = '#fef3c7';
                             g.fillRect(px - 1, py, 2, 3.5);
                             g.fillStyle = '#ef4444';
@@ -619,12 +619,12 @@ function buildTerrainChunks() {
                 }
             }
 
-            // 6. Ground Soft Shadows & Root/Moss Base under Every Obstacle
+            // 6. Bayangan Lembut & Akar/Lumut di Bawah Setiap Penghalang
             for (const ob of mapObstacles) {
                 if (ob.x + 50 < ox || ob.x - 50 > ox + CHUNK_W ||
                     ob.y + 50 < oy || ob.y - 50 > oy + CHUNK_H) continue;
 
-                // Soft directional sun shadow (sun from top-left -> shadow bottom-right)
+                // Bayangan matahari terarah lembut (matahari kiri-atas -> bayangan kanan-bawah)
                 g.save();
                 g.fillStyle = 'rgba(7, 24, 12, 0.42)';
                 g.beginPath();
@@ -632,13 +632,13 @@ function buildTerrainChunks() {
                 g.fill();
 
                 if (ob.kind === 'tree') {
-                    // Mossy soil ring & spreading tree roots
+                    // Lingkaran tanah berlumut & akar pohon menyebar
                     g.fillStyle = '#1c4521';
                     g.beginPath();
                     g.ellipse(ob.x, ob.y + 8, 17, 11, 0, 0, Math.PI * 2);
                     g.fill();
 
-                    // Warm textured wooden tree trunk
+                    // Batang pohon kayu bertekstur hangat
                     g.fillStyle = '#6d4528';
                     g.strokeStyle = '#2d1a0d';
                     g.lineWidth = 1.8;
@@ -651,7 +651,7 @@ function buildTerrainChunks() {
                     g.fill();
                     g.stroke();
 
-                    // Bark highlight
+                    // Sorotan cahaya pada kulit kayu
                     g.fillStyle = '#8d5b37';
                     g.fillRect(ob.x - 4, ob.y - 2, 3, 12);
                 }
@@ -663,7 +663,7 @@ function buildTerrainChunks() {
     }
 }
 
-// ─── High-Res 3x Forest Minimap Cache ────────────────────────
+// ─── Cache Gambar Minimap Hutan Resolusi Tinggi 3x ────────────
 function updateMiniMapCache() {
     const MM_SCALE = 3;
     const w = 148, h = 106;
@@ -673,14 +673,14 @@ function updateMiniMapCache() {
     const mctx = miniMapCanvas.getContext('2d');
     mctx.scale(MM_SCALE, MM_SCALE);
 
-    // Rich emerald woodland floor
+    // Lantai hutan zamrud cerah pada minimap
     const bg = mctx.createRadialGradient(w / 2, h / 2, 6, w / 2, h / 2, w * 0.7);
     bg.addColorStop(0, '#2a6633');
     bg.addColorStop(1, '#153b1d');
     mctx.fillStyle = bg;
     mctx.fillRect(0, 0, w, h);
 
-    // Subtle dirt path lines & central clearing on radar
+    // Garis jalan setapak & altar tengah pada radar minimap
     mctx.strokeStyle = 'rgba(138, 118, 78, 0.35)';
     mctx.lineWidth = 3;
     mctx.beginPath();
@@ -698,7 +698,7 @@ function updateMiniMapCache() {
     const tw = w / MAP_COLS;
     const th = h / MAP_ROWS;
 
-    // Draw forest trees & boulders cleanly on radar
+    // Gambar posisi pohon & batu hutan dengan jelas di radar
     for (let r = 0; r < MAP_ROWS; r++) {
         for (let c = 0; c < MAP_COLS; c++) {
             if (MAP[r][c] === 1) {
@@ -731,7 +731,7 @@ function generateMap() {
         }
     }
 
-    // Perimeter woodland groves & alcoves
+    // Pepohonan & ceruk batas pinggir arena hutan
     for (let c = 12; c < MAP_COLS - 12; c += 14) {
         MAP[1][c] = 1;
         MAP[MAP_ROWS - 2][c] = 1;
@@ -741,7 +741,7 @@ function generateMap() {
         MAP[r][MAP_COLS - 2] = 1;
     }
 
-    // Forest tree clusters & mossy rock outcrops across the arena
+    // Gugusan pohon & batu berlumut tersebar di dalam arena
     const spacingX = 8, spacingY = 7;
     for (let r = 4; r < MAP_ROWS - 4; r += spacingY) {
         for (let c = 5; c < MAP_COLS - 5; c += spacingX) {
@@ -799,13 +799,13 @@ function drawMap() {
     const viewT = camera.y - 60;
     const viewB = camera.y + BASE_H + 60;
 
-    // 1. Blit pre-rendered seamless lush forest terrain chunks
+    // 1. Tempelkan potongan medan hutan yang sudah di-render sebelumnya
     for (const ch of terrainChunks) {
         if (ch.ox + CHUNK_W < viewL || ch.ox > viewR || ch.oy + CHUNK_H < viewT || ch.oy > viewB) continue;
         ctx.drawImage(ch.canvas, ch.ox, ch.oy, CHUNK_W, CHUNK_H);
     }
 
-    // 2. Animated gently swaying grass tufts & tiny meadow flowers
+    // 2. Animasi rumpun rumput bergoyang lembut & bunga padang rumput
     const windTime = forestTime * 2.2;
     ctx.lineCap = 'round';
     ctx.lineWidth = 1.6;
@@ -837,7 +837,7 @@ function drawMap() {
         }
     }
 
-    // 3. Draw 2.5D Living Forest Obstacles (Mossy Boulders & Swaying Tree Crowns)
+    // 3. Gambar penghalang hutan 2.5D (batu berlumut & mahkota pohon bergoyang)
     for (const ob of mapObstacles) {
         if (ob.x < viewL || ob.x > viewR || ob.y < viewT || ob.y > viewB) continue;
 
@@ -855,7 +855,7 @@ function drawMap() {
     }
 }
 
-// ─── Draw Sunbeams, Fireflies, Leaves & Butterflies ──────────
+// ─── Gambar Sinar Matahari, Kunang-Kunang, Daun & Kupu-Kupu ───
 function drawForestAtmosphere() {
     const viewL = camera.x - 40;
     const viewR = camera.x + BASE_W + 40;
@@ -864,7 +864,7 @@ function drawForestAtmosphere() {
 
     ctx.save();
 
-    // 1. Slanting Sunlit Canopy God-Rays (screen-aligned inside world space)
+    // 1. Berkas Sinar Matahari Miring Menembus Kanopi Pohon
     for (let i = 0; i < 4; i++) {
         const beamX = camera.x + ((i * 270 + Math.sin(forestTime * 0.35 + i) * 45) % (BASE_W + 180)) - 90;
         const beamTopY = camera.y - 20;
@@ -883,7 +883,7 @@ function drawForestAtmosphere() {
         ctx.fill();
     }
 
-    // 2. Drifting Sunlit Leaves & Golden Pollen
+    // 2. Daun Hutan & Serbuk Sari Emas Melayang
     for (const l of forestLeaves) {
         if (l.x < viewL || l.x > viewR || l.y < viewT || l.y > viewB) continue;
         ctx.save();
@@ -911,7 +911,7 @@ function drawForestAtmosphere() {
         ctx.restore();
     }
 
-    // 3. Fluttering Woodland Butterflies
+    // 3. Kupu-Kupu Hutan Berterbangan
     for (const b of forestButterflies) {
         if (b.x < viewL || b.x > viewR || b.y < viewT || b.y > viewB) continue;
         const wingOpen = 0.25 + 0.75 * Math.abs(Math.sin(b.flapPhase));
@@ -919,7 +919,7 @@ function drawForestAtmosphere() {
         ctx.translate(b.x, b.y);
         ctx.rotate(b.angle + Math.PI / 2);
 
-        // Left & Right Wings
+        // Sayap kiri dan kanan kupu-kupu
         ctx.fillStyle = b.color;
         ctx.strokeStyle = '#1b2e1b';
         ctx.lineWidth = 0.8;
@@ -933,7 +933,7 @@ function drawForestAtmosphere() {
         ctx.fill();
         ctx.stroke();
 
-        // Bright wing dots
+        // Bintik terang pada sayap kupu-kupu
         ctx.fillStyle = b.accent;
         ctx.beginPath();
         ctx.arc(-3.5 * wingOpen, -1, 1.1 * wingOpen, 0, Math.PI * 2);
@@ -942,7 +942,7 @@ function drawForestAtmosphere() {
         ctx.restore();
     }
 
-    // 4. Glowing Forest Fireflies & Spirit Wisps
+    // 4. Kunang-Kunang Hutan & Cahaya Roh Bercahaya
     for (const f of forestFireflies) {
         if (f.x < viewL || f.x > viewR || f.y < viewT || f.y > viewB) continue;
         const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(f.phase));

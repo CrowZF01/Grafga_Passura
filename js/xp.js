@@ -1,13 +1,13 @@
 // ============================================================
-//  PASSURA: Elemental Arena — js/xp.js
-//  XP Gems, Heal Orbs, Balanced XP Curve & 16+ Capped Upgrades
+//  PASSURA: Arena Hutan Sihir — js/xp.js
+//  Kristal XP, Orb Penyembuh, Kurva Level & 17 Kartu Upgrade
 // ============================================================
 
-// ─── XP Gems & Heal Orbs Collection Arrays ───────────────────
+// ─── Daftar Kristal XP & Orb Penyembuh di Arena ──────────────
 const xpGems = [];
 const healOrbs = [];
 
-// ─── Level Up & Upgrade System State ─────────────────────────
+// ─── Status Naik Level & Daftar 17 Kartu Upgrade ────────────
 let pendingLevelUps = 0;
 let currentUpgradeCards = [];
 let hoveredUpgradeCard = -1;
@@ -365,7 +365,7 @@ const UPGRADE_DEFINITIONS = {
     }
 };
 
-// ─── Weighted Random Card Sampler (3 Unique Valid Cards) ─────
+// ─── Pengacak 3 Kartu Upgrade Unik (Berdasarkan Bobot & Batas) ─
 function rollUpgradeCards() {
     const allKeys = Object.keys(UPGRADE_DEFINITIONS).filter(k => k !== 'overcharge');
     const pool = allKeys.filter(k => {
@@ -392,7 +392,7 @@ function rollUpgradeCards() {
         }
     }
 
-    // Fallback if all capped upgrades are maxed out
+    // Cadangan jika semua kartu upgrade sudah mencapai level maksimal
     while (chosen.length < 3) {
         chosen.push(UPGRADE_DEFINITIONS.overcharge);
     }
@@ -473,7 +473,7 @@ function getUpgradeCardAtPos(mx, my) {
     return -1;
 }
 
-// ─── Heal Orbs Drop & Magnet System ──────────────────────────
+// ─── Sistem Drop & Magnet Orb Penyembuh (Heal Orb) ────────────
 function spawnHealOrb(x, y, amount = 14) {
     const a = rng(0, Math.PI * 2);
     const spd = rng(35, 80);
@@ -541,7 +541,7 @@ function drawHealOrbs() {
         ctx.globalAlpha = fadeAlpha;
         ctx.translate(o.x, y);
 
-        // Shadow
+        // Bayangan orb penyembuh
         ctx.save();
         ctx.scale(1, 0.45);
         ctx.fillStyle = 'rgba(6, 20, 10, 0.32)';
@@ -550,7 +550,7 @@ function drawHealOrbs() {
         ctx.fill();
         ctx.restore();
 
-        // Warm emerald-rose aura
+        // Aura hijau-merah muda lembut
         const aura = ctx.createRadialGradient(0, 0, 1, 0, 0, r * 2.3);
         aura.addColorStop(0, 'rgba(74, 222, 128, 0.55)');
         aura.addColorStop(1, 'rgba(74, 222, 128, 0)');
@@ -559,7 +559,7 @@ function drawHealOrbs() {
         ctx.arc(0, 0, r * 2.3, 0, Math.PI * 2);
         ctx.fill();
 
-        // Crisp Crimson-Coral Heart Orb with Golden Cross
+        // Bola hati merah-koral dengan tanda tambah emas
         ctx.fillStyle = '#ef4444';
         ctx.strokeStyle = '#fef08a';
         ctx.lineWidth = 1.8;
@@ -575,7 +575,7 @@ function drawHealOrbs() {
     }
 }
 
-// ─── Spawn XP Gem Drop ───────────────────────────────────────
+// ─── Munculkan Kristal XP Saat Musuh Mati ─────────────────────
 function spawnXpGem(x, y, value = 5) {
     let color = '#2ecc71';
     let glow = '#55efc4';
@@ -616,7 +616,7 @@ function spawnXpGem(x, y, value = 5) {
     });
 }
 
-// ─── Update XP Gems & Magnet Homing ──────────────────────────
+// ─── Pembaruan Kristal XP & Tarikan Magnet ke Pemain ───────────
 function updateXpGems(dt) {
     const p = player;
     const magnetRadius = p.pickupRadius || 105;
@@ -660,7 +660,7 @@ function updateXpGems(dt) {
     }
 }
 
-// ─── Add XP & Handle Level Up (Balanced ~1.20x Curve) ────────
+// ─── Tambah XP & Proses Naik Level (Kurva Seimbang ~1.20x) ───
 function addPlayerXp(amount) {
     player.xp = (player.xp || 0) + amount;
 
@@ -668,10 +668,10 @@ function addPlayerXp(amount) {
         player.xp -= player.nextXp;
         player.level = (player.level || 1) + 1;
 
-        // Smoother scaling curve so Level 15-25+ is rewarding and reachable
+        // Kurva kebutuhan XP yang mulus agar Level 15-25+ tetap terjangkau
         player.nextXp = Math.floor(20 * Math.pow(1.20, player.level - 1) + (player.level - 1) * 8);
 
-        // Modest level-up recovery (instead of full heal)
+        // Pemulihan ringan saat naik level (bukan full heal instan)
         player.hp = Math.min(player.maxHp, player.hp + 5);
         player.mana = Math.min(player.maxMana, player.mana + Math.round(player.maxMana * 0.5));
 
@@ -694,7 +694,7 @@ function addPlayerXp(amount) {
     }
 }
 
-// ─── Render XP Gems (Sparkling Forest Mana Crystals) ─────────
+// ─── Gambar Kristal XP (Kristal Mana Hutan Berkilau) ──────────
 function drawXpGems() {
     const now = Date.now();
     for (const g of xpGems) {

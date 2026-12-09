@@ -1,6 +1,6 @@
 // ============================================================
-//  PASSURA: Elemental Arena — js/ui.js
-//  Enchanted Forest Heads-Up Display (HUD), Radar & Overlays
+//  PASSURA: Arena Hutan Sihir — js/ui.js
+//  Antarmuka HUD Hutan Sihir, Minimap Radar & Layar Menu
 // ============================================================
 
 const DF_FONT_DISPLAY = '"Cinzel Decorative", "Cinzel", "Palatino Linotype", Georgia, serif';
@@ -29,7 +29,7 @@ const DF_PALETTE = {
     xpBright: '#4ade80'
 };
 
-// ─── Enchanted Forest Panel & Botanical Primitives ───────────
+// ─── Panel Berornamen Hutan Sihir & Elemen Dekorasi Botani ───
 function drawOrnatePanel(x, y, w, h, radius = 8, opts = {}) {
     const {
         topColor = 'rgba(17, 48, 28, 0.92)',
@@ -60,12 +60,12 @@ function drawOrnatePanel(x, y, w, h, radius = 8, opts = {}) {
     ctx.roundRect(x, y, w, h, radius);
     ctx.fill();
 
-    // Outer metallic-woodland rim
+    // Bingkai luar bernuansa kayu-emas hutan
     ctx.strokeStyle = borderColor;
     ctx.lineWidth = borderWidth;
     ctx.stroke();
 
-    // Delicate inner leaf-gold filigree line
+    // Garis ukiran emas-daun halus di bagian dalam
     if (innerBorderColor && w > 16 && h > 16) {
         ctx.strokeStyle = innerBorderColor;
         ctx.lineWidth = 1;
@@ -101,7 +101,7 @@ function drawForestCorners(x, y, w, h, size = 8, color = DF_PALETTE.goldBright) 
         ctx.lineTo(cx, cy + dy * size);
         ctx.stroke();
 
-        // Tiny glowing emerald leaf bud
+        // Kuncup daun zamrud kecil bercahaya
         const lx = cx + dx * 4.2;
         const ly = cy + dy * 4.2;
         ctx.beginPath();
@@ -129,7 +129,7 @@ function drawRuneDivider(cx, y, halfW, color = DF_PALETTE.gold) {
     ctx.lineTo(cx + halfW, y);
     ctx.stroke();
 
-    // Central emerald-gold leaf diamond
+    // Permata daun emas-zamrud di bagian tengah pembatas
     ctx.fillStyle = DF_PALETTE.leafMid;
     ctx.strokeStyle = DF_PALETTE.goldBright;
     ctx.lineWidth = 1.2;
@@ -187,7 +187,7 @@ function drawEngravedText(text, x, y, fill, stroke = '#061a0e', lineWidth = 3) {
     ctx.fillText(text, x, y);
 }
 
-// ─── Sound / Mute Toggle Pill (Top-Right below Radar) ────────
+// ─── Tombol Toggle Suara / Mute (Kanan Atas di Bawah Radar) ──
 function drawSoundButton() {
     if (typeof SOUND_BTN === 'undefined') return;
     const isMuted = (typeof SoundSystem !== 'undefined' && SoundSystem.isMuted());
@@ -210,11 +210,11 @@ function drawSoundButton() {
     ctx.restore();
 }
 
-// ─── Main HUD ────────────────────────────────────────────────
+// ─── Antarmuka Utama Saat Bermain (HUD) ───────────────────────
 function drawHUD() {
     ctx.save();
 
-    // Very light sunlit canopy rim depth (keeps entire forest crisp, bright & alive)
+    // Efek pinggiran kanopi hutan tipis agar arena tetap cerah dan hidup
     const vig = ctx.createRadialGradient(
         BASE_W / 2, BASE_H / 2, BASE_H * 0.55,
         BASE_W / 2, BASE_H / 2, BASE_W * 0.72
@@ -224,7 +224,7 @@ function drawHUD() {
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, BASE_W, BASE_H);
 
-    // ── 0. Top-Screen Nature Soul / XP Conduit Bar ──
+    // ── 0. Bar Energi Jiwa Alam / XP di Paling Atas Layar ──
     const topXpPct = clamp((player.xp || 0) / (player.nextXp || 20), 0, 1);
     ctx.fillStyle = 'rgba(7, 24, 14, 0.92)';
     ctx.fillRect(0, 0, BASE_W, 8);
@@ -245,10 +245,10 @@ function drawHUD() {
     ctx.fillStyle = 'rgba(134, 239, 172, 0.35)';
     ctx.fillRect(0, 7, BASE_W, 1);
 
-    // ── 1. Top-Left: Enchanted Forest Portrait & Vitals ──
+    // ── 1. Kiri Atas: Potret Penyihir & Bar Status (HP, Mana, XP) ──
     const avatarX = 40, avatarY = 40, avatarR = 24;
 
-    // HP Bar (Vibrant Ruby-Coral)
+    // Bar Darah / HP (Merah Delima Cerah)
     const hpX = avatarX + avatarR + 10, hpY = avatarY - avatarR + 4, hpW = 160, hpH = 18;
     ctx.fillStyle = 'rgba(12, 28, 18, 0.92)';
     ctx.beginPath();
@@ -280,7 +280,7 @@ function drawHUD() {
     ctx.textAlign = 'center';
     drawEngravedText(`${Math.ceil(player.hp)} / ${player.maxHp}`, hpX + hpW / 2 + 4, hpY + 12.5, '#ffffff', '#081b0f', 2.4);
 
-    // Mana Bar (Crystal Forest Spring Azure)
+    // Bar Mana (Biru Mata Air Hutan)
     const manaX = hpX, manaY = hpY + hpH + 6, manaW = 145, manaH = 14;
     ctx.fillStyle = 'rgba(10, 24, 28, 0.92)';
     ctx.beginPath();
@@ -305,7 +305,7 @@ function drawHUD() {
     ctx.roundRect(manaX, manaY, manaW, manaH, 4);
     ctx.stroke();
 
-    // XP Mini-Bar under Mana (Spring Emerald)
+    // Bar Mini XP di Bawah Mana (Hijau Zamrud)
     const xpX = manaX, xpY = manaY + manaH + 5, xpW = 125, xpH = 8;
     ctx.fillStyle = 'rgba(8, 22, 14, 0.92)';
     ctx.beginPath();
@@ -329,7 +329,7 @@ function drawHUD() {
     ctx.roundRect(xpX, xpY, xpW, xpH, 3);
     ctx.stroke();
 
-    // Circular Forest-Gold Medallion Frame with Forest Mage
+    // Bingkai Medali Bulat Emas Hutan dengan Potret Penyihir
     ctx.save();
     ctx.fillStyle = 'rgba(4, 18, 8, 0.45)';
     ctx.beginPath();
@@ -360,13 +360,13 @@ function drawHUD() {
     ctx.arc(avatarX, avatarY, avatarR - 3, 0, Math.PI * 2);
     ctx.clip();
 
-    // Emerald mantle shoulders
+    // Bahu jubah zamrud
     ctx.fillStyle = '#1b6b3a';
     ctx.beginPath();
     ctx.arc(avatarX, avatarY + 14, 18, 0, Math.PI * 2);
     ctx.fill();
 
-    // Crimson hood
+    // Tudung merah tua
     ctx.fillStyle = '#dc2626';
     ctx.beginPath();
     ctx.arc(avatarX, avatarY + 1, 14.5, 0, Math.PI * 2);
@@ -375,13 +375,13 @@ function drawHUD() {
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // Shadowed cowl face
+    // Bayangan wajah di dalam tudung
     ctx.fillStyle = '#140f14';
     ctx.beginPath();
     ctx.arc(avatarX, avatarY + 2, 9, 0, Math.PI * 2);
     ctx.fill();
 
-    // Glowing amber eyes
+    // Mata emas amber menyala
     ctx.fillStyle = DF_PALETTE.goldBright;
     ctx.beginPath();
     ctx.arc(avatarX - 3.2, avatarY + 1, 2.1, 0, Math.PI * 2);
@@ -389,7 +389,7 @@ function drawHUD() {
     ctx.fill();
     ctx.restore();
 
-    // Gold Level Crest at Avatar Bottom
+    // Lencana Level Emas di Bawah Potret Penyihir
     const badgeW = 48, badgeH = 16;
     const badgeX = avatarX - badgeW / 2;
     const badgeY = avatarY + avatarR - 5;
@@ -411,7 +411,7 @@ function drawHUD() {
     ctx.textAlign = 'center';
     ctx.fillText(`LV.${player.level || 1}`, avatarX, badgeY + 11.5);
 
-    // ── Boss Health Bar (Centered at Top) ──
+    // ── Bar Darah Boss (Di Tengah Atas Layar) ──
     const activeBoss = enemies.find(e => !e.dead && e.isBoss);
     if (activeBoss) {
         const barW = 400;
@@ -480,7 +480,7 @@ function drawHUD() {
         }
     }
 
-    // ── 2. Top-Right: Woodland Scrying Radar (Minimap) ──
+    // ── 2. Kanan Atas: Radar Minimap Hutan (Scrying Radar) ──
     const mmW = 148, mmH = 106;
     const mmX = BASE_W - mmW - 20;
     const mmY = 16;
@@ -512,7 +512,7 @@ function drawHUD() {
     ctx.lineTo(mmX + mmW, mmY + mmH / 2);
     ctx.stroke();
 
-    // Camera Viewport Box
+    // Kotak Jangkauan Kamera pada Minimap
     const camVX = mmX + (camera.x / WORLD_W) * mmW;
     const camVY = mmY + (camera.y / WORLD_H) * mmH;
     const camVW = (BASE_W / WORLD_W) * mmW;
@@ -521,7 +521,7 @@ function drawHUD() {
     ctx.lineWidth = 1.2;
     ctx.strokeRect(camVX, camVY, camVW, camVH);
 
-    // Enemies on Minimap
+    // Titik Musuh pada Minimap
     for (const e of enemies) {
         if (e.dead) continue;
         const ex = mmX + (e.x / WORLD_W) * mmW;
@@ -535,7 +535,7 @@ function drawHUD() {
         ctx.fill();
     }
 
-    // Elemental Scrolls on Minimap
+    // Titik Gulungan Elemen pada Minimap
     if (typeof scrolls !== 'undefined') {
         for (const s of scrolls) {
             const sx = mmX + (s.x / WORLD_W) * mmW;
@@ -552,7 +552,7 @@ function drawHUD() {
         }
     }
 
-    // XP Gems on Minimap
+    // Titik Kristal XP pada Minimap
     if (typeof xpGems !== 'undefined') {
         ctx.fillStyle = '#bef264';
         for (const g of xpGems) {
@@ -562,7 +562,7 @@ function drawHUD() {
         }
     }
 
-    // Player Sigil on Minimap
+    // Simbol Posisi Pemain pada Minimap
     const px = mmX + (player.x / WORLD_W) * mmW;
     const py = mmY + (player.y / WORLD_H) * mmH;
 
@@ -583,7 +583,7 @@ function drawHUD() {
 
     ctx.restore();
 
-    // Engraved RADAR nameplate
+    // Papan Nama RADAR Terukir
     ctx.save();
     ctx.fillStyle = 'rgba(9, 28, 16, 0.88)';
     ctx.strokeStyle = DF_PALETTE.goldDim;
@@ -598,7 +598,7 @@ function drawHUD() {
     ctx.fillText('RADAR', mmX + 28, mmY + 13.5);
     ctx.restore();
 
-    // ── Wave, Kills, and Remaining Enemy Counters ──
+    // ── Penghitung Wave, Total Kill & Sisa Musuh ──
     const textRightX = mmX - 18;
     ctx.textAlign = 'right';
     ctx.font = `900 20px ${DF_FONT_TITLE}`;
@@ -615,7 +615,7 @@ function drawHUD() {
     ctx.font = `700 12px ${DF_FONT_UI}`;
     drawEngravedText(`MUSUH: ${aliveCount}`, textRightX, 75, enemyColor, '#061a0e', 3);
 
-    // ── Off-screen Enemy Pointers ──
+    // ── Panah Penunjuk Musuh di Luar Layar ──
     for (const e of enemies) {
         if (e.dead) continue;
         const isOffScreen = e.x < camera.x || e.x > camera.x + BASE_W || e.y < camera.y || e.y > camera.y + BASE_H;
@@ -654,7 +654,7 @@ function drawHUD() {
         ctx.restore();
     }
 
-    // ── Off-screen Scroll Pointers ──
+    // ── Panah Penunjuk Gulungan Elemen di Luar Layar ──
     if (typeof scrolls !== 'undefined') {
         for (const s of scrolls) {
             const isOffScreen = s.x < camera.x || s.x > camera.x + BASE_W || s.y < camera.y || s.y > camera.y + BASE_H;
@@ -701,8 +701,8 @@ function drawHUD() {
         }
     }
 
-    // ── 3. Bottom-Center: Enchanted Forest Grimoire Hotbar & Spell Queue ──
-    // (Preserves exact coordinates used by js/config.js mouse hitboxes)
+    // ── 3. Tengah Bawah: Hotbar Elemen & Antrean Racikan Mantra ──
+    // (Menjaga koordinat tepat yang dipakai hitbox mouse di js/config.js)
     const btnSize = 48, btnGap = 8;
     const totalEl = 4;
     const totalQueueSlots = 3;
@@ -715,7 +715,7 @@ function drawHUD() {
     const barY = BASE_H - btnSize - 32;
     const queueStartX = startBarX + elBarW + 26;
 
-    // Vine-Gold connector bridge between Elements & Queue trays
+    // Jembatan penghubung sulur-emas antara kotak Elemen & Antrean
     ctx.save();
     ctx.strokeStyle = DF_PALETTE.gold;
     ctx.lineWidth = 2.2;
@@ -725,7 +725,7 @@ function drawHUD() {
     ctx.stroke();
     ctx.restore();
 
-    // Forest Grimoire Trays
+    // Wadah Panel Grimoire Hutan
     drawOrnatePanel(startBarX - 12, barY - 10, elBarW + 24, btnSize + 20, 8, {
         borderColor: DF_PALETTE.goldDim,
         cornerSize: 7
@@ -735,7 +735,7 @@ function drawHUD() {
         cornerSize: 7
     });
 
-    // ── Element Slots [1], [2], [3], [4] ──
+    // ── Slot Tombol Elemen [1], [2], [3], [4] ──
     const elementKeys = ['1', '2', '3', '4'];
     for (let i = 0; i < 4; i++) {
         const k = elementKeys[i];
@@ -848,7 +848,7 @@ function drawHUD() {
         }
     }
 
-    // ── Queue Slots (Crafted Elemental Runes) ──
+    // ── Slot Antrean (Rune Elemen yang Sedang Diracik) ──
     const spellKey = typeof getSpellKey === 'function' ? getSpellKey(player.queue) : null;
     const spell = spellKey && typeof RECIPES !== 'undefined' ? RECIPES[spellKey] : (typeof getSpell === 'function' ? getSpell(player.queue) : null);
     const currentCd = (spellKey && typeof getSpellCooldown === 'function') ? getSpellCooldown(spellKey) : 0;
@@ -904,7 +904,7 @@ function drawHUD() {
         }
     }
 
-    // ── Active Spell Preview Tooltip & Cooldown Indicator ──
+    // ── Tooltip Pratinjau Mantra Aktif & Indikator Cooldown ──
     if (spell) {
         const tipW = 450, tipH = 29;
         const tipX = (BASE_W - tipW) / 2;
@@ -949,10 +949,10 @@ function drawHUD() {
         }
     }
 
-    // ── Active Recipe Cooldown Rotation Tracker Badges ──
+    // ── Lencana Pelacak Rotasi Cooldown Resep Aktif ──
     drawSpellCooldownHUD(barY, !!spell);
 
-    // ── Dash Cooldown / Ready Indicator (Left of Hotbar) ──
+    // ── Indikator Siap / Cooldown Dash (Di Kiri Hotbar) ──
     {
         const dashX = startBarX - 76;
         const dashY = barY;
@@ -1000,7 +1000,7 @@ function drawHUD() {
         ctx.restore();
     }
 
-    // ── Controls Hint Text (Bottom-most) ──
+    // ── Teks Petunjuk Kontrol (Paling Bawah) ──
     ctx.font = `700 10.5px ${DF_FONT_UI}`;
     ctx.textAlign = 'center';
     drawEngravedText(
@@ -1008,9 +1008,9 @@ function drawHUD() {
         BASE_W / 2, BASE_H - 9, 'rgba(248, 243, 227, 0.85)', '#061a0e', 2.6
     );
 
-    // ── Screen Banners ──
+    // ── Spanduk Pengumuman di Tengah Layar ──
 
-    // 1. Boss Alert Banner
+    // 1. Spanduk Peringatan Boss Muncul
     if (wave.bossAlertTimer > 0) {
         drawOrnatePanel(BASE_W / 2 - 210, 74, 420, 48, 8, {
             topColor: 'rgba(46, 16, 20, 0.95)',
@@ -1030,7 +1030,7 @@ function drawHUD() {
         ctx.fillText('Tumbangkan Penguasa Rimba untuk Merebut Gulungan Elemen!', BASE_W / 2, 114);
     }
 
-    // 2. Element Unlock Celebration Banner
+    // 2. Spanduk Selebrasi Elemen Baru Terbuka
     if (activeUnlockBanner && activeUnlockBanner.timer > 0) {
         const b = activeUnlockBanner;
         drawOrnatePanel(BASE_W / 2 - 215, 74, 430, 52, 8, {
@@ -1051,7 +1051,7 @@ function drawHUD() {
         ctx.fillText(`Tekan tombol [${b.key}] untuk meracik mantra alam baru!`, BASE_W / 2, 116);
     }
 
-    // 3. Waiting for Scroll Collection Banner
+    // 3. Spanduk Menunggu Pemain Mengambil Gulungan Elemen
     if (wave.waitingForScroll) {
         const pulse = Math.sin(Date.now() * 0.008) * 3.5;
         drawOrnatePanel(BASE_W / 2 - 195, 78 + pulse, 390, 42, 7, {
@@ -1067,7 +1067,7 @@ function drawHUD() {
         drawEngravedText('📜 Ambil Gulungan Elemen untuk Melanjutkan!', BASE_W / 2, 104 + pulse, DF_PALETTE.goldBright, '#061a0e', 3);
     }
 
-    // 4. Between Waves Banner
+    // 4. Spanduk Jeda Antar-Wave
     if (!wave.active && wave.betweenWaveTimer > 0 && !wave.waitingForScroll) {
         drawOrnatePanel(BASE_W / 2 - 170, 78, 340, 40, 7, {
             topColor: 'rgba(16, 48, 28, 0.92)',
@@ -1087,7 +1087,7 @@ function drawHUD() {
     ctx.restore();
 }
 
-// ─── Spell Cooldowns HUD Indicator (Recipe Rotation Tracker) ─
+// ─── Indikator HUD Cooldown Mantra (Pelacak Rotasi Resep) ────
 function drawSpellCooldownHUD(barY, hasQueueTooltip) {
     if (typeof spellCooldowns === 'undefined') return;
 
@@ -1191,13 +1191,13 @@ function drawSpellCooldownHUD(barY, hasQueueTooltip) {
     }
 }
 
-// ─── Screen Overlays (Living Forest Start, Dead, Pause) ──────
+// ─── Layar Overlay Menu (Mulai, Game Over, Jeda/Pause) ───────
 function drawStartScreen() {
     const now = Date.now();
     const t = now * 0.001;
     ctx.save();
 
-    // 1. Vibrant Sunlit Enchanted Forest Glade Backdrop
+    // 1. Latar Belakang Padang Hutan Sihir Tersinari Matahari
     const bgGrad = ctx.createRadialGradient(
         BASE_W / 2, BASE_H * 0.25, 30,
         BASE_W / 2, BASE_H / 2, BASE_W * 0.72
@@ -1208,7 +1208,7 @@ function drawStartScreen() {
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, BASE_W, BASE_H);
 
-    // 2. Distant Sunlit Canopy Sunbeams
+    // 2. Berkas Cahaya Matahari dari Kanopi Hutan Kejauhan
     for (let i = 0; i < 4; i++) {
         const bx = 130 + i * 210 + Math.sin(t * 0.4 + i) * 28;
         const beam = ctx.createLinearGradient(bx, 0, bx + 140, BASE_H);
@@ -1225,7 +1225,7 @@ function drawStartScreen() {
         ctx.fill();
     }
 
-    // 3. Layered Woodland Pine & Oak Silhouettes Left & Right
+    // 3. Siluet Pohon Pinus & Ek Berlapis di Kiri & Kanan
     const drawTreeSilhouette = (tx, baseY, h, col) => {
         const sway = Math.sin(t * 1.1 + tx * 0.02) * 3;
         ctx.fillStyle = col;
@@ -1244,7 +1244,7 @@ function drawStartScreen() {
         drawTreeSilhouette(i * 96 - 10, BASE_H + 10, 210 + (i % 4) * 40, 'rgba(8, 30, 14, 0.85)');
     }
 
-    // 4. Gently Swaying Foreground Grass & Ferns at Bottom
+    // 4. Rumput & Pakis Latar Depan Bergoyang Lembut di Bawah
     ctx.strokeStyle = '#2d7a3a';
     ctx.lineWidth = 2.2;
     ctx.lineCap = 'round';
@@ -1257,7 +1257,7 @@ function drawStartScreen() {
         ctx.stroke();
     }
 
-    // 5. Drifting Glowing Forest Fireflies across Title Glade
+    // 5. Kunang-Kunang Hutan Bercahaya Melayang di Layar Awal
     for (let i = 0; i < 28; i++) {
         const fx = ((i * 97 + t * (12 + (i % 5) * 4)) % (BASE_W + 40)) - 20;
         const fy = 60 + ((i * 73) % (BASE_H - 120)) + Math.sin(t * 1.6 + i) * 18;
@@ -1276,11 +1276,11 @@ function drawStartScreen() {
     }
     ctx.globalAlpha = 1;
 
-    // Slowly rotating nature-rune summoning sigil behind title card
+    // Lingkaran sihir rune alam berputar pelan di belakang kartu judul
     drawArcaneSigilCircle(BASE_W / 2, BASE_H / 2 - 20, 215, now * 0.00018, 'rgba(254, 240, 138, 0.16)');
     drawArcaneSigilCircle(BASE_W / 2, BASE_H / 2 - 20, 155, -now * 0.00025, 'rgba(134, 239, 172, 0.22)');
 
-    // Main ornate woodland grimoire panel
+    // Panel utama buku grimoire hutan berornamen
     const panelW = 680, panelH = 390;
     const panelX = (BASE_W - panelW) / 2;
     const panelY = (BASE_H - panelH) / 2;
@@ -1295,7 +1295,7 @@ function drawStartScreen() {
         cornerColor: DF_PALETTE.goldBright
     });
 
-    // Embossed Title: PASSURA
+    // Judul Timbul: PASSURA
     ctx.textAlign = 'center';
     ctx.font = `900 56px ${DF_FONT_DISPLAY}`;
     const titleGrad = ctx.createLinearGradient(0, BASE_H / 2 - 140, 0, BASE_H / 2 - 75);
@@ -1309,13 +1309,13 @@ function drawStartScreen() {
     drawEngravedText('PASSURA', BASE_W / 2, BASE_H / 2 - 86, titleGrad, '#061a0e', 5);
     ctx.restore();
 
-    // Subtitle
+    // Subjudul game
     ctx.font = `800 15px ${DF_FONT_TITLE}`;
     drawEngravedText('ENCHANTED FOREST ARENA', BASE_W / 2, BASE_H / 2 - 56, DF_PALETTE.parchment, '#061a0e', 3);
 
     drawRuneDivider(BASE_W / 2, BASE_H / 2 - 36, 190, DF_PALETTE.leafMid);
 
-    // Controls Tablet
+    // Papan petunjuk kontrol bermain
     drawOrnatePanel(BASE_W / 2 - 285, BASE_H / 2 - 20, 570, 34, 6, {
         topColor: 'rgba(22, 62, 36, 0.88)',
         bottomColor: 'rgba(11, 34, 19, 0.92)',
@@ -1328,17 +1328,17 @@ function drawStartScreen() {
     ctx.font = `700 11px ${DF_FONT_UI}`;
     ctx.fillText('WASD: Gerak  •  Space: Dash  •  1-4: Elemen  •  Klik Kiri: Tembak  •  Klik Kanan: Area', BASE_W / 2, BASE_H / 2 + 1);
 
-    // Lore & Spell Alchemy Note
+    // Catatan mekanik racikan mantra elemen
     ctx.fillStyle = '#dcfce7';
     ctx.font = `600 15.5px ${DF_FONT_BODY}`;
     ctx.fillText('Gabungkan 1, 2, hingga 3 elemen rimba untuk merapal 34 mantra magis.', BASE_W / 2, BASE_H / 2 + 38);
 
-    // Progressive Unlock Seal Banner
+    // Spanduk informasi pembukaan elemen bertahap dari Boss
     ctx.fillStyle = DF_PALETTE.goldBright;
     ctx.font = `700 12.5px ${DF_FONT_UI}`;
     ctx.fillText('✦ Kalahkan Boss di Wave 5, 10, 15 untuk Membuka Segel Air, Tanah, dan Petir ✦', BASE_W / 2, BASE_H / 2 + 68);
 
-    // Pulsing Start CTA
+    // Tombol ajakan mulai bermain berkedip lembut
     const ctaPulse = 0.78 + 0.22 * Math.sin(now * 0.005);
     ctx.save();
     ctx.globalAlpha = ctaPulse;
@@ -1435,7 +1435,7 @@ function drawPauseScreen() {
     ctx.restore();
 }
 
-// ─── Wave 15 Victory Screen (With Endless Mode Option) ────────
+// ─── Layar Kemenangan Wave 15 (Dengan Opsi Endless Mode) ─────
 function drawVictoryScreen() {
     ctx.save();
     const vicBg = ctx.createRadialGradient(
@@ -1476,7 +1476,7 @@ function drawVictoryScreen() {
     ctx.fillStyle = DF_PALETTE.parchmentMuted;
     ctx.fillText('Lanjutkan ke Endless Mode dengan monster dan boss yang terus menguat?', BASE_W / 2, BASE_H / 2 + 34);
 
-    // Endless Mode & Restart Buttons
+    // Tombol Endless Mode & Main Ulang
     const hoverEnd = typeof isInRect === 'function' && isInRect(mouse.screenX, mouse.screenY, VICTORY_BTN_ENDLESS);
     const hoverRes = typeof isInRect === 'function' && isInRect(mouse.screenX, mouse.screenY, VICTORY_BTN_RESTART);
 
@@ -1503,12 +1503,12 @@ function drawVictoryScreen() {
     ctx.restore();
 }
 
-// ─── 3-Card Roguelike Upgrade Screen (Enchanted Forest Relics) ──
+// ─── Layar Pemilihan 3 Kartu Upgrade Roguelike ────────────────
 function drawUpgradeScreen() {
     const now = Date.now();
     ctx.save();
 
-    // 1. Sunlit Woodland Twilight Vignette Backdrop
+    // 1. Latar Vignet Senja Hutan Terang
     const upgBg = ctx.createRadialGradient(
         BASE_W / 2, BASE_H / 2, 60,
         BASE_W / 2, BASE_H / 2, BASE_W * 0.72
@@ -1518,7 +1518,7 @@ function drawUpgradeScreen() {
     ctx.fillStyle = upgBg;
     ctx.fillRect(0, 0, BASE_W, BASE_H);
 
-    // 2. Level Up Relic Header Banner
+    // 2. Spanduk Judul Naik Level Relik Hutan
     const headW = 370, headH = 48;
     const headX = (BASE_W - headW) / 2;
     const headY = 20;
@@ -1546,7 +1546,7 @@ function drawUpgradeScreen() {
         ctx.fillText(`(+${pendingLevelUps} Pilihan Takdir Tersisa)`, BASE_W / 2, headY + 80);
     }
 
-    // 3. Draw The 3 Relic Cards (Preserves exact hitboxes from js/xp.js)
+    // 3. Gambar 3 Kartu Relik (Menjaga hitbox tepat dari js/xp.js)
     const cardW = 220;
     const cardH = 320;
     const cardGap = 26;
@@ -1680,7 +1680,7 @@ function drawUpgradeScreen() {
     ctx.restore();
 }
 
-// ─── Custom Vector Icon Renderer for Cards ───────────────────
+// ─── Penggambar Ikon Vektor Khusus untuk Kartu Upgrade ────────
 function drawUpgradeCardIcon(cx, cy, type, color, isRare) {
     ctx.save();
     ctx.translate(cx, cy);
@@ -1861,7 +1861,7 @@ function drawUpgradeCardIcon(cx, cy, type, color, isRare) {
         ctx.fill(); ctx.stroke();
         ctx.restore();
     } else if (type === 'cdr') {
-        // Arcane Hourglass / Tempo Clock
+        // Jam Pasir Sihir / Tempo (CDR)
         ctx.save();
         ctx.strokeStyle = '#bae6fd';
         ctx.fillStyle = '#0284c7';
@@ -1878,7 +1878,7 @@ function drawUpgradeCardIcon(cx, cy, type, color, isRare) {
         ctx.stroke();
         ctx.restore();
     } else if (type === 'aoe') {
-        // Expanding Shockwave Concentric Rings
+        // Cincin Gelombang Ledakan Area (AoE)
         ctx.save();
         ctx.strokeStyle = '#fb923c';
         ctx.lineWidth = 2.6;
@@ -1890,7 +1890,7 @@ function drawUpgradeCardIcon(cx, cy, type, color, isRare) {
         ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
     } else if (type === 'crit') {
-        // Radiant 4-Point Critical Star
+        // Bintang Critical 4-Sudut Bercahaya
         ctx.save();
         ctx.fillStyle = '#facc15';
         ctx.strokeStyle = '#071a0e';
@@ -1904,7 +1904,7 @@ function drawUpgradeCardIcon(cx, cy, type, color, isRare) {
         ctx.fill(); ctx.stroke();
         ctx.restore();
     } else if (type === 'dash_mastery') {
-        // Wind Swirl & Leaf Arrow
+        // Pusaran Angin & Panah Daun (Dash)
         ctx.save();
         ctx.strokeStyle = '#86efac';
         ctx.lineWidth = 2.6;
@@ -1926,7 +1926,7 @@ function drawUpgradeCardIcon(cx, cy, type, color, isRare) {
             drawElementIcon(0, 0, 15, elObj);
         }
     } else if (type === 'pierce_plus') {
-        // Piercing Golden Spearhead
+        // Ujung Tombak Emas Penembus (Pierce)
         ctx.save();
         ctx.rotate(-Math.PI / 4);
         ctx.fillStyle = '#fde047';
@@ -1939,7 +1939,7 @@ function drawUpgradeCardIcon(cx, cy, type, color, isRare) {
         ctx.fill(); ctx.stroke();
         ctx.restore();
     } else if (type === 'chain_plus') {
-        // Forked Chain Lightning Emblem
+        // Simbol Petir Bercabang (Chain)
         ctx.save();
         ctx.strokeStyle = '#e9d5ff';
         ctx.lineWidth = 3;
@@ -1949,7 +1949,7 @@ function drawUpgradeCardIcon(cx, cy, type, color, isRare) {
         ctx.stroke();
         ctx.restore();
     } else if (type === 'burn_spread') {
-        // Triple Wildfire Flames
+        // Tiga Nyala Api Liar (Wildfire)
         ctx.save();
         ctx.fillStyle = '#fb7185';
         ctx.strokeStyle = '#071a0e';
@@ -1964,7 +1964,7 @@ function drawUpgradeCardIcon(cx, cy, type, color, isRare) {
         }
         ctx.restore();
     } else {
-        // Overcharge / Fallback Radiant Leaf Crystal
+        // Kristal Daun Bercahaya (Overcharge / Cadangan)
         ctx.save();
         ctx.fillStyle = '#86efac';
         ctx.strokeStyle = '#071a0e';

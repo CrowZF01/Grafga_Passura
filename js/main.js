@@ -1,9 +1,9 @@
 // ============================================================
-//  PASSURA: Elemental Arena — js/main.js
-//  Game Initialization, State Transitions & Master Frame Loop
+//  PASSURA: Arena Hutan Sihir — js/main.js
+//  Inisialisasi Game, Transisi Status & Loop Utama Per Frame
 // ============================================================
 
-// ─── Game State & Reset ──────────────────────────────────────
+// ─── Reset & Mulai Permainan Baru ────────────────────────────
 function startGame() {
     generateMap();
     player.x = WORLD_W / 2;
@@ -26,10 +26,10 @@ function startGame() {
     player.nextXp = 20;
     player.pickupRadius = 105;
 
-    // Reset element unlocks: Only Element 1 (Api) is unlocked at the beginning!
+    // Reset elemen terbuka: Awal permainan hanya Elemen 1 (Api) yang terbuka!
     player.unlockedElements = { '1': true, '2': false, '3': false, '4': false };
 
-    // Reset stats & upgrades
+    // Reset statistik & level kartu upgrade
     player.damageMult = 1.0;
     player.cdrMult = 1.0;
     player.aoeMult = 1.0;
@@ -78,7 +78,7 @@ function startGame() {
     gameState = 'playing';
 }
 
-// ─── Debug Helper for Testing Waves (e.g. jumpToWave(5)) ──────
+// ─── Helper Debug untuk Tes Lompat Wave (contoh: jumpToWave(5)) ─
 window.jumpToWave = function(wn) {
     wave.number = wn - 1;
     wave.active = false;
@@ -88,7 +88,7 @@ window.jumpToWave = function(wn) {
     console.log(`[PASSURA] Jumping to Wave ${wn}...`);
 };
 
-// ─── Debug Helper for Testing Level Up (e.g. addXp(50)) ───────
+// ─── Helper Debug untuk Tes Naik Level (contoh: addXp(50)) ────
 window.addXp = function(amount = 50) {
     if (typeof addPlayerXp === 'function') {
         addPlayerXp(amount);
@@ -96,7 +96,7 @@ window.addXp = function(amount = 50) {
     }
 };
 
-// ─── Main Game Loop ──────────────────────────────────────────
+// ─── Loop Utama Permainan ─────────────────────────────────────
 let lastTime = 0;
 
 function renderWorldScene() {
@@ -168,10 +168,10 @@ function loop(now) {
     if (gameState === 'upgrade') {
         renderWorldScene();
 
-        // Draw HUD behind upgrade overlay
+        // Gambar HUD di belakang layar pilihan upgrade
         drawHUD();
 
-        // Draw 3-Card Roguelike Upgrade Screen
+        // Gambar layar 3 Kartu Upgrade Roguelike
         if (typeof drawUpgradeScreen === 'function') {
             drawUpgradeScreen();
         }
@@ -180,7 +180,7 @@ function loop(now) {
         return;
     }
 
-    // ── UPDATE ──
+    // ── PEMBARUAN LOGIKA GAME (UPDATE) ──
     updateShake(dt);
     updatePlayer(dt);
     camera.update(dt);
@@ -197,15 +197,15 @@ function loop(now) {
     if (typeof updateForestAtmosphere === 'function') updateForestAtmosphere(dt);
     updateWave(dt);
 
-    // ── RENDER WORLD (With Crisp HiDPI Camera & Shake) ──
+    // ── RENDER DUNIA GAME (Dengan Kamera & Getar Layar HiDPI) ──
     renderWorldScene();
 
-    // ── RENDER HUD (Screen-space, always fixed on screen) ──
+    // ── RENDER HUD (Tetap menempel di layar) ──
     drawHUD();
 
     requestAnimationFrame(loop);
 }
 
-// ─── Initialization ──────────────────────────────────────────
+// ─── Inisialisasi Awal ────────────────────────────────────────
 generateMap();
 requestAnimationFrame(t => { lastTime = t; requestAnimationFrame(loop); });

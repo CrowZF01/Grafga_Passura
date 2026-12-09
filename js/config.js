@@ -1,16 +1,16 @@
 // ============================================================
-//  PASSURA: Elemental Arena — js/config.js
-//  Canvas Setup, Viewport, Constants, Input Handling & Utilities
+//  PASSURA: Arena Hutan Sihir — js/config.js
+//  Pengaturan Kanvas, Resolusi HD, Konstanta, Input & Matematika
 // ============================================================
 
-// ─── Canvas & Viewport Setup (Full HD + HiDPI Crisp) ─────────
+// ─── Pengaturan Kanvas & Layar (Full HD + HiDPI Tajam) ──────
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d', { alpha: false });
 
 const BASE_W = 960;
 const BASE_H = 540;
 let scale = 1;
-let RENDER_SCALE = 2; // Minimum 1920x1080 Full HD internal backing resolution
+let RENDER_SCALE = 2; // Minimal resolusi internal Full HD 1920x1080
 
 function resizeCanvas() {
     const sw = window.innerWidth / BASE_W;
@@ -21,7 +21,7 @@ function resizeCanvas() {
     const cssH = Math.max(180, Math.floor(BASE_H * scale));
     const dpr = window.devicePixelRatio || 1;
 
-    // Guarantee at least Full HD (1920x1080) internal backing buffer and match HiDPI displays
+    // Menjamin buffer internal minimal Full HD (1920x1080) dan mengikuti layar HiDPI
     const targetW = Math.max(1920, Math.min(2560, Math.round(cssW * dpr)));
     const targetH = Math.round(targetW * (BASE_H / BASE_W));
 
@@ -38,17 +38,17 @@ function resizeCanvas() {
 resizeCanvas();
 window.addEventListener('resize', resizeCanvas);
 
-// ─── World & Tile Constants ──────────────────────────────────
+// ─── Konstanta Dunia & Ukuran Petak (Tile) ───────────────────
 const TILE = 40;
-const MAP_COLS = 50; // 2000 px world width
-const MAP_ROWS = 36; // 1440 px world height
+const MAP_COLS = 50; // Lebar dunia 2000 px
+const MAP_ROWS = 36; // Tinggi dunia 1440 px
 const WORLD_W = MAP_COLS * TILE;
 const WORLD_H = MAP_ROWS * TILE;
 
-// ─── Game State ──────────────────────────────────────────────
-let gameState = 'start'; // 'start' | 'playing' | 'paused' | 'dead'
+// ─── Status Permainan (Game State) ───────────────────────────
+let gameState = 'start'; // 'start' | 'playing' | 'paused' | 'dead' | 'upgrade' | 'victory'
 
-// ─── Element Definitions (Keys 1, 2, 3, 4) ───────────────────
+// ─── Definisi 4 Elemen Utama (Tombol 1, 2, 3, 4) ─────────────
 const ELEMENTS = {
     '1': { id: '1', name: 'Api', color: '#ff3838', darkColor: '#c0392b', glow: '#ff7675', icon: 'triangle', key: '1' },
     '2': { id: '2', name: 'Air', color: '#0984e3', darkColor: '#0c2461', glow: '#74b9ff', icon: 'drop', key: '2' },
@@ -56,7 +56,7 @@ const ELEMENTS = {
     '4': { id: '4', name: 'Petir', color: '#9b59b6', darkColor: '#6c5ce7', glow: '#a29bfe', icon: 'bolt', key: '4' },
 };
 
-// ─── Input Handling ──────────────────────────────────────────
+// ─── Penanganan Input Keyboard & Mouse ───────────────────────
 const SOUND_BTN = { x: BASE_W - 116, y: 128, w: 96, h: 22 };
 function isInSoundBtn(mx, my) {
     return mx >= SOUND_BTN.x && mx <= SOUND_BTN.x + SOUND_BTN.w &&
@@ -88,7 +88,7 @@ window.addEventListener('keydown', e => {
         return;
     }
 
-    // Disable all keyboard input during 3-Card Upgrade selection (player must choose by clicking)
+    // Nonaktifkan input keyboard saat layar pemilihan 3 Kartu Upgrade (harus diklik mouse)
     if (gameState === 'upgrade') {
         e.preventDefault();
         return;
@@ -96,7 +96,7 @@ window.addEventListener('keydown', e => {
 
     keys[e.code] = true;
 
-    // Element selection strictly 1, 2, 3, 4
+    // Pilihan elemen hanya tombol 1, 2, 3, 4
     const map = {
         Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4',
         Numpad1: '1', Numpad2: '2', Numpad3: '3', Numpad4: '4',
@@ -207,7 +207,7 @@ canvas.addEventListener('mousedown', e => {
             return;
         }
 
-        // Check if click was on 3-Card Upgrade selection
+        // Cek apakah klik mengenai layar pilihan 3 Kartu Upgrade
         if (gameState === 'upgrade' && typeof getUpgradeCardAtPos === 'function' && typeof selectUpgradeCard === 'function') {
             const idx = getUpgradeCardAtPos(mouse.screenX, mouse.screenY);
             if (idx >= 0) {
@@ -216,7 +216,7 @@ canvas.addEventListener('mousedown', e => {
             return;
         }
 
-        // Check if click was on HUD hotbar buttons
+        // Cek apakah klik mengenai tombol hotbar elemen di HUD bawah
         if (gameState === 'playing' && typeof player !== 'undefined') {
             const btnSize = 48, btnGap = 8;
             const elBarW = 4 * (btnSize + btnGap) - btnGap;
@@ -228,7 +228,7 @@ canvas.addEventListener('mousedown', e => {
             const mx = mouse.screenX;
             const my = mouse.screenY;
 
-            // 1. Check element buttons (1-4)
+            // 1. Cek tombol elemen (1-4)
             for (let i = 0; i < 4; i++) {
                 const bx = startBarX + i * (btnSize + btnGap);
                 const by = barY;
@@ -248,11 +248,11 @@ canvas.addEventListener('mousedown', e => {
                             spawnBurst(player.x, player.y - player.bodyRadius - 20, ELEMENTS[k].color, 5, 50, 3, 0.25);
                         }
                     }
-                    return; // Consumed by hotbar click
+                    return; // Klik sudah dipakai oleh hotbar elemen
                 }
             }
 
-            // 2. Check queue slots (click to remove)
+            // 2. Cek slot antrean elemen (klik untuk menghapus)
             const queueStartX = startBarX + elBarW + 26;
             for (let i = 0; i < 3; i++) {
                 const qx = queueStartX + i * (btnSize + btnGap);
@@ -262,7 +262,7 @@ canvas.addEventListener('mousedown', e => {
                         player.queue.splice(i, 1);
                         if (typeof SoundSystem !== 'undefined') SoundSystem.playElementRemove();
                     }
-                    return; // Consumed by queue click
+                    return; // Klik sudah dipakai oleh slot antrean
                 }
             }
         }
@@ -274,7 +274,7 @@ canvas.addEventListener('mousedown', e => {
 
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 
-// ─── Mathematical Utilities ──────────────────────────────────
+// ─── Fungsi Utilitas Matematika ──────────────────────────────
 function rng(a, b) { return a + Math.random() * (b - a); }
 function rngI(a, b) { return Math.floor(rng(a, b + 1)); }
 function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }

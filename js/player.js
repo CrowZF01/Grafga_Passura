@@ -1,9 +1,9 @@
 // ============================================================
-//  PASSURA: Elemental Arena — js/player.js
-//  Player State, Movement, Rendering & Queue Display
+//  PASSURA: Arena Hutan Sihir — js/player.js
+//  Status Penyihir (Pemain), Gerak, Dash, Gulungan Elemen & Gambar
 // ============================================================
 
-// ─── Player Object ───────────────────────────────────────────
+// ─── Data Penyihir (Pemain) ──────────────────────────────────
 const player = {
     x: WORLD_W / 2,
     y: WORLD_H / 2,
@@ -43,7 +43,7 @@ const player = {
     unlockedElements: { '1': true, '2': false, '3': false, '4': false },
 };
 
-// ─── Element Unlock State & Methods ──────────────────────────
+// ─── Status Pembukaan Elemen (Unlock) ────────────────────────
 const elementUnlockFlash = { '1': 0, '2': 0, '3': 0, '4': 0 };
 let activeUnlockBanner = null;
 
@@ -56,7 +56,7 @@ function unlockElement(key) {
     if (!player.unlockedElements) {
         player.unlockedElements = { '1': true, '2': false, '3': false, '4': false };
     }
-    if (player.unlockedElements[key]) return; // Already unlocked
+    if (player.unlockedElements[key]) return; // Sudah terbuka sebelumnya
 
     player.unlockedElements[key] = true;
     elementUnlockFlash[key] = 2.5;
@@ -64,11 +64,11 @@ function unlockElement(key) {
     const el = ELEMENTS[key];
     const elName = el ? el.name : key;
 
-    // Moderate HP & Mana recovery on boss scroll unlock
+    // Pemulihan HP & Mana secukupnya saat membuka gulungan bos
     player.hp = Math.min(player.maxHp, player.hp + 35);
     player.mana = Math.min(player.maxMana, player.mana + 50);
 
-    // Trigger HUD announcement banner
+    // Munculkan spanduk pengumuman di HUD
     activeUnlockBanner = {
         key,
         name: elName,
@@ -77,7 +77,7 @@ function unlockElement(key) {
         maxTimer: 5.0,
     };
 
-    // Celebratory effects
+    // Efek partikel & teks selebrasi
     if (typeof SoundSystem !== 'undefined') SoundSystem.playScrollUnlock();
     if (typeof spawnBurst === 'function') {
         spawnBurst(player.x, player.y, el ? el.color : '#f1c40f', 36, 210, 6, 0.7);
@@ -92,7 +92,7 @@ function unlockElement(key) {
     }
 }
 
-// ─── Elemental Scrolls System ────────────────────────────────
+// ─── Sistem Gulungan Elemen (Scroll Drop dari Boss) ──────────
 const scrolls = [];
 
 function spawnScroll(x, y, elementKey) {
@@ -132,7 +132,7 @@ function updateScrolls(dt) {
         s.bobPhase += dt * 3.5;
         s.spawnTimer += dt;
 
-        // Sparkle particles occasionally rising from scroll
+        // Partikel kilau yang sesekali naik dari gulungan
         if (Math.random() < 0.28 && typeof spawnParticle === 'function') {
             spawnParticle(s.x + rng(-14, 14), s.y + rng(-10, 10), rng(-10, 10), rng(-24, -6), s.color, 0.35, 3.2, 0, true);
         }
@@ -156,7 +156,7 @@ function updateScrolls(dt) {
         }
     }
 
-    // Element flash timers countdown
+    // Hitung mundur kilatan animasi pembukaan elemen
     for (const k in elementUnlockFlash) {
         if (elementUnlockFlash[k] > 0) {
             elementUnlockFlash[k] = Math.max(0, elementUnlockFlash[k] - dt);
@@ -179,7 +179,7 @@ function drawScrolls() {
         ctx.save();
         ctx.translate(x, y);
 
-        // Ground drop shadow
+        // Bayangan gulungan di tanah
         ctx.save();
         ctx.scale(1, 0.45);
         ctx.fillStyle = 'rgba(6, 20, 10, 0.42)';
@@ -188,7 +188,7 @@ function drawScrolls() {
         ctx.fill();
         ctx.restore();
 
-        // Radiant rotating sunbeam petals behind scroll
+        // Kelopak cahaya berputar di belakang gulungan
         ctx.save();
         ctx.rotate(now * 0.0012 + s.bobPhase);
         ctx.globalAlpha = 0.25 + 0.12 * Math.sin(s.bobPhase * 1.5);
@@ -204,7 +204,7 @@ function drawScrolls() {
         }
         ctx.restore();
 
-        // Pulsing soft elemental aura
+        // Aura lembut berdenyut sesuai warna elemen
         const glowPulse = 0.32 + 0.16 * Math.sin(s.bobPhase * 1.5);
         const auraGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, 34);
         auraGrad.addColorStop(0, s.glow);
@@ -215,7 +215,7 @@ function drawScrolls() {
         ctx.arc(0, 0, 34, 0, Math.PI * 2);
         ctx.fill();
 
-        // Rotating magic runic circle
+        // Lingkaran rune sihir berputar
         ctx.strokeStyle = s.color;
         ctx.lineWidth = 1.6;
         ctx.globalAlpha = 0.65 + 0.3 * Math.sin(s.bobPhase);
@@ -225,7 +225,7 @@ function drawScrolls() {
 
         ctx.globalAlpha = 1.0;
 
-        // Ancient Parchment Scroll Body with warm gradient
+        // Badan gulungan perkamen kuno dengan gradasi hangat
         const parchGrad = ctx.createLinearGradient(0, -11, 0, 11);
         parchGrad.addColorStop(0, '#fffbef');
         parchGrad.addColorStop(0.6, '#f7ecc9');
@@ -238,7 +238,7 @@ function drawScrolls() {
         ctx.fill();
         ctx.stroke();
 
-        // Golden & Carved Wood Roller Ends (left and right)
+        // Ujung penggulung kayu & emas (kiri dan kanan)
         const rodGrad = ctx.createLinearGradient(-19, -14, -14, 14);
         rodGrad.addColorStop(0, '#ffeaa7');
         rodGrad.addColorStop(0.5, '#d4af37');
@@ -255,19 +255,19 @@ function drawScrolls() {
         ctx.roundRect(13.5, -14, 5.5, 28, 2.5);
         ctx.fill(); ctx.stroke();
 
-        // Element Colored Silk Ribbon Band in Center
+        // Pita sutra berwarna elemen di bagian tengah
         ctx.fillStyle = s.color;
         ctx.fillRect(-5.5, -11, 11, 22);
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 0.8;
         ctx.strokeRect(-5.5, -10, 11, 20);
 
-        // Element Symbol inside ribbon
+        // Simbol ikon elemen di dalam pita
         drawElementIcon(0, 0, 5.5, { icon: s.icon, color: '#ffffff' }, 1.0, '#ffffff');
 
         ctx.restore();
 
-        // Floating Title Pill Badge above Scroll (Woodland Emerald & Gold)
+        // Label nama gulungan melayang di atas gulungan
         ctx.save();
         ctx.font = '800 10.5px "Cinzel", "Segoe UI", sans-serif';
         const labelText = `📜 GULUNGAN ELEMEN ${s.name.toUpperCase()}`;
@@ -290,7 +290,7 @@ function drawScrolls() {
     }
 }
 
-// ─── Player Damage ───────────────────────────────────────────
+// ─── Pemain Menerima Damage ──────────────────────────────────
 function damagePlayer(amount) {
     player.hp -= amount;
     player.invincible = 0.50;
@@ -308,7 +308,7 @@ function damagePlayer(amount) {
     }
 }
 
-// ─── Player Dash / Dodge Action ──────────────────────────────
+// ─── Aksi Dash / Menghindar (Spasi / Shift) ───────────────────
 function triggerDash() {
     const p = player;
     if (p.dashTimer > 0) return;
@@ -347,7 +347,7 @@ function triggerDash() {
     }
     if (typeof doShake === 'function') doShake(2.2, 0.09);
 
-    // Upgraded Wind Dash leaves an arcane shockwave burst at origin
+    // Dash yang sudah di-upgrade menghasilkan gelombang kejut angin di titik awal
     if ((p.dashLevel || 0) > 0 && typeof enemies !== 'undefined') {
         const dashDmg = (22 + p.dashLevel * 16) * (p.damageMult || 1);
         const dashRad = 80 + p.dashLevel * 18;
@@ -373,7 +373,7 @@ function triggerDash() {
     }
 }
 
-// ─── Player Movement & State Update ──────────────────────────
+// ─── Pembaruan Gerak & Status Pemain ──────────────────────────
 function updatePlayer(dt) {
     const p = player;
 
@@ -394,7 +394,7 @@ function updatePlayer(dt) {
             );
         }
     } else {
-        // Movement (WASD / Arrows)
+        // Gerak dasar (WASD / Panah)
         let dx = 0, dy = 0;
         if (keys['KeyW'] || keys['ArrowUp']) dy -= 1;
         if (keys['KeyS'] || keys['ArrowDown']) dy += 1;
@@ -423,7 +423,7 @@ function updatePlayer(dt) {
         wallSlide(p, nx, ny, p.bodyRadius);
     }
 
-    // Dynamic mouse world coordinates
+    // Koordinat mouse di dunia game (mengikuti kamera)
     mouse.x = mouse.screenX + camera.x;
     mouse.y = mouse.screenY + camera.y;
     p.angle = Math.atan2(mouse.y - p.y, mouse.x - p.x);
@@ -442,14 +442,14 @@ function updatePlayer(dt) {
     }
 }
 
-// ─── Player Rendering (Enchanted Forest Mage) ────────────────
+// ─── Menggambar Karakter Penyihir Hutan Sihir ─────────────────
 function drawPlayer() {
     const p = player;
     const now = Date.now();
     ctx.save();
     ctx.translate(p.x, p.y);
 
-    // Wind-Leaf Dash Speed Aura
+    // Aura kecepatan angin & daun saat melakukan Dash
     if (p.dashTimer > 0) {
         ctx.save();
         ctx.strokeStyle = '#86efac';
@@ -462,7 +462,7 @@ function drawPlayer() {
         ctx.restore();
     }
 
-    // Soft grounded oval shadow
+    // Bayangan oval lembut di bawah kaki penyihir
     ctx.save();
     ctx.scale(1, 0.45);
     ctx.fillStyle = 'rgba(7, 26, 12, 0.42)';
@@ -478,7 +478,7 @@ function drawPlayer() {
     const activeOrbColor = p.queue.length ? ELEMENTS[p.queue[p.queue.length - 1]].color : '#f5d97e';
     const activeOrbGlow = p.queue.length ? ELEMENTS[p.queue[p.queue.length - 1]].glow : '#fef08a';
 
-    // ── Flowing Enchanted Cape Tails behind Mage ──
+    // ── Jubah Penyihir Berkibar di Belakang ──
     const flutter = Math.sin(now * 0.008 + (p.isMoving ? p.walkPhase : 0)) * (p.isMoving ? 3.5 : 1.5);
     ctx.fillStyle = isFlashing ? '#ffffff' : '#b91c1c';
     ctx.strokeStyle = '#191418';
@@ -494,7 +494,7 @@ function drawPlayer() {
     ctx.fill();
     ctx.stroke();
 
-    // Golden cape border trim
+    // Garis tepi emas pada jubah
     if (!isFlashing) {
         ctx.strokeStyle = '#f5d97e';
         ctx.lineWidth = 1.2;
@@ -505,9 +505,9 @@ function drawPlayer() {
         ctx.stroke();
     }
 
-    // ── Living Forest Arcane Staff (Right Hand) ──
+    // ── Tongkat Sihir Hutan Hidup (Tangan Kanan) ──
     ctx.save();
-    // Carved mahogany wooden staff
+    // Batang tongkat kayu mahoni berukir
     ctx.strokeStyle = '#4a2912';
     ctx.lineWidth = 4.6;
     ctx.lineCap = 'round';
@@ -523,7 +523,7 @@ function drawPlayer() {
     ctx.lineTo(24, 5 + bob);
     ctx.stroke();
 
-    // Twisting emerald vine & tiny sprout leaf on staff
+    // Sulur hijau zamrud & daun kecil melilit tongkat
     ctx.strokeStyle = '#4ade80';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
@@ -536,7 +536,7 @@ function drawPlayer() {
     ctx.ellipse(17, 3.5 + bob, 3.2, 1.6, -0.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Soft elemental orb aura halo
+    // Lingkaran aura kristal elemen di ujung tongkat
     const orbAura = ctx.createRadialGradient(26.5, 4.5 + bob, 1, 26.5, 4.5 + bob, 12);
     orbAura.addColorStop(0, activeOrbGlow);
     orbAura.addColorStop(1, 'rgba(255,255,255,0)');
@@ -547,7 +547,7 @@ function drawPlayer() {
     ctx.fill();
     ctx.globalAlpha = 1;
 
-    // Golden staff prong & glowing crystal orb
+    // Penjepit emas & bola kristal bercahaya
     ctx.fillStyle = activeOrbColor;
     ctx.strokeStyle = '#18241b';
     ctx.lineWidth = 1.6;
@@ -556,14 +556,14 @@ function drawPlayer() {
     ctx.fill();
     ctx.stroke();
 
-    // Crystal highlight glint
+    // Kilatan cahaya pada kristal tongkat
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
     ctx.arc(25.2, 3.2 + bob, 1.8, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    // ── Hands (Warm Mittens with Emerald Cuffs) ──
+    // ── Tangan (Sarung Tangan Hangat dengan Manset Zamrud) ──
     ctx.fillStyle = isFlashing ? '#ffffff' : '#ffd3b6';
     ctx.strokeStyle = '#18241b';
     ctx.lineWidth = 1.8;
@@ -574,7 +574,7 @@ function drawPlayer() {
     ctx.arc(9, -6.5 + bob, 3.6, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
 
-    // ── Emerald-Trimmed Shoulder Mantle & Robe Body ──
+    // ── Kerah Bahu Berhias Zamrud & Badan Jubah ──
     ctx.fillStyle = isFlashing ? '#ffffff' : '#1b6b3a';
     ctx.strokeStyle = '#142219';
     ctx.lineWidth = 2.4;
@@ -583,14 +583,14 @@ function drawPlayer() {
     ctx.fill();
     ctx.stroke();
 
-    // Inner Crimson Tunic Cloak Layer
+    // Lapisan jubah dalam berwarna merah tua
     ctx.fillStyle = isFlashing ? '#ffffff' : '#dc2626';
     ctx.beginPath();
     ctx.ellipse(-1, bob, p.bodyRadius * 0.82, p.bodyRadius * 0.72, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // ── Hooded Head & Pointed Peak (Vibrant Scarlet-Crimson with Gold Trim) ──
+    // ── Tudung Kepala Lancip (Merah Tua dengan List Emas) ──
     const hoodGrad = ctx.createRadialGradient(2, -3 + bob, 2, -1, bob, p.bodyRadius * 0.95);
     hoodGrad.addColorStop(0, isFlashing ? '#ffffff' : '#f87171');
     hoodGrad.addColorStop(0.55, isFlashing ? '#ffffff' : '#dc2626');
@@ -605,7 +605,7 @@ function drawPlayer() {
     ctx.fill();
     ctx.stroke();
 
-    // Hood peak tip facing backwards
+    // Ujung lancip tudung mengarah ke belakang
     ctx.fillStyle = isFlashing ? '#ffffff' : '#b91c1c';
     ctx.beginPath();
     ctx.moveTo(-p.bodyRadius * 0.55, -p.bodyRadius * 0.48 + bob);
@@ -615,7 +615,7 @@ function drawPlayer() {
     ctx.fill();
     ctx.stroke();
 
-    // Golden Forest-Leaf Brooch on Hood Crest
+    // Bros daun emas di puncak tudung
     if (!isFlashing) {
         ctx.fillStyle = '#f5d97e';
         ctx.beginPath();
@@ -623,13 +623,13 @@ function drawPlayer() {
         ctx.fill();
     }
 
-    // ── Shadowed Face Void inside Hood ──
+    // ── Bayangan Wajah Gelap di Dalam Tudung ──
     ctx.fillStyle = '#161116';
     ctx.beginPath();
     ctx.arc(3.2, bob, p.bodyRadius * 0.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // ── Glowing Amber-Gold Eyes ──
+    // ── Mata Berkilau Warna Emas-Amber ──
     ctx.fillStyle = '#fef08a';
     ctx.beginPath();
     ctx.arc(5.4, -3 + bob, 2.3, 0, Math.PI * 2);
@@ -644,13 +644,13 @@ function drawPlayer() {
 
     ctx.restore();
 
-    // ── Floating Elements Queue Above Player ──
+    // ── Antrean Elemen Melayang di Atas Kepala Pemain ──
     if (player.queue.length > 0) {
         drawQueueAbovePlayer();
     }
 }
 
-// ─── Floating Element Queue Above Player ─────────────────────
+// ─── Gambar Antrean Elemen di Atas Kepala Pemain ─────────────
 function drawQueueAbovePlayer() {
     const p = player;
     const total = p.queue.length;
@@ -666,7 +666,7 @@ function drawQueueAbovePlayer() {
         const y = baseY + bob;
 
         ctx.save();
-        // Soft outer elemental aura
+        // Aura luar lembut sesuai warna elemen
         ctx.globalAlpha = 0.35;
         ctx.fillStyle = el.glow;
         ctx.beginPath();
@@ -674,7 +674,7 @@ function drawQueueAbovePlayer() {
         ctx.fill();
         ctx.globalAlpha = 1;
 
-        // Medallion body
+        // Badan medali antrean elemen
         const medGrad = ctx.createRadialGradient(x - 3, y - 3, 2, x, y, sz / 2);
         medGrad.addColorStop(0, el.glow);
         medGrad.addColorStop(1, el.color);
@@ -692,10 +692,10 @@ function drawQueueAbovePlayer() {
         ctx.arc(x, y, sz / 2 + 1.5, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Crisp icon inside badge
+        // Ikon elemen tajam di dalam medali
         drawElementIcon(x, y, 7, el, 1.0, '#ffffff');
 
-        // Key label underneath
+        // Label angka tombol di bawah medali
         ctx.fillStyle = '#fef3c7';
         ctx.font = '800 10px "Plus Jakarta Sans", "Segoe UI", sans-serif';
         ctx.textAlign = 'center';
@@ -708,7 +708,7 @@ function drawQueueAbovePlayer() {
         ctx.restore();
     }
 
-    // In-world Cooldown indicator floating above elements queue
+    // Indikator waktu tunggu (cooldown) mantra di atas antrean elemen
     if (typeof getSpellKey === 'function' && typeof getSpellCooldown === 'function') {
         const key = getSpellKey(p.queue);
         const cd = key ? getSpellCooldown(key) : 0;
@@ -734,7 +734,7 @@ function drawQueueAbovePlayer() {
     }
 }
 
-// ─── Vector Icon Renderer for Elements ───────────────────────
+// ─── Penggambar Ikon Vektor untuk 4 Elemen ───────────────────
 function drawElementIcon(x, y, r, el, alpha = 1, iconColor = null) {
     ctx.save();
     ctx.globalAlpha = alpha;
@@ -744,7 +744,7 @@ function drawElementIcon(x, y, r, el, alpha = 1, iconColor = null) {
     ctx.lineJoin = 'round';
 
     if (el.icon === 'triangle') {
-        // Vibrant Flame / Fire Emblem
+        // Ikon Api (Nyala Api)
         ctx.beginPath();
         ctx.moveTo(x, y - r * 1.05);
         ctx.quadraticCurveTo(x + r * 0.95, y + r * 0.1, x + r * 0.85, y + r * 0.78);
@@ -763,7 +763,7 @@ function drawElementIcon(x, y, r, el, alpha = 1, iconColor = null) {
             ctx.fill();
         }
     } else if (el.icon === 'drop' || el.icon === 'circle') {
-        // Glossy Forest Spring Water Drop
+        // Ikon Air (Tetesan Air Mengkilap)
         ctx.beginPath();
         ctx.arc(x, y + r * 0.18, r * 0.78, 0, Math.PI);
         ctx.lineTo(x, y - r * 1.05);
@@ -777,7 +777,7 @@ function drawElementIcon(x, y, r, el, alpha = 1, iconColor = null) {
             ctx.fill();
         }
     } else if (el.icon === 'square') {
-        // Faceted Earth Stone / Crystal
+        // Ikon Tanah (Kristal Batu)
         ctx.beginPath();
         ctx.roundRect(x - r * 0.82, y - r * 0.82, r * 1.64, r * 1.64, 3);
         ctx.fill();
@@ -792,7 +792,7 @@ function drawElementIcon(x, y, r, el, alpha = 1, iconColor = null) {
             ctx.fill();
         }
     } else if (el.icon === 'bolt') {
-        // Electric Storm Lightning Bolt
+        // Ikon Petir (Halilintar)
         ctx.beginPath();
         ctx.moveTo(x + r * 0.35, y - r);
         ctx.lineTo(x - r * 0.32, y - r * 0.02);

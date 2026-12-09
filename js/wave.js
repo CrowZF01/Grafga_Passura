@@ -1,9 +1,9 @@
 // ============================================================
-//  PASSURA: Elemental Arena — js/wave.js
-//  Wave Progression, Boss Spawning, Endless Mode & Safe Placement
+//  PASSURA: Arena Hutan Sihir — js/wave.js
+//  Progres Gelombang (Wave), Spawn Boss, Endless Mode & Posisi Aman
 // ============================================================
 
-// ─── Wave Management State ───────────────────────────────────
+// ─── Status Manajemen Gelombang (Wave) ───────────────────────
 const wave = {
     number: 0,
     kills: 0,
@@ -22,7 +22,7 @@ const wave = {
     victoryTriggered: false,
 };
 
-// ─── Procedural Wave Composition (Uncapped Scaling & Variety) ─
+// ─── Komposisi Musuh Per Wave (Skala Tanpa Batas & Variasi) ───
 function buildWave(wn) {
     const list = [];
     const isBoss = (wn > 0 && wn % 5 === 0);
@@ -37,7 +37,7 @@ function buildWave(wn) {
             wave.bossType = cycle[Math.floor((wn / 5) - 1) % 3];
         }
 
-        // Escort squad scales up with wave
+        // Pasukan pengawal boss ikut bertambah sesuai wave
         const goblins = 4 + Math.floor(wn * 0.6);
         const skeletons = Math.floor(wn * 0.45);
         const wizards = Math.floor(wn / 5);
@@ -53,7 +53,7 @@ function buildWave(wn) {
         wave.bossWave = false;
         wave.bossType = null;
 
-        // Uncapped scaling so pressure continues rising into late waves & endless mode
+        // Skala tanpa batas agar tekanan terus naik di wave akhir & endless mode
         const goblins = 5 + wn * 3;
         const skeletons = wn >= 2 ? 2 + Math.floor(wn * 2.1) : 0;
         const swarms = wn >= 3 ? Math.floor(3 + wn * 1.4) : 0;
@@ -73,7 +73,7 @@ function buildWave(wn) {
         for (let i = 0; i < shielded; i++) list.push('shielded');
     }
 
-    // Shuffle enemies
+    // Acak urutan kemunculan musuh
     for (let i = list.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [list[i], list[j]] = [list[j], list[i]];
@@ -81,7 +81,7 @@ function buildWave(wn) {
     wave.toSpawn = list;
 }
 
-// ─── Safe Floor Placement for Spawning ───────────────────────
+// ─── Pencarian Posisi Lantai Aman untuk Spawn Musuh ──────────
 function getSpawnPos(type = 'goblin') {
     const rad = ENEMY_TYPES[type]?.radius || 15;
     let x, y, tries = 0;
@@ -107,7 +107,7 @@ function getSpawnPos(type = 'goblin') {
     return { x, y };
 }
 
-// ─── Wave Transition & Trigger ───────────────────────────────
+// ─── Transisi & Pemicu Wave Berikutnya ────────────────────────
 function startNextWave() {
     wave.number++;
     wave.kills = 0;
@@ -135,7 +135,7 @@ function enterEndlessMode() {
     gameState = 'playing';
 }
 
-// ─── Wave Update Tick ────────────────────────────────────────
+// ─── Pembaruan Tick Wave Per Frame ───────────────────────────
 function updateWave(dt) {
     if (wave.bossAlertTimer > 0) {
         wave.bossAlertTimer -= dt;
@@ -173,7 +173,7 @@ function updateWave(dt) {
 
         wave.waitingForScroll = false;
 
-        // Wave 15 Victory Milestone (Offers Endless Mode)
+        // Kemenangan Wave 15 (Menawarkan lanjut ke Endless Mode)
         if (wave.number === 15 && !wave.endlessMode && !wave.victoryTriggered) {
             wave.victoryTriggered = true;
             wave.active = false;
@@ -184,7 +184,7 @@ function updateWave(dt) {
 
         wave.active = false;
         wave.betweenWaveTimer = wave.betweenWaveMax;
-        // Balanced, non-excessive automatic wave-clear recovery
+        // Pemulihan otomatis antar-wave yang seimbang (tidak berlebihan)
         player.hp = Math.min(player.maxHp, player.hp + 10);
         player.mana = Math.min(player.maxMana, player.mana + Math.round(player.maxMana * 0.5));
     }

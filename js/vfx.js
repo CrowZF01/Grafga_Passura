@@ -1,9 +1,9 @@
 // ============================================================
-//  PASSURA: Elemental Arena — js/vfx.js
-//  Screen Shake, Rich Particle FX, Floating Combat Text & Lightning
+//  PASSURA: Arena Hutan Sihir — js/vfx.js
+//  Getar Layar, Efek Partikel, Teks Damage Melayang & Kilat Petir
 // ============================================================
 
-// ─── Screen Shake ────────────────────────────────────────────
+// ─── Getar Layar (Screen Shake) ──────────────────────────────
 const shake = { x: 0, y: 0, dur: 0, max: 0, t: 0 };
 
 function doShake(intensity, duration) {
@@ -20,7 +20,7 @@ function updateShake(dt) {
     shake.y = rng(-shake.max, shake.max) * t;
 }
 
-// ─── Particles System ────────────────────────────────────────
+// ─── Sistem Partikel Visual ──────────────────────────────────
 const particles = [];
 
 function spawnParticle(x, y, vx, vy, color, life, radius, gravity = 0, fade = true, shape = 'circle') {
@@ -106,7 +106,7 @@ function drawParticles() {
     ctx.globalAlpha = 1;
 }
 
-// ─── Floating Combat Damage Text ─────────────────────────────
+// ─── Teks Damage & Notifikasi Melayang ───────────────────────
 const floats = [];
 
 function spawnFloat(x, y, text, color = '#ff4757', scalePop = 1.0) {
@@ -148,7 +148,7 @@ function drawFloats() {
     }
 }
 
-// ─── Lightning Arcs ──────────────────────────────────────────
+// ─── Efek Sambaran Kilat Petir ────────────────────────────────
 const lightningFlashes = [];
 
 function drawLightning(x1, y1, x2, y2, color, width = 3, segments = 8, spread = 20) {
@@ -168,7 +168,7 @@ function drawLightning(x1, y1, x2, y2, color, width = 3, segments = 8, spread = 
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // Soft wide outer electric aura
+    // Aura listrik luar yang lebar dan lembut
     ctx.globalAlpha *= 0.35;
     ctx.strokeStyle = color;
     ctx.lineWidth = width + 8;
@@ -177,13 +177,13 @@ function drawLightning(x1, y1, x2, y2, color, width = 3, segments = 8, spread = 
     for (const p of pts) ctx.lineTo(p.x, p.y);
     ctx.stroke();
 
-    // Main vibrant electric arc
+    // Garis kilat utama yang tajam
     ctx.globalAlpha = Math.min(1, ctx.globalAlpha / 0.35);
     ctx.strokeStyle = color;
     ctx.lineWidth = width + 2.5;
     ctx.stroke();
 
-    // Inner white-hot core
+    // Inti kilat putih terang di tengah
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = width * 0.72;
     ctx.stroke();
