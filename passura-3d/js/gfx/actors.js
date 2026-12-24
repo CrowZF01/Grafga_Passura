@@ -1,0 +1,159 @@
+// ============================================================
+//  PASSURA 3D — js/gfx/actors.js
+//  Menggambar musuh (instancing) dan penyihir
+// ============================================================
+
+const Actors = {};
+const TINT = { normal: [1, 1, 1], wet: [0.72, 0.92, 1.25], burn: [1.5, 0.75, 0.5], slow: [0.6, 0.85, 1.5], stun: [1.25, 1.2, 0.6] };
+
+function initActors() {
+    for (const type in ENEMY_MODELS) {
+        const big = type.startsWith('boss'), cap = big ? 4 : 150, geo = ENEMY_MODELS[type]();
+        const im = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); im.setUsage(THREE.DynamicDrawUsage);
+        geo.setAttribute('aAnim', im);
+        const m = new THREE.InstancedMesh(geo, MAT.wood, cap), o = new THREE.InstancedMesh(geo, big ? MAT.outlineBig : MAT.outline, cap);
+        m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.instanceMatrix = m.instanceMatrix;
+        m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
+        m.frustumCulled = o.frustumCulled = false; m.castShadow = true;
+        scene.add(m, o);
+        Actors[type] = { m, o, anim: im, cap, n: 0 };
+    }
+}
+
+// Pajangan di menu utama: penyihir dikepung ukiran hidup
+let menuCast = null;
+function menuActors() {
+    if (!menuCast) menuCast = [['boss_final', -5.4, -1.2], ['goblin', -2.2, 3.2], ['skeleton', -0.4, -5.2], ['wizard', -4.6, -4.4], ['charger', 4.4, -1.4], ['swarm', 1.6, -2.4], ['golem', -4.8, 3.4], ['wraith', 2.6, -4.6]].map(([type, x, z], i) => {
+        const t = ENEMY_TYPES[type];
+        return { ...t, type, id: i, x: x * U + WORLD_W / 2, y: z * U + WORLD_H / 2, h: 0, angle: Math.atan2(-z, -x), size: 1, born: 1, flash: 0, phase: i, hp: 1, maxHp: 1, stunTimer: 0, burnTimer: 0, slowTimer: 0, chargePrep: 0, chargeActive: 0 };
+    });
+    for (const e of menuCast) { e.h = groundH(e.x, e.y); e.phase = GFX.t * 4 + e.id * 2; }
+    return menuCast;
+}
+
+function drawEnemies() {
+    for (const k in Actors) Actors[k].n = 0;
+    const t = GFX.t;
+    for (const e of gameState === 'start' ? menuActors() : enemies) {
+        if (e.dead) continue;
+        const A = Actors[e.type];
+        if (A.n >= A.cap) continue;
+        const i = A.n++;
+        // Gerak patah-patah ala boneka kayu
+        const ph = Math.floor(e.phase * 1.9) / 1.9, still = e.stunTimer > 0;
+        const b = e.born < 1 ? 1 + Math.sin(e.born * Math.PI) * 0.25 : 1, grow = smooth(e.born * 1.4) * b;
+        let hop = still ? 0 : Math.abs(Math.sin(ph)) * 0.13, lean = -e.flash * 0.22, roll = still ? Math.sin(t * 40) * 0.05 : Math.sin(ph) * 0.09, sy = 1;
+        if (e.type === 'swarm') { hop = 0.25 + Math.sin(e.phase * 0.6) * 0.22; roll = 0; }
+        else if (e.type === 'wraith') { hop = 0.2 + Math.sin(t * 2.6 + e.id) * 0.13; roll = Math.sin(t * 1.7 + e.id) * 0.08; }
+        else if (e.type === 'golem' || e.isBoss) { roll *= 0.5; hop *= 0.8; }
+        if (e.chargePrep > 0) { lean = 0.16; hop = 0; roll = Math.sin(t * 50) * 0.06; }
+        if (e.chargeActive > 0) lean = -0.18;
+        if (e.castT > 0) { lean += Math.sin(e.castT * Math.PI) * 0.2; sy = 1 + Math.sin(e.castT * Math.PI) * 0.1; }
+        const s = e.size * grow * (e.isBoss ? 1 : 1.14);
+        _o.m.compose(_o.p.set(toX(e.x), e.h + hop * e.size - (1 - smooth(e.born * 1.4)) * 0.6, toZ(e.y)), _o.q.setFromEuler(_o.e.set(roll, -e.angle, lean)), _o.s.set(s, s * sy, s));
+        _o.m.toArray(A.m.instanceMatrix.array, i * 16);
+        A.anim.array.set([ph, still ? 0 : 1, e.flash * 0.85, 0], i * 4);
+        const c = still ? TINT.stun : e.slowTimer > 0 && e.slowFactor < 0.95 ? TINT.slow : e.burnTimer > 0 ? TINT.burn : e.wet > 0 ? TINT.wet : TINT.normal;
+        A.m.instanceColor.array.set(c, i * 3);
+        drawEnemyExtras(e, t);
+    }
+    for (const k in Actors) {
+        const A = Actors[k], on = A.n > 0;
+        A.m.count = A.o.count = A.n; A.m.visible = on; A.o.visible = on && GFX.level > 0;
+        if (!on) continue;
+        for (const [a, s] of [[A.m.instanceMatrix, 16], [A.m.instanceColor, 3], [A.anim, 4]]) { a.clearUpdateRanges(); a.addUpdateRange(0, A.n * s); a.needsUpdate = true; }
+    }
+}
+
+function drawEnemyExtras(e, t) {
+    const x = toX(e.x), z = toZ(e.y), r = e.radius;
+    if (!GFX.level) decalDisc(e.x, e.y, r * 1.05, '#000000', 0.35, 0, 10);
+    if (e.isElite) {
+        decal(e.x, e.y, r * 1.35, r * 1.6, '#ffc83d', 0.85, 0.2, 18);
+        glow(x, e.h + e.tall * 0.6, z, 2.4, '#ffb52e', 0.16);
+        put('oct*', x, e.h + e.tall + 0.35 + Math.sin(t * 4 + e.id) * 0.07, z, 0.12, 0.2, 0.12, '#ffd84a', t * 2);
+    }
+    if (e.shieldElement) {
+        const c = ELEMENTS[e.shieldElement].color;
+        for (let k = 0; k < 3; k++) { const a = t * 2.2 + k * 2.094; put('oct*', x + Math.cos(a) * 0.95, e.h + 1 + Math.sin(t * 3 + k) * 0.15, z + Math.sin(a) * 0.95, 0.12, 0.2, 0.12, c, a); }
+        glow(x, e.h + 1, z, 2.4, c, 0.2);
+    }
+    if (e.stunTimer > 0) for (let k = 0; k < 3; k++) { const a = t * 5 + k * 2.094; put('oct*', x + Math.cos(a) * 0.4 * e.size, e.h + e.tall + 0.15, z + Math.sin(a) * 0.4 * e.size, 0.08, 0.08, 0.08, '#ffe77a', a); }
+    if (e.burnTimer > 0) glow(x + Math.sin(t * 13 + e.id) * 0.15, e.h + e.tall * 0.6, z, 1.7, '#ff7a2d', 0.3);
+    if (e.wet > 0) for (let k = 0; k < 2; k++) { const q = (t * 1.1 + k * 0.5 + e.id * 0.37) % 1, a = e.id + k * 3.1; put('oct*', x + Math.cos(a) * 0.4 * e.size, e.h + e.tall * (1 - q), z + Math.sin(a) * 0.4 * e.size, 0.05, 0.11, 0.05, '#8fd3ff'); }
+    if (e.chargePrep > 0) decalLine(e.x, e.y, e.x + Math.cos(e.chargeAngle) * 300, e.y + Math.sin(e.chargeAngle) * 300, 40, '#ff3b22', 0.65 * (1 - e.chargePrep), 0.05);
+    if (e.type === 'wizard') glow(x + Math.cos(e.angle + 0.96) * 0.6, e.h + 1.9, z + Math.sin(e.angle + 0.96) * 0.6, 1.1 + (e.castT || 0), '#d77bff', 0.55);
+    if (e.isBoss) {
+        glow(x, e.h + e.tall * 0.55, z, 7, e.color, 0.16 + Math.sin(t * 3) * 0.04);
+        decal(e.x, e.y, r * 1.25, r * 1.5, e.color, 0.6, 0, 26);
+        if (e.hp < e.maxHp * 0.35) { decal(e.x, e.y, r * 1.5, r * (1.9 + Math.sin(t * 9) * 0.12), '#ff3b22', 0.55, 0, 26); if (Math.random() < 0.4) spawnFire(e.x + rng(-r, r), e.y + rng(-r, r), 1); }
+    }
+}
+
+// ─── Penyihir ────────────────────────────────────────────────
+const Hero = {};
+function initHero() {
+    const g = Hero.g = new THREE.Group(), body = Hero.body = new THREE.Group();
+    const part = (geo, parent, x, y, z) => {
+        const pv = new THREE.Group(); pv.position.set(x, y, z);
+        const m = new THREE.Mesh(geo, MAT.player), o = new THREE.Mesh(geo, MAT.outline); m.castShadow = true;
+        pv.add(m, o); parent.add(pv); return pv;
+    };
+    part(WITCH.body(), body, 0, 0, 0);
+    Hero.head = part(WITCH.head(), body, 0, 1.24, 0);
+    Hero.l1 = part(WITCH.leg(), g, 0, 0.46, 0.15); Hero.l2 = part(WITCH.leg(), g, 0, 0.46, -0.15);
+    Hero.aR = part(WITCH.arm(), body, 0.02, 1.12, 0.34); Hero.aL = part(WITCH.arm(), body, 0.02, 1.12, -0.34);
+    Hero.staff = part(WITCH.staff(), Hero.aR, 0.02, -0.5, 0.02);
+    Hero.orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.14, 1), new THREE.MeshBasicMaterial({ color: '#ffd84a' })); Hero.orb.position.y = 1.15; Hero.staff.add(Hero.orb);
+    // Jubah bermotif matahari, melambai mengikuti gerak
+    Hero.capeG = new THREE.PlaneGeometry(0.95, 1.12, 5, 7);
+    const cm = new THREE.MeshLambertMaterial({ map: TEX.cape, side: THREE.DoubleSide });
+    Hero.cape = new THREE.Mesh(Hero.capeG, cm); Hero.cape.castShadow = true; body.add(Hero.cape);
+    g.add(body); scene.add(g);
+    Hero.v = new THREE.Vector3(); Hero.lag = 0;
+}
+
+function drawHero(dt) {
+    const p = player, t = GFX.t, H = Hero, menu = gameState === 'start';
+    if (menu) { Object.assign(p, { x: WORLD_W / 2, y: WORLD_H / 2, z: groundH(WORLD_W / 2, WORLD_H / 2) + 0.05, face: 1.1 + Math.sin(t * 0.5) * 0.25, grounded: true, moveBlend: 0, vx: 0, vy: 0 }); p.queue = ['1', '2', '4']; }
+    const blink = p.invincible > 0 && p.dashTimer <= 0 && p.hurtFlash > 0 && Math.floor(t * 18) % 2;
+    const w = Math.sin(p.walkPhase), mv = p.moveBlend, air = !p.grounded, spd = Math.hypot(p.vx, p.vy) / p.speed;
+    H.g.position.set(toX(p.x), p.z + Math.abs(w) * 0.07 * mv, toZ(p.y));
+    H.g.rotation.y = -p.face;
+    const sq = p.landT || 0, st = air ? clamp(p.vz * 0.012, -0.08, 0.12) : 0;
+    H.g.scale.set(1.12 * (1 + sq * 0.16 - st), 1.12 * (1 - sq * 0.2 + st), 1.12 * (1 + sq * 0.16 - st));
+    const lean = p.dashTimer > 0 ? 0.6 : 0.16 * Math.min(1, spd) * (p.castAnim > 0.05 ? 0.3 : 1);
+    H.body.rotation.z = lerp(H.body.rotation.z, -lean, 1 - Math.exp(-dt * 14));
+    H.body.rotation.x = w * 0.05 * mv;
+    H.l1.rotation.z = air ? 0.7 : w * 0.85 * mv; H.l2.rotation.z = air ? -0.45 : -w * 0.85 * mv;
+    const c = p.castAnim, thrust = Math.sin(Math.min(1, c * 1.15) * Math.PI) * 1.0;
+    H.aR.rotation.z = 0.55 + thrust * 1.15 - (air ? 0.2 : 0) + w * 0.18 * mv; H.aR.rotation.x = -0.12;
+    H.staff.rotation.z = -0.55 - thrust * 0.75;
+    H.aL.rotation.z = air ? 1.7 : -w * 0.7 * mv; H.aL.rotation.x = air ? -0.9 : 0.12;
+    H.head.rotation.x = Math.sin(t * 1.7) * 0.03; H.head.rotation.z = lean * 0.6 + Math.sin(t * 2.1) * 0.02;
+    MAT.player.emissive.setRGB(blink ? 0.7 : 0, blink ? 0.15 : 0, blink ? 0.1 : 0);
+
+    // Jubah
+    const a = H.capeG.attributes.position, flow = clamp(spd * 0.75 + (p.dashTimer > 0 ? 0.7 : 0) + (air ? clamp(-p.vz * 0.05, -0.1, 0.5) : 0), 0, 1.4);
+    H.lag = lerp(H.lag, flow, 1 - Math.exp(-dt * 7));
+    for (let i = 0; i < a.count; i++) {
+        const u = (i % 6) / 5 - 0.5, v = Math.floor(i / 6) / 7;
+        const out = 0.3 + v * 0.16 + H.lag * v * 0.95 + Math.sin(t * 7 - v * 4 + u * 2.4) * (0.03 + H.lag * 0.07) * v;
+        a.setXYZ(i, -out + Math.abs(u) * 0.16 * (1 - v * 0.5), 1.2 - v * (1.0 - H.lag * 0.42), u * (0.58 + v * 0.62));
+    }
+    a.needsUpdate = true; H.capeG.computeVertexNormals();
+
+    // Kristal tongkat memancarkan warna elemen terakhir
+    const q = p.queue, col = q.length ? ELEMENTS[q[q.length - 1]].color : '#ffd84a';
+    H.orb.material.color.set(col);
+    H.g.updateMatrixWorld(true); H.orb.getWorldPosition(H.v);
+    glow(H.v.x, H.v.y, H.v.z, 1.2 + q.length * 0.45 + thrust * 1.6, col, 0.6);
+    // Elemen racikan mengorbit di atas kepala
+    q.forEach((k, i) => {
+        const an = t * 2.4 + i * 2.094, x = toX(p.x) + Math.cos(an) * 0.62, z = toZ(p.y) + Math.sin(an) * 0.62, y = p.z + 2.35 + Math.sin(t * 3 + i) * 0.06;
+        put('oct*', x, y, z, 0.13, 0.18, 0.13, ELEMENTS[k].glow, an); glow(x, y, z, 1.15, ELEMENTS[k].color, 0.7);
+    });
+    if (p.shield > 0) put('ball~', toX(p.x), p.z + 0.95, toZ(p.y), 1.05, 1.2, 1.05, '#f3e9d2');
+    if (!GFX.level || air) decalDisc(p.x, p.y, 17, '#000000', 0.4, 0, 14);
+    if (p.dashTimer > 0) { const X = toX(p.x), Z = toZ(p.y); for (const h of [0.5, 1.0, 1.5]) ribbon([X, p.z + h, Z, X - p.dashDirX * 2.6, p.z + h, Z - p.dashDirY * 2.6], 0.34, 0, '#ffd98a', 0.5, 0); }
+}
