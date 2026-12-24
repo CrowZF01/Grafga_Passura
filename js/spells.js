@@ -370,6 +370,20 @@ function spawnPuddle(x, y, radius, type, duration, damage = 8, slow = 0) {
         damage, slow, tickTimer: 0
     });
 }
+
+// Jatuhkan genangan dari proyektil jebakan (maksimal satu per proyektil)
+function dropTrapPuddle(s) {
+    if (s.trapDropped) return;
+    s.trapDropped = true;
+    let x = s.x, y = s.y;
+    // Jika membentur dinding, mundur ke posisi terakhir yang masih di lantai
+    if (isWall(x, y) && s.trail && s.trail.length) {
+        const last = s.trail[s.trail.length - 1];
+        x = last.x; y = last.y;
+    }
+    spawnPuddle(x, y, s.trapRadius || 32, s.trapType, s.trapDuration || 5.0, 9, s.trapType === 'mud' ? 0.75 : 0);
+}
+
 function updatePuddles(dt) {
     for (let i = puddles.length - 1; i >= 0; i--) {
         const p = puddles[i];
@@ -503,6 +517,7 @@ function castSpell(type) {
             if (ns.pulseRadius) ns.pulseRadius *= aoeMult;
             if (ns.radius && ns.kind !== 'projectile') ns.radius *= aoeMult;
             if (ns.width) ns.width *= aoeMult;
+            if (ns.trapRadius) ns.trapRadius *= aoeMult;
         }
         if (extraPierce > 0 && (ns.kind === 'projectile' || ns.kind === 'homing_shard')) {
             ns.pierce = true;
@@ -641,8 +656,48 @@ function distToSegment(p, v, w) {
     return Math.hypot(p.x - (v.x + t * (w.x - v.x)), p.y - (v.y + t * (w.y - v.y)));
 }
 
+// ─── Mantra Area / Bertahan (Klik Kanan) ──────────────────────
+// Ledakan melingkar di sekitar penyihir. Kekuatan mengikuti jumlah elemen,
+// efek mengikuti elemennya: Api = bakar, Air = dorong, Tanah & Petir = stun.
+const AREA_CAST = {
+    1: { damage: 28, radius: 95 },
+    2: { damage: 55, radius: 115 },
+    3: { damage: 100, radius: 135 },
+};
+
+// Mantra yang sejak awal sudah berpusat di penyihir: klik kiri & kanan sama
+const SELF_CENTERED_MODES = new Set(['solar_supernova', 'expanding_tsunami_rings', 'sonic_shockwave', 'orbiting_shield']);
+
+function castAreaBurst(spell, spellKey) {
+    const tier = spellKey.length;
+    const cfg = AREA_CAST[tier];
+    spells.push({
+        kind: 'area',
+        x: player.x, y: player.y,
+        damage: cfg.damage,
+        radius: 0, maxRadius: cfg.radius,
+        visual: 'area_burst',
+        color: spell.color, glow: spell.glow,
+        duration: 0.4, maxDuration: 0.4,
+        burn: spellKey.includes('1'),
+        knockback: spellKey.includes('2') ? 320 : 120,
+        stun: spellKey.includes('3') ? 0.7 : spellKey.includes('4') ? 0.35 : 0,
+        slow: 0,
+        hit: new Set(),
+        name: spell.name,
+    });
+    spawnBurst(player.x, player.y, spell.color, 12 + tier * 4, 190, 5, 0.4);
+    spawnBurst(player.x, player.y, spell.glow, 8, 130, 4, 0.3);
+    doShake(2.5 + tier, 0.12 + tier * 0.03);
+}
+
 // ─── Eksekusi Mantra (34 Mode Mantra Unik) ────────────────────
-function executeSpell(spell, castType) {
+function executeSpell(spell, castType, spellKey) {
+    if (castType === 'right' && !SELF_CENTERED_MODES.has(spell.mode)) {
+        castAreaBurst(spell, spellKey);
+        return;
+    }
+
     const mouseAngle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
     const targetX = mouse.x;
     const targetY = mouse.y;
@@ -760,6 +815,8 @@ function executeSpell(spell, castType) {
         case 'quicksand_trap': {
             const p = launchSingleProjectile(spell, wandX, wandY, mouseAngle);
             p.trapType = 'mud';
+            p.trapRadius = 85;
+            p.trapDuration = 5.5;
             p.slow = spell.slow || 0.75;
             doShake(2.5, 0.08);
             break;
@@ -802,7 +859,7 @@ function executeSpell(spell, castType) {
 
         // ── 14. [SPELL PETIR TIER 2] Petir Berantai (Chain Lightning - 4+4) ──
         case 'chain_lightning':
-            doChainLightning(player.x, player.y, spell.radius || 170, spell.chain || 8, spell.damage, spell.glow, new Set());
+            doChainLightning(player.x, player.y, spell.radius || 170, spell.chain || 8, spell.damage * getSpellElementMult(spellKey), spell.glow, new Set(), spellKey);
             doShake(4, 0.15);
             break;
 
@@ -1231,6 +1288,7 @@ function updateSpells(dt) {
                     else s.angle = -s.angle;
                     spawnBurst(s.x, s.y, s.glow, 6, 90, 3, 0.25);
                 } else {
+                    if (s.trapType === 'mud') dropTrapPuddle(s);
                     explodeSpell(s);
                     spells.splice(i, 1);
                     continue;
@@ -1247,13 +1305,16 @@ function updateSpells(dt) {
                     s.hitsCount = (s.hitsCount || 0) + 1;
                     hitEnemyRef = e;
 
+                    // Lumpur langsung membentuk kubangan di titik benturan pertama
+                    if (s.trapType === 'mud') dropTrapPuddle(s);
+
                     // Efek sambaran rantai listrik untuk panah Air+Petir
                     if (s.isTether) {
-                        doChainLightning(s.x, s.y, 180, s.chainCount, s.damage * 0.55, s.glow, new Set([e.id]));
+                        doChainLightning(s.x, s.y, 180, s.chainCount, s.damage * 0.55, s.glow, new Set([e.id]), s.spellKey);
                     }
                     // Percikan listrik untuk jarum Plasma
                     if (s.isPlasmaNeedle) {
-                        doChainLightning(s.x, s.y, 130, 2, s.damage * 0.6, s.glow, new Set([e.id]));
+                        doChainLightning(s.x, s.y, 130, 2, s.damage * 0.6, s.glow, new Set([e.id]), s.spellKey);
                     }
 
                     if (!s.pierce || s.hitsCount >= s.maxHits) break;
@@ -1289,9 +1350,7 @@ function updateSpells(dt) {
             }
 
             if (s.life <= 0) {
-                if (s.trapType) {
-                    spawnPuddle(s.x, s.y, 32, s.trapType, 5.0, 9, s.trapType === 'mud' ? 0.75 : 0);
-                }
+                if (s.trapType) dropTrapPuddle(s);
                 spells.splice(i, 1);
                 continue;
             }
@@ -1617,7 +1676,10 @@ function updateSpells(dt) {
                 if (dist(s, e) < e.radius + s.radius) {
                     hitEnemy(e, s.damage, s.color, { spellKey: s.spellKey });
                     s.hit.add(e.id);
-                    hit = true; break;
+                    s.hitsCount = (s.hitsCount || 0) + 1;
+                    // Kartu Tombak Tembus: terus memburu target berikutnya
+                    hit = s.hitsCount >= (s.maxHits || 1);
+                    break;
                 }
             }
 
@@ -1638,7 +1700,7 @@ function updateSpells(dt) {
                 const d = distToSegment({ x: e.x, y: e.y }, { x: s.startX, y: s.startY }, { x: endX, y: endY });
                 if (d < e.radius + 18) {
                     hitEnemy(e, s.damage, '#d69e2e', { spellKey: s.spellKey });
-                    e.stunTimer = s.stun;
+                    applyStun(e, s.stun);
                     s.hit.add(e.id);
                     spawnBurst(e.x, e.y, '#b7791f', 8, 90, 4, 0.35, 'square');
                 }
@@ -1661,7 +1723,7 @@ function updateSpells(dt) {
                     hitEnemy(e, s.damage, '#576574', { spellKey: s.spellKey });
                     e.vx += Math.cos(s.angle) * s.knockback;
                     e.vy += Math.sin(s.angle) * s.knockback;
-                    e.stunTimer = s.stun;
+                    applyStun(e, s.stun);
                     s.hit.add(e.id);
                     doShake(3.5, 0.12);
                     spawnBurst(e.x, e.y, '#feca57', 10, 110, 4, 0.35);
@@ -1713,7 +1775,7 @@ function updateSpells(dt) {
                     if (e.dead) continue;
                     if (dist(s, e) < s.pulseRadius + e.radius) {
                         hitEnemy(e, s.damage * 0.5, '#a29bfe', { spellKey: s.spellKey });
-                        e.stunTimer = Math.max(e.stunTimer, 0.6);
+                        applyStun(e, 0.6);
                         lightningFlashes.push({ x1: s.x, y1: s.y, x2: e.x, y2: e.y, color: '#a29bfe', life: 0.12, maxLife: 0.12 });
                     }
                 }
@@ -1734,7 +1796,7 @@ function updateSpells(dt) {
                 if (e.dead || s.hit.has(e.id)) continue;
                 if (dist(s, e) < s.radius + e.radius) {
                     hitEnemy(e, s.damage, s.color, { spellKey: s.spellKey });
-                    e.stunTimer = Math.max(e.stunTimer, s.stun);
+                    applyStun(e, s.stun);
                     s.hit.add(e.id);
                 }
             }
@@ -1771,7 +1833,7 @@ function updateSpells(dt) {
                     if (e.dead) continue;
                     if (Math.hypot(e.x - strikeX, e.y - strikeY) < 55) {
                         hitEnemy(e, s.damage * 0.45, '#a29bfe', { spellKey: s.spellKey });
-                        e.stunTimer = Math.max(e.stunTimer, s.stun || 0.4);
+                        applyStun(e, s.stun || 0.4);
                     }
                 }
             }
@@ -1936,7 +1998,7 @@ function applySpellHit(s, e) {
     const hasEarthBonus = (s.spellKey && s.spellKey.includes('3') && typeof player !== 'undefined' && (player.elementBonus?.['3'] || 1) > 1);
     if (s.stun > 0 || hasEarthBonus) {
         const extraStun = hasEarthBonus ? 0.25 * Math.round((player.elementBonus['3'] - 1) / 0.25) : 0;
-        e.stunTimer = Math.max(e.stunTimer, (s.stun || 0) + extraStun);
+        applyStun(e, (s.stun || 0) + extraStun);
     }
 }
 

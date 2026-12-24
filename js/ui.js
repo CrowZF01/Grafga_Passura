@@ -1392,7 +1392,7 @@ function drawDeadScreen() {
     drawRuneDivider(BASE_W / 2, BASE_H / 2 - 14, 150, '#ef4444');
 
     ctx.font = `700 17px ${DF_FONT_TITLE}`;
-    drawEngravedText(`Mencapai Wave ${wave.number}  •  Kills: ${wave.kills}`, BASE_W / 2, BASE_H / 2 + 20, DF_PALETTE.parchment, '#061a0e', 3);
+    drawEngravedText(`Mencapai Wave ${wave.number}  •  Total Kills: ${wave.totalKills || wave.kills}`, BASE_W / 2, BASE_H / 2 + 20, DF_PALETTE.parchment, '#061a0e', 3);
 
     const pulse = 0.72 + 0.28 * Math.sin(now * 0.005);
     ctx.save();

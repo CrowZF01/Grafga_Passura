@@ -128,6 +128,8 @@ function spawnEnemy(type, x, y, opts = {}) {
         walkPhase: rng(0, Math.PI * 2),
         flashTimer: 0,
         stunTimer: 0,
+        stunImmune: 0,
+        bossDmgScale,
         slowTimer: 0, slowFactor: 1,
         burnTimer: 0,
         shootCd: t.shootCd || 0,
@@ -1381,6 +1383,8 @@ function drawEnemyHazards() {
 function castBossSkill(e, directAngle) {
     e.bossSkillIndex = ((e.bossSkillIndex || 0) + 1) % 3;
     const isEnraged = e.hp < e.maxHp * 0.35;
+    // Damage skill ikut menguat di Endless (tetap 1x sampai Wave 15)
+    const skillDmg = base => Math.round(base * (e.bossDmgScale || 1));
     if (typeof SoundSystem !== 'undefined') SoundSystem.playBossSkill(e.type);
 
     if (e.type === 'boss_water') {
@@ -1392,7 +1396,7 @@ function castBossSkill(e, directAngle) {
             const spread = 0.45;
             for (let k = 0; k < count; k++) {
                 const a = directAngle - spread / 2 + (k / Math.max(1, count - 1)) * spread;
-                spawnEnemyProjectile(e.x, e.y, a, 280, 16, '#0984e3', 9, { visual: 'water_jet' });
+                spawnEnemyProjectile(e.x, e.y, a, 280, skillDmg(16), '#0984e3', 9, { visual: 'water_jet' });
             }
         } else if (e.bossSkillIndex === 1) {
             spawnFloat(e.x, e.y - e.radius - 16, '🌊 OMBAK TSUNAMI!', '#00a8ff', 1.2);
@@ -1400,14 +1404,14 @@ function castBossSkill(e, directAngle) {
             const count = isEnraged ? 12 : 8;
             for (let k = 0; k < count; k++) {
                 const a = (k / count) * Math.PI * 2;
-                spawnEnemyProjectile(e.x, e.y, a, 190, 18, '#74b9ff', 10, { visual: 'water_jet' });
+                spawnEnemyProjectile(e.x, e.y, a, 190, skillDmg(18), '#74b9ff', 10, { visual: 'water_jet' });
             }
         } else {
             spawnFloat(e.x, e.y - e.radius - 16, '🌊 GEYSER MENDIDIH!', '#dfe6e9', 1.2);
             const count = isEnraged ? 3 : 2;
             for (let k = 0; k < count; k++) {
                 const offset = k === 0 ? { x: 0, y: 0 } : { x: rng(-60, 60), y: rng(-60, 60) };
-                spawnEnemyHazard(player.x + offset.x, player.y + offset.y, 42, 0.95, 0.5, 26, 'water_geyser', '#0984e3', '#74b9ff');
+                spawnEnemyHazard(player.x + offset.x, player.y + offset.y, 42, 0.95, 0.5, skillDmg(26), 'water_geyser', '#0984e3', '#74b9ff');
             }
         }
     } else if (e.type === 'boss_earth') {
@@ -1419,7 +1423,7 @@ function castBossSkill(e, directAngle) {
             const spread = 0.35;
             for (let k = 0; k < count; k++) {
                 const a = directAngle - spread / 2 + (k / Math.max(1, count - 1)) * spread;
-                spawnEnemyProjectile(e.x, e.y, a, 200, 28, '#795548', 16, { visual: 'boulder' });
+                spawnEnemyProjectile(e.x, e.y, a, 200, skillDmg(28), '#795548', 16, { visual: 'boulder' });
             }
         } else if (e.bossSkillIndex === 1) {
             spawnFloat(e.x, e.y - e.radius - 16, '⛰️ GEMPA BUMI!', '#b7791f', 1.2);
@@ -1427,7 +1431,7 @@ function castBossSkill(e, directAngle) {
             spawnBurst(e.x, e.y, '#b7791f', 24, 180, 6, 0.5);
             for (let k = 0; k < 8; k++) {
                 const a = (k / 8) * Math.PI * 2;
-                spawnEnemyProjectile(e.x, e.y, a, 240, 22, '#d69e2e', 10, { visual: 'boulder' });
+                spawnEnemyProjectile(e.x, e.y, a, 240, skillDmg(22), '#d69e2e', 10, { visual: 'boulder' });
             }
         } else {
             spawnFloat(e.x, e.y - e.radius - 16, '⛰️ TOMBAK BUMI!', '#8d6e63', 1.2);
@@ -1435,7 +1439,7 @@ function castBossSkill(e, directAngle) {
             for (let k = 0; k < count; k++) {
                 const a = rng(0, Math.PI * 2);
                 const d = rng(40, 110);
-                spawnEnemyHazard(player.x + Math.cos(a) * d, player.y + Math.sin(a) * d, 40, 0.9, 0.45, 30, 'earth_spike', '#b7791f', '#d69e2e');
+                spawnEnemyHazard(player.x + Math.cos(a) * d, player.y + Math.sin(a) * d, 40, 0.9, 0.45, skillDmg(30), 'earth_spike', '#b7791f', '#d69e2e');
             }
         }
     } else if (e.type === 'boss_lightning') {
@@ -1445,7 +1449,7 @@ function castBossSkill(e, directAngle) {
             const count = isEnraged ? 4 : 3;
             for (let k = 0; k < count; k++) {
                 const offset = k === 0 ? { x: 0, y: 0 } : { x: rng(-75, 75), y: rng(-75, 75) };
-                spawnEnemyHazard(player.x + offset.x, player.y + offset.y, 38, 0.8, 0.4, 30, 'lightning_strike', '#9b59b6', '#a29bfe');
+                spawnEnemyHazard(player.x + offset.x, player.y + offset.y, 38, 0.8, 0.4, skillDmg(30), 'lightning_strike', '#9b59b6', '#a29bfe');
             }
         } else if (e.bossSkillIndex === 1) {
             spawnFloat(e.x, e.y - e.radius - 16, '⚡ NOVA KILAT!', '#e056fd', 1.2);
@@ -1453,16 +1457,29 @@ function castBossSkill(e, directAngle) {
             const count = isEnraged ? 12 : 8;
             for (let k = 0; k < count; k++) {
                 const a = (k / count) * Math.PI * 2;
-                spawnEnemyProjectile(e.x, e.y, a, 270, 18, '#9b59b6', 8, { visual: 'spark', bounces: 2 });
+                spawnEnemyProjectile(e.x, e.y, a, 270, skillDmg(18), '#9b59b6', 8, { visual: 'spark', bounces: 2 });
             }
         } else {
             spawnFloat(e.x, e.y - e.radius - 16, '⚡ TEMBAKAN PLASMA!', '#6c5ce7', 1.2);
             doShake(4.0, 0.15);
             for (let k = -1; k <= 1; k++) {
-                spawnEnemyProjectile(e.x, e.y, directAngle + k * 0.22, 380, 24, '#a29bfe', 9, { visual: 'spark' });
+                spawnEnemyProjectile(e.x, e.y, directAngle + k * 0.22, 380, skillDmg(24), '#a29bfe', 9, { visual: 'spark' });
             }
         }
     }
+}
+
+// ─── Efek Stun (Boss punya ketahanan agar tidak bisa dikunci) ─
+function applyStun(e, duration) {
+    if (!(duration > 0)) return;
+    if (e.isBoss) {
+        if (e.stunImmune > 0) return;
+        const bossStun = Math.min(0.8, duration * 0.5);
+        e.stunTimer = Math.max(e.stunTimer, bossStun);
+        e.stunImmune = bossStun + 2.5; // Kebal 2.5 detik setelah stun selesai
+        return;
+    }
+    e.stunTimer = Math.max(e.stunTimer, duration);
 }
 
 // ─── [DAMAGE & CRITICAL] Perhitungan Damage & Eliminasi Musuh ─
@@ -1595,7 +1612,9 @@ function updateEnemies(dt) {
         e.walkPhase += dt * 5;
         if (e.type === 'wraith') e.phaseTimer += dt;
 
-        if (e.stunTimer > 0) { e.stunTimer -= dt; continue; }
+        if (e.stunImmune > 0) e.stunImmune -= dt;
+
+        // Efek bakar tetap berjalan walaupun musuh sedang stun
         if (e.burnTimer > 0) {
             const prevTick = Math.floor(e.burnTimer * 4);
             e.burnTimer -= dt;
@@ -1603,13 +1622,22 @@ function updateEnemies(dt) {
                 hitEnemy(e, 5, '#ff4757', { isDot: true });
                 spawnFire(e.x, e.y - e.radius, 2);
                 if ((player.burnSpread || 0) > 0 && Math.random() < 0.35) spreadBurnFromEnemy(e);
+                if (e.dead) continue;
             }
         }
-        if (e.slowTimer > 0) e.slowTimer -= dt;
-        else e.slowFactor = 1;
 
         e.vx *= Math.pow(0.03, dt);
         e.vy *= Math.pow(0.03, dt);
+
+        // Saat stun musuh tidak bertindak, tetapi tetap terpental oleh dorongan
+        if (e.stunTimer > 0) {
+            e.stunTimer -= dt;
+            wallSlide(e, e.x + e.vx * dt, e.y + e.vy * dt, e.radius);
+            continue;
+        }
+
+        if (e.slowTimer > 0) e.slowTimer -= dt;
+        else e.slowFactor = 1;
 
         // ── AI Navigasi Pintar & Anti-Nyangkut ──
         const directAngle = Math.atan2(player.y - e.y, player.x - e.x);
