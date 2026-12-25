@@ -1,43 +1,116 @@
 <!DOCTYPE html>
-<html lang="id">
-
+<html lang="en">
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Passura: Enchanted Forest Arena</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700;800;900&family=Crimson+Pro:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="style.css" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Passura 3D</title>
+    <meta name="description" content="Mix elements into 34 spells and survive 10 minutes. A 3D roguelike in your browser.">
+    <meta property="og:title" content="Passura 3D">
+    <meta property="og:description" content="Mix elements into 34 spells and survive 10 minutes.">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48' fill='%23e8a92c'/%3E%3Ccircle cx='50' cy='50' r='36' fill='%23a92a20'/%3E%3Ccircle cx='50' cy='50' r='20' fill='%23f3e9d2'/%3E%3Ccircle cx='50' cy='50' r='10' fill='%231d1410'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-    <div id="wrapper">
-        <canvas id="gameCanvas"></canvas>
+    <canvas id="game"></canvas>
+    <canvas id="overlay"></canvas>
+    <div id="hurt"></div>
+
+    <div id="hud" hidden>
+        <div id="xpbar"><i></i></div>
+        <div id="build">
+            <div class="row"><b id="level">Level 1</b><span id="gold"></span></div>
+            <div id="ukiran-row"></div>
+            <div id="relic-row"></div>
+        </div>
+        <div id="wavebox">
+            <b id="wave-title"></b><div id="track"></div><span id="wave-sub"></span>
+            <div id="bossbar" hidden><strong></strong><div class="meter"><u></u><i></i></div></div>
+        </div>
+        <canvas id="minimap" width="336" height="336"></canvas>
+        <div id="banner"><b></b><span></span></div>
+        <div id="toast"></div>
+        <div id="prompt"></div>
+        <div id="relic-pop"></div>
+        <div id="vitals">
+            <div class="vital hp"><div class="meter"><u></u><i></i><s></s></div><span></span></div>
+            <div class="vital mp"><div class="meter"><i></i></div><span></span></div>
+            <div id="moves"><span id="mv-skill"></span><span id="mv-dash"><kbd>Shift</kbd> Dash</span><span id="mv-jump"><kbd>Space</kbd> Jump</span></div>
+        </div>
+        <div id="craft">
+            <div id="cds"></div>
+            <div id="spell-name"></div>
+            <div class="tiles"><div id="elements"></div><div id="queue"></div></div>
+        </div>
     </div>
 
-    <!-- Konfigurasi Inti, Layar (Viewport) & Input Pemain -->
+    <section id="menu" class="screen">
+        <div class="menu-col">
+            <h1>Passura</h1>
+            <p class="lead">Mix elements into spells and beat the Carved King.</p>
+            <div id="heroes" role="radiogroup" aria-label="Wizard"></div>
+            <div id="diffs" role="radiogroup" aria-label="Difficulty"></div>
+            <div class="menu-actions"><button id="btn-play" class="primary">Play</button><button id="btn-book">Spellbook</button><button id="btn-opts">Settings</button></div>
+            <p id="record"></p>
+        </div>
+        <div class="menu-right">
+            <div class="menu-side" hidden><div class="opts" data-opts></div></div>
+            <dl class="controls">
+                <div><dt>W A S D</dt><dd>Move</dd></div>
+                <div><dt>1 2 3 4</dt><dd>Add elements, up to 3</dd></div>
+                <div><dt>Left click</dt><dd>Cast</dd></div>
+                <div><dt>Right click</dt><dd>Cast around you</dd></div>
+                <div><dt>Space, Shift</dt><dd>Jump, dash</dd></div>
+                <div><dt>F</dt><dd>Wizard ability</dd></div>
+                <div><dt>R, Q, E</dt><dd>Repeat spell, undo element, interact</dd></div>
+            </dl>
+        </div>
+    </section>
+
+    <section id="cards" class="screen" hidden>
+        <header><h2></h2><p></p></header>
+        <div id="card-list"></div>
+        <div id="card-actions"></div>
+        <div id="build-line"></div>
+        <div id="sets"></div>
+    </section>
+
+    <section id="pause" class="screen" hidden>
+        <div class="panel">
+            <h2>Paused</h2>
+            <div class="opts" data-opts></div>
+            <div class="menu-actions"><button id="btn-resume" class="primary">Resume</button><button id="btn-book2">Spellbook</button><button id="btn-quit">End run</button></div>
+        </div>
+    </section>
+
+    <section id="end" class="screen" hidden><div class="panel wide"></div></section>
+
+    <section id="book" class="screen" hidden>
+        <div class="panel book"><header><h2>Spellbook</h2><button id="btn-book-close">Close</button></header><p>Order doesn't matter. Spells level up the more you use them. Casting the same spell again and again costs more mana.</p><div id="book-list"></div></div>
+    </section>
+
+    <div id="fade"><b></b></div>
+
+    <noscript>This game needs JavaScript.</noscript>
+
+    <script src="lib/three.min.js"></script>
     <script src="js/config.js"></script>
-    <!-- Mesin Audio Prosedural Web Audio (Musik Latar & Efek Suara) -->
     <script src="js/audio.js"></script>
-    <!-- Efek Visual: Getar Layar, Partikel, Teks Damage & Kilat -->
-    <script src="js/vfx.js"></script>
-    <!-- Pembuatan Peta Hutan, Tabrakan Dinding & Kamera -->
-    <script src="js/map.js"></script>
-    <!-- Entitas Penyihir (Pemain), Gerak, Dash & Gulungan Elemen -->
+    <script src="js/world.js"></script>
+    <script src="js/cards.js"></script>
     <script src="js/player.js"></script>
-    <!-- Kristal XP, Orb Penyembuh, Magnet & 17 Kartu Upgrade -->
-    <script src="js/xp.js"></script>
-    <!-- Musuh Biasa, Elite, 3 Boss, AI & Proyektil Musuh -->
+    <script src="js/heroes.js"></script>
+    <script src="js/nav.js"></script>
     <script src="js/enemies.js"></script>
-    <!-- 34 Resep Mantra Sihir, Cooldown & Area Efek -->
+    <script src="js/effects.js"></script>
     <script src="js/spells.js"></script>
-    <!-- Sistem Gelombang (Wave), Spawn Boss & Endless Mode -->
-    <script src="js/wave.js"></script>
-    <!-- Antarmuka HUD, Minimap Radar & Menu Layar -->
+    <script src="js/waves.js"></script>
+    <script src="js/gfx/motif.js"></script>
+    <script src="js/gfx/models.js"></script>
+    <script src="js/gfx/engine.js"></script>
+    <script src="js/gfx/scenery.js"></script>
+    <script src="js/gfx/actors.js"></script>
+    <script src="js/gfx/fx.js"></script>
     <script src="js/ui.js"></script>
-    <!-- Loop Utama Game & Inisialisasi Awal -->
     <script src="js/main.js"></script>
 </body>
-
 </html>

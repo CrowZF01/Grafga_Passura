@@ -1,809 +1,523 @@
 // ============================================================
-//  PASSURA: Arena Hutan Sihir — js/player.js
-//  Status Penyihir (Pemain), Gerak, Dash, Gulungan Elemen & Gambar
+//  PASSURA 3D — js/player.js
+//  Penyihir: gerak, lompat, dash, bidik, stat, gulungan & XP
 // ============================================================
 
-// ─── Data Penyihir (Pemain) ──────────────────────────────────
-const player = {
-    x: WORLD_W / 2,
-    y: WORLD_H / 2,
-    angle: 0,
-    speed: 195,
-    hp: 100,
-    maxHp: 100,
-    mana: 100,
-    maxMana: 100,
-    manaRegen: 10,
-    damageMult: 1.0,
-    cdrMult: 1.0,
-    aoeMult: 1.0,
-    critChance: 0.05,
-    elementBonus: { '1': 1.0, '2': 1.0, '3': 1.0, '4': 1.0 },
-    bonusPierce: 0,
-    bonusChain: 0,
-    burnSpread: 0,
-    upgradeLevels: {},
-    queue: [],
-    castCooldown: 0,
-    castCooldownMax: 0.38,
-    invincible: 0,
-    dashTimer: 0,
-    dashCooldown: 0,
-    dashCooldownMax: 3.0,
-    dashDirX: 1,
-    dashDirY: 0,
-    dashLevel: 0,
-    bodyRadius: 15,
-    walkPhase: 0,
-    isMoving: false,
-    level: 1,
-    xp: 0,
-    nextXp: 20,
-    pickupRadius: 105,
-    unlockedElements: { '1': true, '2': false, '3': false, '4': false },
-};
+const player = {};
 
-// ─── Status Pembukaan Elemen (Unlock) ────────────────────────
-const elementUnlockFlash = { '1': 0, '2': 0, '3': 0, '4': 0 };
-let activeUnlockBanner = null;
+function resetPlayer() {
+    const h = HERO();
+    Object.assign(player, {
+        x: WORLD_W / 2, y: WORLD_H / 2 + 60, z: 0, vz: 0, air: 0, grounded: true, jumpsUsed: 0, fallFrom: 0,
+        vx: 0, vy: 0, angle: -Math.PI / 2, face: -Math.PI / 2, bodyRadius: 15,
+        hero: h.id, skillCd: 0, skillMax: 1, guardT: 0, buka: unlockTimes(h.el),
+        hp: h.hp, mana: 100, shield: 0, shieldWait: 0,
+        queue: [], lastRecipe: null, castCooldown: 0, castCooldownMax: 0.34, castAnim: 0,
+        invincible: 0, hurtFlash: 0, dashTimer: 0, dashCooldown: 0, dashDirX: 1, dashDirY: 0, dashHit: new Set(),
+        walkPhase: 0, isMoving: false, moveBlend: 0,
+        level: 1, xp: 0, nextXp: xpNeed(1), gold: 0, chestsOpened: 0, revived: false,
+        unlockedElements: { [h.el]: true },
+        ukiran: {}, spellMods: {}, spellUse: {}, sisip: {}, sisipT: {}, aturan: {}, reaksi: {}, gerak: {}, pamali: [], relics: {},
+        irama: [], lastOrder: null, queueT: 0, lemparT: -9, rakus: 0, highT: 0, inWater: false,
+        relicClock: 0, killCounter: 0, sifat: {}, strain: { key: null, n: 0, t: -9 }, killMana: 8, kerasT: 0, nApi: 0, nKilat: 0, lavaT: 0,
+    });
+    recomputeStats();
+    player.hp = player.maxHp;
+    player.mana = player.maxMana;
+}
 
-function isElementUnlocked(key) {
-    if (!player || !player.unlockedElements) return key === '1';
-    return !!player.unlockedElements[key];
+// ─── Semua stat dihitung ulang dari ukiran, altar, relik & pamali ─
+function ukVal(id) { return player.ukiran[id] ? player.ukiran[id].val : 0; }
+// Kekuatan kartu elemen yang dimiliki, 0 bila belum punya
+const sf = id => player.sifat[id] ? SIFAT[id].base * aktifMult(player.sifat[id]) : 0;
+function relic(id) { return player.relics[id] || 0; }
+function setLevel(warna) {
+    let n = 0;
+    for (const id in player.ukiran) if (UKIRAN[id].warna === warna) n += player.ukiran[id].lv;
+    return n;
+}
+function hasSet(warna, tier) { return setLevel(warna) >= SET_STEPS[tier - 1]; }
+
+function recomputeStats() {
+    const p = player, oldHp = p.maxHp || 0, oldMana = p.maxMana || 0;
+    const pm = k => p.pamali.reduce((s, id) => s + (PAMALI[id].mods[k] || 0), 0);
+
+    p.damageMult = (1 + ukVal('barre') + (hasSet('merah', 1) ? 0.15 : 0)) * (1 + pm('dmg'));
+    p.critChance = Math.max(0, Math.min(0.85, 0.05 + ukVal('londong') + pm('crit')));
+    p.critDmg = 2 + ukVal('dadu');
+    p.echo = Math.min(0.5, ukVal('sussuk'));
+    p.maxHp = Math.round((HEROES[p.hero].hp + ukVal('tedong') + (hasSet('putih', 1) ? 30 : 0)) * (1 + pm('hp')));
+    p.armor = clamp(ukVal('salabi') + relic('sarung') * 0.06 + pm('armor'), -0.5, 0.65);
+    p.shieldMax = ukVal('tutu');
+    p.hpRegen = ukVal('lolo');
+    p.xpMult = 1 + ukVal('ulu') + pm('xp') + p.rakus * 0.15;
+    p.maxMana = Math.round(100 + ukVal('limbongan') * 8);
+    p.manaRegen = (10 + ukVal('limbongan') + relic('kopi') * 1.2) * (1 + pm('regen'));
+    p.luck = ukVal('doti') + relic('kandaure') * 10 + (hasSet('kuning', 1) ? 20 : 0) + pm('luck') + p.rakus * 10 + DIFF().luck;
+    p.speed = 232 * HEROES[p.hero].speed * (1 + ukVal('lamban') + relic('kopi') * 0.06 + pm('speed'));
+    p.cdrMult = Math.max(0.45, (1 - ukVal('mokki')) * (1 - Math.min(0.4, relic('jampasir') * 0.06)) * (hasSet('hitam', 1) ? 0.9 : 1) * (1 + pm('cd')));
+    p.aoeMult = 1 + ukVal('tangke');
+    p.pickupRadius = 140 + relic('magnet') * 60;
+    p.goldMult = (1 + pm('gold')) * DIFF().gold;
+    p.bonusPierce = relic('tombak');
+    p.bonusChain = relic('kawat');
+    p.burnSpread = relic('jimat') + (p.sifat.menyebar || 0);
+    p.maxJumps = 1 + relic('bulu') + pm('jump');
+    p.dashCdMax = Math.max(1, 2.6 - relic('tanduk') * 0.15);
+
+    // Naiknya batas maksimum ikut menambah isi saat ini
+    if (p.maxHp > oldHp && oldHp) p.hp += p.maxHp - oldHp;
+    if (p.maxMana > oldMana && oldMana) p.mana += p.maxMana - oldMana;
+    p.hp = Math.min(p.hp, p.maxHp);
+    p.mana = Math.min(p.mana, p.maxMana);
+    p.maxQueue = p.aturan.bumbu ? 4 : 3;
+}
+
+// ─── Elemen & racikan ────────────────────────────────────────
+function isElementUnlocked(k) { return !!player.unlockedElements[k]; }
+
+function queueElement(k) {
+    if (!isElementUnlocked(k)) {
+        UI.toast(`${ELEMENTS[k].name} is locked. Beat the ${player.buka[k]} boss.`, 'warn');
+        SoundSystem.playError();
+        return;
+    }
+    if (player.queue.length >= player.maxQueue) { SoundSystem.playError(); return; }
+    if (!player.queue.length) player.queueT = gameTime;
+    player.queue.push(k);
+    SoundSystem.playElementSelect(k, player.queue.length);
+}
+function repeatRecipe() {
+    if (!player.lastOrder) { SoundSystem.playError(); return; }
+    player.queue = player.lastOrder.slice(0, player.maxQueue);
+    player.queueT = 0; // Tangan Kilat hanya untuk racikan tangan sendiri
+    SoundSystem.playElementSelect(player.queue[player.queue.length - 1], player.queue.length);
+}
+
+// Q: hapus elemen terakhir. Dengan aturan Lempar Elemen, ia menjadi mantra gratis.
+function dropElement() {
+    const p = player;
+    if (!p.queue.length) return;
+    const k = p.queue.pop();
+    SoundSystem.playElementRemove();
+    if (!p.aturan.lempar || gameTime - p.lemparT < 0.35) return;
+    p.lemparT = gameTime; p.castAnim = 1;
+    castOnce(RECIPES[k], 'left', k, { mult: 0.8 });
 }
 
 function unlockElement(key) {
-    if (!player.unlockedElements) {
-        player.unlockedElements = { '1': true, '2': false, '3': false, '4': false };
-    }
-    if (player.unlockedElements[key]) return; // Sudah terbuka sebelumnya
-
+    if (player.unlockedElements[key]) return;
     player.unlockedElements[key] = true;
-    elementUnlockFlash[key] = 2.5;
-
-    const el = ELEMENTS[key];
-    const elName = el ? el.name : key;
-
-    // Pemulihan HP & Mana secukupnya saat membuka gulungan bos
+    cardState.baru = key; // Kartu berikutnya memperkenalkan elemen ini
     player.hp = Math.min(player.maxHp, player.hp + 35);
-    player.mana = Math.min(player.maxMana, player.mana + 50);
-
-    // Munculkan spanduk pengumuman di HUD
-    activeUnlockBanner = {
-        key,
-        name: elName,
-        color: el ? el.color : '#f1c40f',
-        timer: 5.0,
-        maxTimer: 5.0,
-    };
-
-    // Efek partikel & teks selebrasi
-    if (typeof SoundSystem !== 'undefined') SoundSystem.playScrollUnlock();
-    if (typeof spawnBurst === 'function') {
-        spawnBurst(player.x, player.y, el ? el.color : '#f1c40f', 36, 210, 6, 0.7);
-        spawnBurst(player.x, player.y, '#ffffff', 20, 150, 4, 0.45);
-        spawnBurst(player.x, player.y, '#f1c40f', 18, 120, 3.5, 0.4);
-    }
-    if (typeof spawnFloat === 'function') {
-        spawnFloat(player.x, player.y - player.bodyRadius - 26, `ELEMEN [${elName.toUpperCase()}] TERBUKA!`, el ? el.color : '#f1c40f', 3.0);
-    }
-    if (typeof doShake === 'function') {
-        doShake(6.5, 0.35);
-    }
+    player.mana = player.maxMana;
+    const el = ELEMENTS[key];
+    SoundSystem.playScrollUnlock();
+    UI.banner(`${el.name} unlocked`, `Press ${key} to use it.`, el.color, 4);
+    spawnBurst(player.x, player.y, el.color, 40, 230, 7, 0.8);
+    spawnBurst(player.x, player.y, '#ffffff', 18, 150, 4, 0.5);
+    doShake(6, 0.35);
 }
 
-// ─── Sistem Gulungan Elemen (Scroll Drop dari Boss) ──────────
+// ─── Gulungan elemen dari bos ────────────────────────────────
 const scrolls = [];
-
-function spawnScroll(x, y, elementKey) {
-    const el = ELEMENTS[elementKey];
-    if (!el) return;
-    scrolls.push({
-        x, y,
-        elementKey,
-        name: el.name,
-        color: el.color,
-        glow: el.glow,
-        icon: el.icon,
-        bobPhase: rng(0, Math.PI * 2),
-        collected: false,
-        spawnTimer: 0,
-        homing: false,
-        speed: 160,
-    });
-
-    if (typeof SoundSystem !== 'undefined') SoundSystem.playScrollDrop();
-    if (typeof spawnBurst === 'function') {
-        spawnBurst(x, y, el.color, 28, 180, 6, 0.65);
-        spawnBurst(x, y, '#ffffff', 16, 120, 4, 0.4);
-    }
-    if (typeof spawnFloat === 'function') {
-        spawnFloat(x, y - 35, `Gulungan Elemen ${el.name}!`, el.color, 2.5);
-    }
-    if (typeof doShake === 'function') {
-        doShake(5.0, 0.3);
-    }
+function spawnScroll(x, y, key) {
+    ({ x, y } = nearFree(x, y, 24)); // Jangan jatuh di dalam pohon atau rumah
+    scrolls.push({ x, y, key, color: ELEMENTS[key].color, t: 0, homing: false, speed: 160, collected: false });
+    SoundSystem.playScrollDrop();
 }
-
 function updateScrolls(dt) {
-    const p = player;
     for (let i = scrolls.length - 1; i >= 0; i--) {
         const s = scrolls[i];
-        s.bobPhase += dt * 3.5;
-        s.spawnTimer += dt;
-
-        // Partikel kilau yang sesekali naik dari gulungan
-        if (Math.random() < 0.28 && typeof spawnParticle === 'function') {
-            spawnParticle(s.x + rng(-14, 14), s.y + rng(-10, 10), rng(-10, 10), rng(-24, -6), s.color, 0.35, 3.2, 0, true);
-        }
-
-        const d = dist(s, p);
-        if (d < p.pickupRadius) {
-            s.homing = true;
-        }
-
+        s.t += dt;
+        const d = dist(s, player);
+        if (d < player.pickupRadius || s.t > 15) s.homing = true; // Lama tidak diambil: gulungan yang mendatangi pemain
         if (s.homing) {
-            const angle = Math.atan2(p.y - s.y, p.x - s.x);
+            const a = Math.atan2(player.y - s.y, player.x - s.x);
             s.speed += dt * 620;
-            s.x += Math.cos(angle) * s.speed * dt;
-            s.y += Math.sin(angle) * s.speed * dt;
+            s.x += Math.cos(a) * Math.min(d, s.speed * dt);
+            s.y += Math.sin(a) * Math.min(d, s.speed * dt);
         }
-
-        if (d < p.bodyRadius + 22) {
+        if (d < player.bodyRadius + 24) {
             s.collected = true;
-            unlockElement(s.elementKey);
+            unlockElement(s.key);
             scrolls.splice(i, 1);
         }
     }
-
-    // Hitung mundur kilatan animasi pembukaan elemen
-    for (const k in elementUnlockFlash) {
-        if (elementUnlockFlash[k] > 0) {
-            elementUnlockFlash[k] = Math.max(0, elementUnlockFlash[k] - dt);
-        }
-    }
-
-    if (activeUnlockBanner) {
-        activeUnlockBanner.timer -= dt;
-        if (activeUnlockBanner.timer <= 0) activeUnlockBanner = null;
-    }
 }
 
-function drawScrolls() {
-    const now = Date.now();
-    for (const s of scrolls) {
-        const bob = Math.sin(s.bobPhase) * 4.5;
-        const x = s.x;
-        const y = s.y + bob;
-
-        ctx.save();
-        ctx.translate(x, y);
-
-        // Bayangan gulungan di tanah
-        ctx.save();
-        ctx.scale(1, 0.45);
-        ctx.fillStyle = 'rgba(6, 20, 10, 0.42)';
-        ctx.beginPath();
-        ctx.arc(0, 26 - bob * 0.5, 22, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        // Kelopak cahaya berputar di belakang gulungan
-        ctx.save();
-        ctx.rotate(now * 0.0012 + s.bobPhase);
-        ctx.globalAlpha = 0.25 + 0.12 * Math.sin(s.bobPhase * 1.5);
-        ctx.fillStyle = s.glow;
-        for (let r = 0; r < 6; r++) {
-            ctx.rotate(Math.PI / 3);
-            ctx.beginPath();
-            ctx.moveTo(0, 0);
-            ctx.lineTo(-5, -34);
-            ctx.lineTo(5, -34);
-            ctx.closePath();
-            ctx.fill();
-        }
-        ctx.restore();
-
-        // Aura lembut berdenyut sesuai warna elemen
-        const glowPulse = 0.32 + 0.16 * Math.sin(s.bobPhase * 1.5);
-        const auraGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, 34);
-        auraGrad.addColorStop(0, s.glow);
-        auraGrad.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = auraGrad;
-        ctx.globalAlpha = glowPulse;
-        ctx.beginPath();
-        ctx.arc(0, 0, 34, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Lingkaran rune sihir berputar
-        ctx.strokeStyle = s.color;
-        ctx.lineWidth = 1.6;
-        ctx.globalAlpha = 0.65 + 0.3 * Math.sin(s.bobPhase);
-        ctx.beginPath();
-        ctx.arc(0, 0, 23, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.globalAlpha = 1.0;
-
-        // Badan gulungan perkamen kuno dengan gradasi hangat
-        const parchGrad = ctx.createLinearGradient(0, -11, 0, 11);
-        parchGrad.addColorStop(0, '#fffbef');
-        parchGrad.addColorStop(0.6, '#f7ecc9');
-        parchGrad.addColorStop(1, '#dfc68c');
-        ctx.fillStyle = parchGrad;
-        ctx.strokeStyle = '#2d1c10';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.roundRect(-16, -11, 32, 22, 4);
-        ctx.fill();
-        ctx.stroke();
-
-        // Ujung penggulung kayu & emas (kiri dan kanan)
-        const rodGrad = ctx.createLinearGradient(-19, -14, -14, 14);
-        rodGrad.addColorStop(0, '#ffeaa7');
-        rodGrad.addColorStop(0.5, '#d4af37');
-        rodGrad.addColorStop(1, '#8c6216');
-        ctx.fillStyle = rodGrad;
-        ctx.strokeStyle = '#4a2c11';
-        ctx.lineWidth = 1.8;
-
-        ctx.beginPath();
-        ctx.roundRect(-19, -14, 5.5, 28, 2.5);
-        ctx.fill(); ctx.stroke();
-
-        ctx.beginPath();
-        ctx.roundRect(13.5, -14, 5.5, 28, 2.5);
-        ctx.fill(); ctx.stroke();
-
-        // Pita sutra berwarna elemen di bagian tengah
-        ctx.fillStyle = s.color;
-        ctx.fillRect(-5.5, -11, 11, 22);
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 0.8;
-        ctx.strokeRect(-5.5, -10, 11, 20);
-
-        // Simbol ikon elemen di dalam pita
-        drawElementIcon(0, 0, 5.5, { icon: s.icon, color: '#ffffff' }, 1.0, '#ffffff');
-
-        ctx.restore();
-
-        // Label nama gulungan melayang di atas gulungan
-        ctx.save();
-        ctx.font = '800 10.5px "Cinzel", "Segoe UI", sans-serif';
-        const labelText = `📜 GULUNGAN ELEMEN ${s.name.toUpperCase()}`;
-        const tw = ctx.measureText(labelText).width;
-        const pillW = tw + 20, pillH = 21;
-        const pillX = x - pillW / 2;
-        const pillY = y - 38;
-
-        ctx.fillStyle = 'rgba(10, 32, 18, 0.94)';
-        ctx.strokeStyle = s.color;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.roundRect(pillX, pillY, pillW, pillH, 6);
-        ctx.fill(); ctx.stroke();
-
-        ctx.fillStyle = '#fef3c7';
-        ctx.textAlign = 'center';
-        ctx.fillText(labelText, x, pillY + 14.5);
-        ctx.restore();
-    }
-}
-
-// ─── Pemain Menerima Damage ──────────────────────────────────
+// ─── Menerima damage ─────────────────────────────────────────
 function damagePlayer(amount) {
-    player.hp -= amount;
-    player.invincible = 0.50;
-    if (typeof spawnFloat === 'function') {
-        spawnFloat(player.x, player.y - player.bodyRadius, `-${Math.round(amount)}`, '#ff3838', 1.25);
+    const p = player;
+    if (gameState !== 'playing' || p.invincible > 0) return;
+    amount *= (1 - p.armor) * (p.kerasT > 0 ? 1 - sf('keras') : 1) * (p.guardT > 0 ? 0.5 : 1);
+    p.shieldWait = 6;
+    p.invincible = 0.75;
+    // Setiap terkena pukulan, musuh terdekat terhempas supaya ada celah kabur
+    for (const e of enemies) if (!e.dead && dist(e, p) < 95 + e.radius) pushAway(e, p.x, p.y, 330);
+    if (p.shield > 0) {
+        const s = Math.min(p.shield, amount);
+        p.shield -= s; amount -= s;
+        spawnBurst(p.x, p.y, '#f3e9d2', 12, 130, 4, 0.35);
     }
-    spawnBurst(player.x, player.y, '#ff3838', 14, 110, 5, 0.45);
-    doShake(6.5, 0.25);
-    if (player.hp <= 0) {
-        player.hp = 0;
-        gameState = 'dead';
-        if (typeof SoundSystem !== 'undefined') SoundSystem.playGameOver();
-    } else if (typeof SoundSystem !== 'undefined') {
-        SoundSystem.playPlayerHit();
+    if (amount > 0.5) {
+        p.hp -= amount;
+        p.hurtFlash = 1;
+        spawnFloat(p.x, p.y, `-${Math.round(amount)}`, '#ff5a4d', 1.3);
+        spawnBurst(p.x, p.y, '#ff4b3a', 14, 120, 5, 0.45);
+        doShake(6.5, 0.25);
     }
+    if (p.hp <= 0) {
+        if (hasSet('putih', 2) && !p.revived) {
+            p.revived = true;
+            p.hp = p.maxHp * 0.4;
+            p.invincible = 2.5;
+            UI.banner('Revived', '', '#f3e9d2', 3.5);
+            for (const e of enemies) if (!e.dead && dist(e, p) < 260) pushAway(e, p.x, p.y, 620);
+            spawnBurst(p.x, p.y, '#ffffff', 50, 300, 7, 0.9);
+            SoundSystem.playScrollUnlock();
+            return;
+        }
+        p.hp = 0;
+        endRun();
+    } else SoundSystem.playPlayerHit();
+}
+function healPlayer(n, show = true) {
+    const h = Math.min(n, player.maxHp - player.hp);
+    if (h <= 0) return;
+    player.hp += h;
+    if (show && h >= 1) spawnFloat(player.x, player.y, `+${Math.round(h)}`, '#7ee787', 1);
 }
 
-// ─── Aksi Dash / Menghindar (Spasi / Shift) ───────────────────
+// ─── Lompat & dash ───────────────────────────────────────────
+function playerJump() {
+    const p = player;
+    if (!p.grounded && p.coyote <= 0 && p.jumpsUsed === 0) p.jumpsUsed = 1;
+    if (p.jumpsUsed >= p.maxJumps) { p.jumpBuffer = 0.13; return; }
+    p.vz = p.jumpsUsed ? 9.6 : 10.2;
+    p.jumpsUsed++;
+    p.grounded = false; p.coyote = 0; p.jumpBuffer = 0;
+    SoundSystem.playJump();
+    spawnBurst(p.x, p.y, '#e9d9b0', 7, 90, 4, 0.3);
+}
+
+function moveInput() {
+    let f = 0, s = 0;
+    if (keys.KeyW || keys.ArrowUp) f += 1;
+    if (keys.KeyS || keys.ArrowDown) f -= 1;
+    if (keys.KeyD || keys.ArrowRight) s += 1;
+    if (keys.KeyA || keys.ArrowLeft) s -= 1;
+    const l = Math.hypot(f, s);
+    if (!l) return null;
+    const c = Math.cos(look.yaw), n = Math.sin(look.yaw);
+    return { x: (c * f - n * s) / l, y: (n * f + c * s) / l };
+}
+
 function triggerDash() {
     const p = player;
     if (p.dashTimer > 0) return;
-    if (p.dashCooldown > 0) {
-        if (typeof SoundSystem !== 'undefined') SoundSystem.playError();
-        if (typeof spawnFloat === 'function') {
-            spawnFloat(p.x, p.y - p.bodyRadius - 18, `Dash ${p.dashCooldown.toFixed(1)}s`, '#a3e635', 0.8);
-        }
-        return;
-    }
-
-    let dx = 0, dy = 0;
-    if (keys['KeyW'] || keys['ArrowUp']) dy -= 1;
-    if (keys['KeyS'] || keys['ArrowDown']) dy += 1;
-    if (keys['KeyA'] || keys['ArrowLeft']) dx -= 1;
-    if (keys['KeyD'] || keys['ArrowRight']) dx += 1;
-
-    const len = Math.hypot(dx, dy);
-    if (len > 0) {
-        dx /= len; dy /= len;
-    } else {
-        dx = Math.cos(p.angle);
-        dy = Math.sin(p.angle);
-    }
-
-    p.dashDirX = dx;
-    p.dashDirY = dy;
-    p.dashTimer = 0.16;
-    p.dashCooldown = Math.max(1.2, p.dashCooldownMax - (p.dashLevel || 0) * 0.45);
-    p.invincible = Math.max(p.invincible, 0.25);
-
-    if (typeof SoundSystem !== 'undefined') SoundSystem.playDash();
-    if (typeof spawnBurst === 'function') {
-        spawnBurst(p.x, p.y, '#86efac', 12, 130, 4, 0.32, 'leaf');
-        spawnBurst(p.x, p.y, '#fef08a', 6, 90, 3, 0.25);
-    }
-    if (typeof doShake === 'function') doShake(2.2, 0.09);
-
-    // Dash yang sudah di-upgrade menghasilkan gelombang kejut angin di titik awal
-    if ((p.dashLevel || 0) > 0 && typeof enemies !== 'undefined') {
-        const dashDmg = (22 + p.dashLevel * 16) * (p.damageMult || 1);
-        const dashRad = 80 + p.dashLevel * 18;
-        if (typeof spells !== 'undefined') {
-            spells.push({
-                kind: 'area', x: p.x, y: p.y,
-                damage: 0, radius: 0, maxRadius: dashRad,
-                color: '#4ade80', glow: '#fef08a', visual: 'wind_dash',
-                duration: 0.28, maxDuration: 0.28,
-                chain: 0, burn: false, slow: 0, stun: 0, knockback: 0, aoe: 0,
-                hit: new Set(), name: 'wind_dash', animTime: 0
-            });
-        }
-        for (const e of enemies) {
-            if (e.dead) continue;
-            if (dist(p, e) < dashRad + e.radius) {
-                if (typeof hitEnemy === 'function') hitEnemy(e, dashDmg, '#86efac');
-                const ka = Math.atan2(e.y - p.y, e.x - p.x);
-                e.vx += Math.cos(ka) * 260;
-                e.vy += Math.sin(ka) * 260;
-            }
-        }
-    }
+    if (p.dashCooldown > 0) { SoundSystem.playError(); return; }
+    const m = moveInput() || { x: Math.cos(look.yaw), y: Math.sin(look.yaw) };
+    p.dashDirX = m.x; p.dashDirY = m.y;
+    p.dashTimer = 0.18;
+    p.dashCooldown = p.dashCdMax;
+    p.invincible = Math.max(p.invincible, 0.3);
+    p.dashHit.clear();
+    onDash();
+    if (p.vz < 0) p.vz = 0;
+    SoundSystem.playDash();
+    spawnBurst(p.x, p.y, '#f6d37a', 12, 140, 4, 0.32);
+    doShake(2, 0.09);
 }
 
-// ─── Pembaruan Gerak & Status Pemain ──────────────────────────
+// ─── Pembaruan tiap frame ────────────────────────────────────
 function updatePlayer(dt) {
     const p = player;
-
     p.dashCooldown = Math.max(0, p.dashCooldown - dt);
+    p.castCooldown = Math.max(0, p.castCooldown - dt);
+    p.castAnim = Math.max(0, p.castAnim - dt * 3.2);
+    p.invincible = Math.max(0, p.invincible - dt);
+    p.hurtFlash = Math.max(0, p.hurtFlash - dt * 2.5);
+    p.coyote = Math.max(0, (p.coyote || 0) - dt);
+    p.jumpBuffer = Math.max(0, (p.jumpBuffer || 0) - dt);
+    p.mana = Math.min(p.maxMana, p.mana + p.manaRegen * dt);
+    if (p.hpRegen > 0) p.hp = Math.min(p.maxHp, p.hp + p.hpRegen * dt);
+    p.killMana = Math.min(8, p.killMana + dt * 8);
+    p.kerasT = Math.max(0, p.kerasT - dt);
+    p.guardT = Math.max(0, p.guardT - dt);
+    p.skillCd = Math.max(0, p.skillCd - dt);
+    p.shieldWait = Math.max(0, p.shieldWait - dt);
+    if (p.shield > p.shieldMax) p.shield = Math.max(p.shieldMax, p.shield - dt * 1.5);
+    else if (p.shieldWait <= 0 && p.shield < p.shieldMax) p.shield = Math.min(p.shieldMax, p.shield + p.shieldMax * 0.5 * dt);
 
+    clearance = p.z - groundH(p.x, p.y) + 0.12;
+    const m = moveInput();
     if (p.dashTimer > 0) {
         p.dashTimer -= dt;
-        const dashSpeed = 660;
-        const nx = p.x + p.dashDirX * dashSpeed * dt;
-        const ny = p.y + p.dashDirY * dashSpeed * dt;
-        wallSlide(p, nx, ny, p.bodyRadius);
-        if (typeof spawnParticle === 'function') {
-            spawnParticle(
-                p.x + rng(-6, 6), p.y + rng(-6, 6),
-                -p.dashDirX * 45 + rng(-20, 20), -p.dashDirY * 45 + rng(-20, 20),
-                Math.random() < 0.5 ? '#86efac' : '#fef08a',
-                0.24, rng(3, 5), 0, true, 'leaf'
-            );
+        onDashStep(dt);
+        const s = 780;
+        wallSlide(p, p.x + p.dashDirX * s * dt, p.y + p.dashDirY * s * dt, p.bodyRadius);
+        p.vx = p.dashDirX * p.speed * 1.25; p.vy = p.dashDirY * p.speed * 1.25;
+        if (relic('tanduk')) for (const e of enemies) {
+            if (e.dead || p.dashHit.has(e.id) || dist(e, p) > e.radius + 34) continue;
+            p.dashHit.add(e.id);
+            hitEnemy(e, 45 * relic('tanduk'), '#f3e9d2');
+            pushAway(e, p.x, p.y, 420);
         }
     } else {
-        // Gerak dasar (WASD / Panah)
-        let dx = 0, dy = 0;
-        if (keys['KeyW'] || keys['ArrowUp']) dy -= 1;
-        if (keys['KeyS'] || keys['ArrowDown']) dy += 1;
-        if (keys['KeyA'] || keys['ArrowLeft']) dx -= 1;
-        if (keys['KeyD'] || keys['ArrowRight']) dx += 1;
+        // Percepatan halus; di udara kendali lebih licin supaya momentum terasa
+        const k = 1 - Math.exp(-dt * (p.grounded ? 14 : 4.5));
+        let sp = p.speed;
+        if (p.grounded && m) { // Mendaki terjal melambat, menuruni bukit mempercepat
+            const rise = (groundH(p.x + m.x * 18, p.y + m.y * 18) - groundH(p.x - m.x * 6, p.y - m.y * 6)) / 0.75;
+            if (p.air < 0.3) sp *= rise > 0 ? Math.max(0.55, 1 - Math.max(0, rise - 0.35) * 0.55) : Math.min(1.25, 1 - rise * 0.25);
+        }
+        p.vx = lerp(p.vx, m ? m.x * sp : 0, k);
+        p.vy = lerp(p.vy, m ? m.y * sp : 0, k);
+        const ox = p.x, oy = p.y;
+        wallSlide(p, p.x + p.vx * dt, p.y + p.vy * dt, p.bodyRadius);
+        if (Math.hypot(p.x - ox, p.y - oy) < 0.2 * Math.hypot(p.vx, p.vy) * dt) { p.vx *= 0.5; p.vy *= 0.5; }
+    }
+    // Jaga-jaga bila terjepit di dalam penghalang
+    if (isWallBox(p.x, p.y, p.bodyRadius)) { const q = nearFree(p.x, p.y, p.bodyRadius + 1); p.x = lerp(p.x, q.x, 0.3); p.y = lerp(p.y, q.y, 0.3); }
+    clearance = 0;
+    p.isMoving = !!m;
+    p.moveBlend = lerp(p.moveBlend, m && p.grounded ? 1 : 0, 1 - Math.exp(-dt * 12));
+    p.walkPhase += dt * p.speed * 0.052;
 
-        const len = Math.hypot(dx, dy);
-        if (len > 0) {
-            dx /= len; dy /= len;
-            p.isMoving = true;
-            p.walkPhase += dt * 8;
-            if (Math.random() < dt * 9 && typeof spawnParticle === 'function') {
-                spawnParticle(
-                    p.x + rng(-5, 5), p.y + p.bodyRadius * 0.6 + rng(-2, 2),
-                    -dx * rng(10, 24) + rng(-8, 8), -dy * rng(10, 24) + rng(-8, 8),
-                    Math.random() < 0.5 ? '#a3e635' : '#d9f99d',
-                    0.28, rng(1.8, 3.0), 0, true, 'leaf'
-                );
+    // Gerak vertikal
+    const floor = floorH(p.x, p.y, p.z);
+    if (p.grounded) {
+        if (p.z - floor > 0.42) { p.grounded = false; p.vz = 0; p.coyote = 0.1; p.fallFrom = p.z; }
+        else p.z = lerp(p.z, floor, 1 - Math.exp(-dt * 26));
+    }
+    if (!p.grounded) {
+        p.vz -= 27 * dt * (p.vz < 0 ? 1.15 : 1);
+        p.z += p.vz * dt;
+        p.fallFrom = Math.max(p.fallFrom, p.z);
+        if (p.z <= floor && p.vz <= 0) {
+            const drop = p.fallFrom - floor;
+            p.z = floor; p.vz = 0; p.grounded = true; p.jumpsUsed = 0; p.fallFrom = p.z;
+            p.landT = 1;
+            onLand(drop);
+            if (drop > 0.8) {
+                spawnBurst(p.x, p.y, '#d9c79c', 8, 110, 4, 0.3);
+                if (relic('gong')) {
+                    const r = 110 + relic('gong') * 25;
+                    ringFx(p.x, p.y, r, '#f0b84a', 0.4);
+                    doShake(4, 0.15);
+                    SoundSystem.playExplosion(false);
+                    for (const e of enemies) if (!e.dead && dist(e, p) < r + e.radius) { hitEnemy(e, (30 + drop * 12) * relic('gong'), '#f0b84a'); pushAway(e, p.x, p.y, 300); }
+                }
             }
-        } else {
-            p.isMoving = false;
+            if (p.jumpBuffer > 0) playerJump();
         }
+    } else p.fallFrom = p.z;
+    p.landT = Math.max(0, (p.landT || 0) - dt * 5);
+    p.air = Math.max(0, p.z - groundH(p.x, p.y));
 
-        const nx = p.x + dx * p.speed * dt;
-        const ny = p.y + dy * p.speed * dt;
-        wallSlide(p, nx, ny, p.bodyRadius);
-    }
-
-    // Koordinat mouse di dunia game (mengikuti kamera)
-    mouse.x = mouse.screenX + camera.x;
-    mouse.y = mouse.screenY + camera.y;
+    // Arah badan: ikut gerak, tetapi menghadap bidikan saat merapal
     p.angle = Math.atan2(mouse.y - p.y, mouse.x - p.x);
+    const want = p.castAnim > 0.05 || !m ? (p.castAnim > 0.05 ? p.angle : p.face) : Math.atan2(m.y, m.x);
+    p.face += angleDiff(p.face, want) * (1 - Math.exp(-dt * 14));
 
-    p.castCooldown = Math.max(0, p.castCooldown - dt);
-    p.invincible = Math.max(0, p.invincible - dt);
-    p.mana = Math.min(p.maxMana, p.mana + p.manaRegen * dt);
+    if (mouse.leftPending) { if (p.castCooldown <= 0) castSpell('left'); mouse.leftPending = false; }
+    if (mouse.rightPending) { if (p.castCooldown <= 0) castSpell('right'); mouse.rightPending = false; }
 
-    if (mouse.leftPending) {
-        if (p.castCooldown <= 0) castSpell('left');
-        mouse.leftPending = false;
-    }
-    if (mouse.rightPending) {
-        if (p.castCooldown <= 0) castSpell('right');
-        mouse.rightPending = false;
-    }
+    updateRelics(dt);
 }
 
-// ─── Menggambar Karakter Penyihir Hutan Sihir ─────────────────
-function drawPlayer() {
+// ─── Kristal XP & orb penyembuh ──────────────────────────────
+const xpGems = [];
+const healOrbs = [];
+function spawnXpGem(x, y, value, gold = 0) {
+    const a = rng(0, Math.PI * 2), s = rng(40, 120);
+    if (xpGems.length > 260) { // Gabungkan ke kristal lama agar layar tidak penuh
+        const g = pick(xpGems); g.value += value; g.gold += gold; return;
+    }
+    xpGems.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, value, gold, t: rng(0, 6), homing: false, speed: 200, pop: 1 });
+}
+function spawnHealOrb(x, y, amount = 14) {
+    healOrbs.push({ x, y, amount, t: rng(0, 6), life: 28, homing: false, speed: 180 });
+}
+function updatePickups(dt) {
     const p = player;
-    const now = Date.now();
-    ctx.save();
-    ctx.translate(p.x, p.y);
-
-    // Aura kecepatan angin & daun saat melakukan Dash
-    if (p.dashTimer > 0) {
-        ctx.save();
-        ctx.strokeStyle = '#86efac';
-        ctx.fillStyle = 'rgba(134, 239, 172, 0.28)';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.arc(0, 0, p.bodyRadius * 1.65, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
+    const pull = (o, d, r) => {
+        if (d < r) o.homing = true;
+        if (!o.homing) return;
+        const a = Math.atan2(p.y - o.y, p.x - o.x);
+        o.speed += dt * 900;
+        const s = Math.min(d, o.speed * dt);
+        o.x += Math.cos(a) * s; o.y += Math.sin(a) * s;
+    };
+    for (let i = xpGems.length - 1; i >= 0; i--) {
+        const g = xpGems[i];
+        g.t += dt; g.pop = Math.max(0, g.pop - dt * 2.4);
+        g.vx *= Math.pow(0.03, dt); g.vy *= Math.pow(0.03, dt);
+        g.x += g.vx * dt; g.y += g.vy * dt;
+        const d = dist(g, p);
+        pull(g, d, p.pickupRadius);
+        if (d < 26) {
+            SoundSystem.playXpPickup(g.value);
+            player.gold += g.gold;
+            xpGems.splice(i, 1);
+            addPlayerXp(g.value);
+        }
     }
-
-    // Bayangan oval lembut di bawah kaki penyihir
-    ctx.save();
-    ctx.scale(1, 0.45);
-    ctx.fillStyle = 'rgba(7, 26, 12, 0.42)';
-    ctx.beginPath();
-    ctx.arc(0, p.bodyRadius + 10, p.bodyRadius * 1.18, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    ctx.rotate(p.angle);
-
-    const bob = p.isMoving ? Math.sin(p.walkPhase) * 2.2 : Math.sin(now * 0.003) * 0.6;
-    const isFlashing = p.dashTimer <= 0 && p.invincible > 0 && Math.floor(now / 80) % 2 === 0;
-    const activeOrbColor = p.queue.length ? ELEMENTS[p.queue[p.queue.length - 1]].color : '#f5d97e';
-    const activeOrbGlow = p.queue.length ? ELEMENTS[p.queue[p.queue.length - 1]].glow : '#fef08a';
-
-    // ── Jubah Penyihir Berkibar di Belakang ──
-    const flutter = Math.sin(now * 0.008 + (p.isMoving ? p.walkPhase : 0)) * (p.isMoving ? 3.5 : 1.5);
-    ctx.fillStyle = isFlashing ? '#ffffff' : '#b91c1c';
-    ctx.strokeStyle = '#191418';
-    ctx.lineWidth = 2;
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-6, -8 + bob * 0.5);
-    ctx.quadraticCurveTo(-18, -11 + flutter, -24 - (p.isMoving ? 3 : 0), -4 + flutter);
-    ctx.lineTo(-19, bob);
-    ctx.lineTo(-24 - (p.isMoving ? 3 : 0), 5 - flutter * 0.8);
-    ctx.quadraticCurveTo(-18, 11 - flutter * 0.8, -6, 8 + bob * 0.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Garis tepi emas pada jubah
-    if (!isFlashing) {
-        ctx.strokeStyle = '#f5d97e';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.moveTo(-18, -7 + flutter * 0.6);
-        ctx.lineTo(-21, bob);
-        ctx.lineTo(-18, 7 - flutter * 0.5);
-        ctx.stroke();
-    }
-
-    // ── Tongkat Sihir Hutan Hidup (Tangan Kanan) ──
-    ctx.save();
-    // Batang tongkat kayu mahoni berukir
-    ctx.strokeStyle = '#4a2912';
-    ctx.lineWidth = 4.6;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(6, 7 + bob);
-    ctx.lineTo(24, 5 + bob);
-    ctx.stroke();
-
-    ctx.strokeStyle = '#8b5228';
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.moveTo(6, 7 + bob);
-    ctx.lineTo(24, 5 + bob);
-    ctx.stroke();
-
-    // Sulur hijau zamrud & daun kecil melilit tongkat
-    ctx.strokeStyle = '#4ade80';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.moveTo(11, 7.5 + bob);
-    ctx.quadraticCurveTo(15, 3.5 + bob, 19, 6.2 + bob);
-    ctx.stroke();
-
-    ctx.fillStyle = '#86efac';
-    ctx.beginPath();
-    ctx.ellipse(17, 3.5 + bob, 3.2, 1.6, -0.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Lingkaran aura kristal elemen di ujung tongkat
-    const orbAura = ctx.createRadialGradient(26.5, 4.5 + bob, 1, 26.5, 4.5 + bob, 12);
-    orbAura.addColorStop(0, activeOrbGlow);
-    orbAura.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = orbAura;
-    ctx.globalAlpha = 0.55;
-    ctx.beginPath();
-    ctx.arc(26.5, 4.5 + bob, 12, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.globalAlpha = 1;
-
-    // Penjepit emas & bola kristal bercahaya
-    ctx.fillStyle = activeOrbColor;
-    ctx.strokeStyle = '#18241b';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.arc(26.5, 4.5 + bob, 5.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Kilatan cahaya pada kristal tongkat
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(25.2, 3.2 + bob, 1.8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    // ── Tangan (Sarung Tangan Hangat dengan Manset Zamrud) ──
-    ctx.fillStyle = isFlashing ? '#ffffff' : '#ffd3b6';
-    ctx.strokeStyle = '#18241b';
-    ctx.lineWidth = 1.8;
-    ctx.beginPath();
-    ctx.arc(9, 6.5 + bob, 3.6, 0, Math.PI * 2);
-    ctx.fill(); ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(9, -6.5 + bob, 3.6, 0, Math.PI * 2);
-    ctx.fill(); ctx.stroke();
-
-    // ── Kerah Bahu Berhias Zamrud & Badan Jubah ──
-    ctx.fillStyle = isFlashing ? '#ffffff' : '#1b6b3a';
-    ctx.strokeStyle = '#142219';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.ellipse(-2, bob, p.bodyRadius * 0.96, p.bodyRadius * 0.88, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Lapisan jubah dalam berwarna merah tua
-    ctx.fillStyle = isFlashing ? '#ffffff' : '#dc2626';
-    ctx.beginPath();
-    ctx.ellipse(-1, bob, p.bodyRadius * 0.82, p.bodyRadius * 0.72, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // ── Tudung Kepala Lancip (Merah Tua dengan List Emas) ──
-    const hoodGrad = ctx.createRadialGradient(2, -3 + bob, 2, -1, bob, p.bodyRadius * 0.95);
-    hoodGrad.addColorStop(0, isFlashing ? '#ffffff' : '#f87171');
-    hoodGrad.addColorStop(0.55, isFlashing ? '#ffffff' : '#dc2626');
-    hoodGrad.addColorStop(1, isFlashing ? '#ffffff' : '#991b1b');
-
-    ctx.fillStyle = hoodGrad;
-    ctx.strokeStyle = '#142219';
-    ctx.lineWidth = 2.4;
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.arc(0, bob, p.bodyRadius * 0.78, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Ujung lancip tudung mengarah ke belakang
-    ctx.fillStyle = isFlashing ? '#ffffff' : '#b91c1c';
-    ctx.beginPath();
-    ctx.moveTo(-p.bodyRadius * 0.55, -p.bodyRadius * 0.48 + bob);
-    ctx.lineTo(-p.bodyRadius * 1.38, bob);
-    ctx.lineTo(-p.bodyRadius * 0.55, p.bodyRadius * 0.48 + bob);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Bros daun emas di puncak tudung
-    if (!isFlashing) {
-        ctx.fillStyle = '#f5d97e';
-        ctx.beginPath();
-        ctx.arc(-p.bodyRadius * 0.35, bob, 2.2, 0, Math.PI * 2);
-        ctx.fill();
-    }
-
-    // ── Bayangan Wajah Gelap di Dalam Tudung ──
-    ctx.fillStyle = '#161116';
-    ctx.beginPath();
-    ctx.arc(3.2, bob, p.bodyRadius * 0.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // ── Mata Berkilau Warna Emas-Amber ──
-    ctx.fillStyle = '#fef08a';
-    ctx.beginPath();
-    ctx.arc(5.4, -3 + bob, 2.3, 0, Math.PI * 2);
-    ctx.arc(5.4, 3 + bob, 2.3, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(6.0, -3 + bob, 1.0, 0, Math.PI * 2);
-    ctx.arc(6.0, 3 + bob, 1.0, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
-
-    // ── Antrean Elemen Melayang di Atas Kepala Pemain ──
-    if (player.queue.length > 0) {
-        drawQueueAbovePlayer();
+    for (let i = healOrbs.length - 1; i >= 0; i--) {
+        const o = healOrbs[i];
+        o.t += dt; o.life -= dt;
+        if (o.life <= 0) { healOrbs.splice(i, 1); continue; }
+        const d = dist(o, p);
+        if (p.hp < p.maxHp) pull(o, d, p.pickupRadius * 0.85); else o.homing = false;
+        if (d < 28 && p.hp < p.maxHp) {
+            healPlayer(o.amount);
+            SoundSystem.playHealPickup();
+            healOrbs.splice(i, 1);
+        }
     }
 }
 
-// ─── Gambar Antrean Elemen di Atas Kepala Pemain ─────────────
-function drawQueueAbovePlayer() {
+// Sekitar 20 level dalam 10 menit: lebih jarang, tetapi tiap kartu terasa
+function xpNeed(lv) { return Math.floor(24 * Math.pow(1.27, lv - 1) + (lv - 1) * 44); }
+let pendingLevelUps = 0;
+function addPlayerXp(amount) {
     const p = player;
-    const total = p.queue.length;
-    const gap = 30;
-    const sz = 24;
-    const startX = p.x - ((total - 1) * gap) / 2;
-    const baseY = p.y - p.bodyRadius - 44;
-
-    for (let i = 0; i < total; i++) {
-        const el = ELEMENTS[p.queue[i]];
-        const x = startX + i * gap;
-        const bob = Math.sin(Date.now() * 0.005 + i * 1.5) * 3;
-        const y = baseY + bob;
-
-        ctx.save();
-        // Aura luar lembut sesuai warna elemen
-        ctx.globalAlpha = 0.35;
-        ctx.fillStyle = el.glow;
-        ctx.beginPath();
-        ctx.arc(x, y, sz / 2 + 4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = 1;
-
-        // Badan medali antrean elemen
-        const medGrad = ctx.createRadialGradient(x - 3, y - 3, 2, x, y, sz / 2);
-        medGrad.addColorStop(0, el.glow);
-        medGrad.addColorStop(1, el.color);
-        ctx.fillStyle = medGrad;
-        ctx.strokeStyle = '#fef08a';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(x, y, sz / 2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.strokeStyle = '#112217';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        ctx.arc(x, y, sz / 2 + 1.5, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Ikon elemen tajam di dalam medali
-        drawElementIcon(x, y, 7, el, 1.0, '#ffffff');
-
-        // Label angka tombol di bawah medali
-        ctx.fillStyle = '#fef3c7';
-        ctx.font = '800 10px "Plus Jakarta Sans", "Segoe UI", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.strokeStyle = '#0d2214';
-        ctx.lineWidth = 3.2;
-        ctx.lineJoin = 'round';
-        ctx.strokeText(`[${el.key}]`, x, y + sz / 2 + 12);
-        ctx.fillText(`[${el.key}]`, x, y + sz / 2 + 12);
-
-        ctx.restore();
-    }
-
-    // Indikator waktu tunggu (cooldown) mantra di atas antrean elemen
-    if (typeof getSpellKey === 'function' && typeof getSpellCooldown === 'function') {
-        const key = getSpellKey(p.queue);
-        const cd = key ? getSpellCooldown(key) : 0;
-        if (cd > 0) {
-            const badgeW = 68, badgeH = 18;
-            const badgeX = p.x - badgeW / 2;
-            const badgeY = baseY - 25;
-
-            ctx.save();
-            ctx.fillStyle = 'rgba(185, 28, 28, 0.94)';
-            ctx.strokeStyle = '#fef08a';
-            ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            ctx.roundRect(badgeX, badgeY, badgeW, badgeH, 5);
-            ctx.fill(); ctx.stroke();
-
-            ctx.fillStyle = '#ffffff';
-            ctx.font = '800 9.5px "Plus Jakarta Sans", "Segoe UI", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(`⏳ ${cd.toFixed(1)}s`, p.x, badgeY + 12.5);
-            ctx.restore();
-        }
+    p.xp += amount * p.xpMult;
+    while (p.xp >= p.nextXp) {
+        p.xp -= p.nextXp;
+        p.level++;
+        p.nextXp = xpNeed(p.level);
+        p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.15);
+        p.mana = Math.min(p.maxMana, p.mana + p.maxMana * 0.5);
+        pendingLevelUps++;
+        SoundSystem.playLevelUp();
+        spawnBurst(p.x, p.y, '#f6c445', 30, 200, 6, 0.7);
+        ringFx(p.x, p.y, 120, '#f6c445', 0.5);
     }
 }
 
-// ─── Penggambar Ikon Vektor untuk 4 Elemen ───────────────────
-function drawElementIcon(x, y, r, el, alpha = 1, iconColor = null) {
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = iconColor || el.color;
-    ctx.strokeStyle = '#112217';
-    ctx.lineWidth = 1.8;
-    ctx.lineJoin = 'round';
+// ─── Interaksi: peti, altar, kendi ───────────────────────────
+function chestPrice() { return Math.round(30 * Math.pow(1.24, player.chestsOpened)); }
 
-    if (el.icon === 'triangle') {
-        // Ikon Api (Nyala Api)
-        ctx.beginPath();
-        ctx.moveTo(x, y - r * 1.05);
-        ctx.quadraticCurveTo(x + r * 0.95, y + r * 0.1, x + r * 0.85, y + r * 0.78);
-        ctx.lineTo(x - r * 0.85, y + r * 0.78);
-        ctx.quadraticCurveTo(x - r * 0.95, y + r * 0.1, x, y - r * 1.05);
-        ctx.closePath();
-        ctx.fill();
-        if (!iconColor) {
-            ctx.stroke();
-            ctx.fillStyle = '#ffeaa7';
-            ctx.beginPath();
-            ctx.moveTo(x, y - r * 0.35);
-            ctx.lineTo(x + r * 0.42, y + r * 0.58);
-            ctx.lineTo(x - r * 0.42, y + r * 0.58);
-            ctx.closePath();
-            ctx.fill();
-        }
-    } else if (el.icon === 'drop' || el.icon === 'circle') {
-        // Ikon Air (Tetesan Air Mengkilap)
-        ctx.beginPath();
-        ctx.arc(x, y + r * 0.18, r * 0.78, 0, Math.PI);
-        ctx.lineTo(x, y - r * 1.05);
-        ctx.closePath();
-        ctx.fill();
-        if (!iconColor) {
-            ctx.stroke();
-            ctx.fillStyle = '#e0f2fe';
-            ctx.beginPath();
-            ctx.arc(x - r * 0.24, y + r * 0.25, r * 0.22, 0, Math.PI * 2);
-            ctx.fill();
-        }
-    } else if (el.icon === 'square') {
-        // Ikon Tanah (Kristal Batu)
-        ctx.beginPath();
-        ctx.roundRect(x - r * 0.82, y - r * 0.82, r * 1.64, r * 1.64, 3);
-        ctx.fill();
-        if (!iconColor) {
-            ctx.stroke();
-            ctx.fillStyle = '#f6e58d';
-            ctx.beginPath();
-            ctx.moveTo(x - r * 0.45, y - r * 0.45);
-            ctx.lineTo(x + r * 0.45, y - r * 0.45);
-            ctx.lineTo(x, y);
-            ctx.closePath();
-            ctx.fill();
-        }
-    } else if (el.icon === 'bolt') {
-        // Ikon Petir (Halilintar)
-        ctx.beginPath();
-        ctx.moveTo(x + r * 0.35, y - r);
-        ctx.lineTo(x - r * 0.32, y - r * 0.02);
-        ctx.lineTo(x + r * 0.32, y - r * 0.02);
-        ctx.lineTo(x - r * 0.35, y + r);
-        ctx.lineTo(x + r * 0.18, y + r * 0.08);
-        ctx.lineTo(x - r * 0.24, y + r * 0.08);
-        ctx.closePath();
-        ctx.fill();
-        if (!iconColor) ctx.stroke();
+let nearby = null; // Benda yang bisa diinteraksi saat ini (untuk petunjuk di HUD)
+function updateInteractables(dt) {
+    const p = player;
+    nearby = null;
+    for (const c of props.chests) {
+        c.born = Math.min(1, c.born + dt * 2);
+        if (c.opened) { c.openT = Math.min(1, c.openT + dt * 3); continue; }
+        if (dist(c, p) < 62 && Math.abs(p.z - groundH(c.x, c.y) - c.lift) < 1.6) nearby = { type: 'chest', ref: c };
     }
-    ctx.restore();
+    for (const al of props.altars) {
+        const d = dist(al, p);
+        if (al.kind === 'rakus') { if (!al.used && d < 80) nearby = nearby || { type: 'rakus', ref: al }; continue; }
+        if (al.kind === 'berkah' && !al.used) {
+            if (d < 105) {
+                al.charge = Math.min(1, al.charge + dt / 3.2);
+                nearby = nearby || { type: 'berkah', ref: al };
+                if (al.charge >= 1) {
+                    al.used = true;
+                    ringFx(al.x, al.y, 170, '#f6c445', 0.6);
+                    openBlessing();
+                }
+            } else al.charge = Math.max(0, al.charge - dt * 0.35);
+        } else if (al.kind === 'tantangan') {
+            if (al.active) {
+                if (al.active.every(e => e.dead)) {
+                    al.active = null;
+                    dropChestNear(al.x, al.y);
+                    UI.banner('Challenge complete', 'A free chest appeared.', '#f6c445', 3.5);
+                    SoundSystem.playScrollDrop();
+                }
+            } else if (!al.used && d < 80) nearby = nearby || { type: 'tantangan', ref: al };
+        }
+    }
+    for (const k of props.pots) {
+        if (!k.broken && dist(k, p) < 34 && p.air < 1.2) breakPot(k);
+    }
 }
-
+// Peti baru muncul berkala supaya koin selalu berguna
+function restockChests() {
+    if (props.chests.filter(c => !c.opened).length >= 26) return;
+    for (let i = 0; i < 2; i++) {
+        const a = rng(0, 6.28), d = rng(400, WORLD_W / 2 - 500);
+        const p = nearFree(WORLD_W / 2 + Math.cos(a) * d, WORLD_H / 2 + Math.sin(a) * d, 26);
+        addChest(p.x, p.y, false, rng(0, 6.28));
+        props.chests[props.chests.length - 1].born = 0;
+    }
+}
+function dropChestNear(x, y, boss = false) {
+    for (let k = 0; k < 40; k++) {
+        const a = rng(0, 6.28), d = rng(60, 130);
+        const cx = x + Math.cos(a) * d, cy = y + Math.sin(a) * d;
+        if (!isWallBox(cx, cy, 24)) { addChest(cx, cy, true, rng(0, 6.28), 0, boss); return; }
+    }
+    addChest(player.x, player.y, true, 0, 0, boss);
+}
+function breakPot(k) {
+    k.broken = true;
+    SoundSystem.playPot();
+    spawnBurst(k.x, k.y, '#b5532f', 14, 150, 6, 0.5, 'square');
+    const r = Math.random();
+    if (r < 0.18) spawnHealOrb(k.x, k.y, 16);
+    else for (let i = 0; i < 3; i++) spawnXpGem(k.x, k.y, 2 + Math.floor(wave.number * 0.7), rngI(2, 4));
+}
+function openChest(ref) {
+    ref.opened = true;
+    spawnBurst(ref.x, ref.y, '#f6c445', 34, 220, 6, 0.8);
+    SoundSystem.playUpgradeSelect(true);
+    const evo = ref.boss && readyEvolutions()[0];
+    if (evo) { // Peti bos: racikan yang sudah siap langsung berevolusi
+        player.spellMods[evo].evo = true;
+        UI.banner(EVOLUSI[evo].name, EVOLUSI[evo].desc, RARITY.legenda.color, 4.5, true);
+        SoundSystem.playScrollUnlock();
+    }
+    giveRelic(rollRelic(ref.boss || ref.lift > 2 ? 2 : 0));
+}
+function interact() {
+    if (!nearby) return;
+    const { type, ref } = nearby;
+    if (type === 'chest') {
+        const cost = ref.free ? 0 : chestPrice();
+        if (player.gold < cost) {
+            UI.toast(`You need ${cost} gold`, 'warn');
+            SoundSystem.playError();
+            return;
+        }
+        player.gold -= cost;
+        if (!ref.free) player.chestsOpened++;
+        openChest(ref);
+    } else if (type === 'gate') travel();
+    else if (type === 'rakus') {
+        ref.used = true;
+        player.rakus++;
+        recomputeStats();
+        ringFx(ref.x, ref.y, 260, '#ffb52e', 0.7);
+        doShake(5, 0.3);
+        SoundSystem.playWaveStart(true);
+        UI.banner('Greed', 'Tougher enemies. More XP and luck.', '#ffb52e', 3.5);
+    } else if (type === 'tantangan') {
+        ref.used = true;
+        ref.active = [];
+        const pool = ['goblin', 'skeleton', 'swarm', ...(wave.number >= 3 ? ['golem', 'wizard'] : []), ...(wave.number >= 5 ? ['charger', 'wraith'] : [])];
+        const n = 4 + Math.floor(wave.number / 3);
+        for (let i = 0; i < n; i++) {
+            const a = (i / n) * Math.PI * 2;
+            const pos = nearFree(ref.x + Math.cos(a) * 190, ref.y + Math.sin(a) * 190);
+            const e = spawnEnemy(pick(pool), pos.x, pos.y, { isElite: true });
+            if (e) ref.active.push(e);
+        }
+        UI.banner('Challenge', 'Kill all the elites.', '#ff5a36', 3);
+        SoundSystem.playWaveStart(true);
+        doShake(5, 0.3);
+    }
+}
+function nearFree(x, y, rad = 22) {
+    for (let k = 0; k < 40; k++) {
+        const a = k * 2.4, d = k * 7;
+        const nx = clamp(x + Math.cos(a) * d, TILE * 5, WORLD_W - TILE * 5), ny = clamp(y + Math.sin(a) * d, TILE * 5, WORLD_H - TILE * 5);
+        if (!isWallBox(nx, ny, rad)) return { x: nx, y: ny };
+    }
+    return { x, y };
+}

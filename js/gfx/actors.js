@@ -40,11 +40,12 @@ function drawEnemies() {
         if (A.n >= A.cap) continue;
         const i = A.n++;
         // Gerak patah-patah ala boneka kayu
-        const ph = Math.floor(e.phase * 1.9) / 1.9, still = e.stunTimer > 0;
+        const ph = Math.floor(e.phase * 1.9) / 1.9, still = e.stunTimer > 0 || e.fuse > 0;
         const b = e.born < 1 ? 1 + Math.sin(e.born * Math.PI) * 0.25 : 1, grow = smooth(e.born * 1.4) * b;
         let hop = still ? 0 : Math.abs(Math.sin(ph)) * 0.13, lean = -e.flash * 0.22, roll = still ? Math.sin(t * 40) * 0.05 : Math.sin(ph) * 0.09, sy = 1;
         if (e.type === 'swarm') { hop = 0.25 + Math.sin(e.phase * 0.6) * 0.22; roll = 0; }
         else if (e.type === 'wraith') { hop = 0.2 + Math.sin(t * 2.6 + e.id) * 0.13; roll = Math.sin(t * 1.7 + e.id) * 0.08; }
+        else if (e.type === 'toad') hop *= 3;
         else if (e.type === 'golem' || e.isBoss) { roll *= 0.5; hop *= 0.8; }
         if (e.chargePrep > 0) { lean = 0.16; hop = 0; roll = Math.sin(t * 50) * 0.06; }
         if (e.chargeActive > 0) lean = -0.18;
@@ -53,7 +54,7 @@ function drawEnemies() {
         _o.m.compose(_o.p.set(toX(e.x), e.h + hop * e.size - (1 - smooth(e.born * 1.4)) * 0.6, toZ(e.y)), _o.q.setFromEuler(_o.e.set(roll, -e.angle, lean)), _o.s.set(s, s * sy, s));
         _o.m.toArray(A.m.instanceMatrix.array, i * 16);
         A.anim.array.set([ph, still ? 0 : 1, e.flash * 0.85, 0], i * 4);
-        const c = still ? TINT.stun : e.slowTimer > 0 && e.slowFactor < 0.95 ? TINT.slow : e.burnTimer > 0 ? TINT.burn : e.wet > 0 ? TINT.wet : TINT.normal;
+        const c = e.frozen > 0 ? TINT.slow : still ? TINT.stun : e.slowTimer > 0 && e.slowFactor < 0.95 ? TINT.slow : e.burnTimer > 0 ? TINT.burn : e.wet > 0 ? TINT.wet : TINT.normal;
         A.m.instanceColor.array.set(c, i * 3);
         drawEnemyExtras(e, t);
     }
@@ -75,53 +76,64 @@ function drawEnemyExtras(e, t) {
     }
     if (e.shieldElement) {
         const c = ELEMENTS[e.shieldElement].color;
-        for (let k = 0; k < 3; k++) { const a = t * 2.2 + k * 2.094; put('oct*', x + Math.cos(a) * 0.95, e.h + 1 + Math.sin(t * 3 + k) * 0.15, z + Math.sin(a) * 0.95, 0.12, 0.2, 0.12, c, a); }
-        glow(x, e.h + 1, z, 2.4, c, 0.2);
+        const q = e.isBoss ? 3.4 : 1, n = e.isBoss ? 5 : 3;
+        for (let k = 0; k < n; k++) { const a = t * 2.2 / q ** 0.5 + k / n * 6.283; put('oct*', x + Math.cos(a) * 0.95 * q, e.h + q + Math.sin(t * 3 + k) * 0.15, z + Math.sin(a) * 0.95 * q, 0.12 * q, 0.2 * q, 0.12 * q, c, a); }
+        glow(x, e.h + q, z, 2.4 * q, c, 0.2);
     }
-    if (e.stunTimer > 0) for (let k = 0; k < 3; k++) { const a = t * 5 + k * 2.094; put('oct*', x + Math.cos(a) * 0.4 * e.size, e.h + e.tall + 0.15, z + Math.sin(a) * 0.4 * e.size, 0.08, 0.08, 0.08, '#ffe77a', a); }
+    if (e.frozen > 0) put('box~', x, e.h + e.tall * 0.5, z, e.radius / U * 2.3, e.tall * 1.1, e.radius / U * 2.3, '#bfeaff', e.id);
+    else if (e.stunTimer > 0) for (let k = 0; k < 3; k++) { const a = t * 5 + k * 2.094; put('oct*', x + Math.cos(a) * 0.4 * e.size, e.h + e.tall + 0.15, z + Math.sin(a) * 0.4 * e.size, 0.08, 0.08, 0.08, '#ffe77a', a); }
     if (e.burnTimer > 0) glow(x + Math.sin(t * 13 + e.id) * 0.15, e.h + e.tall * 0.6, z, 1.7, '#ff7a2d', 0.3);
     if (e.wet > 0) for (let k = 0; k < 2; k++) { const q = (t * 1.1 + k * 0.5 + e.id * 0.37) % 1, a = e.id + k * 3.1; put('oct*', x + Math.cos(a) * 0.4 * e.size, e.h + e.tall * (1 - q), z + Math.sin(a) * 0.4 * e.size, 0.05, 0.11, 0.05, '#8fd3ff'); }
-    if (e.chargePrep > 0) decalLine(e.x, e.y, e.x + Math.cos(e.chargeAngle) * 300, e.y + Math.sin(e.chargeAngle) * 300, 40, '#ff3b22', 0.65 * (1 - e.chargePrep), 0.05);
+    if (e.chargePrep > 0) { const L = e.isBoss ? 480 : 300; decalLine(e.x, e.y, e.x + Math.cos(e.chargeAngle) * L, e.y + Math.sin(e.chargeAngle) * L, e.isBoss ? 92 : 40, '#ff3b22', 0.75 * (1 - e.chargePrep), e.isBoss ? 0.35 : 0.05); }
+    if (e.fuse > 0) { decal(e.x, e.y, 88, 95, '#ff3b22', 0.9, 0.9, 26); decalDisc(e.x, e.y, 95 * (1 - e.fuse / 0.6), '#ff5a36', 0.2, 0.5, 22); }
+    if (e.type === 'imp') glow(x, e.h + 1.3, z, 1.8, '#ff7a2d', 0.4);
     if (e.type === 'wizard') glow(x + Math.cos(e.angle + 0.96) * 0.6, e.h + 1.9, z + Math.sin(e.angle + 0.96) * 0.6, 1.1 + (e.castT || 0), '#d77bff', 0.55);
     if (e.isBoss) {
         glow(x, e.h + e.tall * 0.55, z, 7, e.color, 0.16 + Math.sin(t * 3) * 0.04);
         decal(e.x, e.y, r * 1.25, r * 1.5, e.color, 0.6, 0, 26);
-        if (e.hp < e.maxHp * 0.35) { decal(e.x, e.y, r * 1.5, r * (1.9 + Math.sin(t * 9) * 0.12), '#ff3b22', 0.55, 0, 26); if (Math.random() < 0.4) spawnFire(e.x + rng(-r, r), e.y + rng(-r, r), 1); }
+if (e.phaseB > 1) { decal(e.x, e.y, r * 1.5, r * (1.9 + Math.sin(t * 9) * 0.12), '#ff3b22', 0.3 * e.phaseB - 0.2, 0, 26); if (Math.random() < 0.2 * (e.phaseB - 1)) spawnFire(e.x + rng(-r, r), e.y + rng(-r, r), 1); }
+        // Zirah granit terlihat mengitari badan selama belum basah
+        if (e.type === 'boss_earth' && !(e.wet > 0)) for (let k = 0; k < 7; k++) { const a = t * 0.9 + k * 0.898; put('ico', x + Math.cos(a) * 2.6, e.h + 1.6 + (k % 3) * 1.1, z + Math.sin(a) * 2.6, 0.5, 0.62, 0.34, '#8a7a68', -a); }
+        if (e.pull > 0) for (let k = 0; k < 4; k++) { const q = 1 - (t * 0.9 + k * 0.25) % 1; decal(e.x, e.y, 560 * q * 0.95, 560 * q, '#7cc4ff', 0, (1 - q) * 0.8, 44); }
     }
 }
 
 // ─── Penyihir ────────────────────────────────────────────────
 const Hero = {};
-function initHero() {
-    const g = Hero.g = new THREE.Group(), body = Hero.body = new THREE.Group();
+function initHero() { Hero.v = new THREE.Vector3(); Hero.lag = 0; buildHero(HERO().id); }
+function buildHero(id) {
+    if (Hero.id === id) return;
+    if (Hero.g) { scene.remove(Hero.g); Hero.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+    Hero.id = id;
+    const c = HEROES[id].look, g = Hero.g = new THREE.Group(), body = Hero.body = new THREE.Group();
+    Hero.wide = { terra: 1.16, volt: 0.93 }[id] || 1;
     const part = (geo, parent, x, y, z) => {
         const pv = new THREE.Group(); pv.position.set(x, y, z);
         const m = new THREE.Mesh(geo, MAT.player), o = new THREE.Mesh(geo, MAT.outline); m.castShadow = true;
         pv.add(m, o); parent.add(pv); return pv;
     };
-    part(WITCH.body(), body, 0, 0, 0);
-    Hero.head = part(WITCH.head(), body, 0, 1.24, 0);
+    part(WITCH.body(c), body, 0, 0, 0);
+    Hero.head = part(WITCH.head(c, id), body, 0, 1.24, 0);
     Hero.l1 = part(WITCH.leg(), g, 0, 0.46, 0.15); Hero.l2 = part(WITCH.leg(), g, 0, 0.46, -0.15);
-    Hero.aR = part(WITCH.arm(), body, 0.02, 1.12, 0.34); Hero.aL = part(WITCH.arm(), body, 0.02, 1.12, -0.34);
+    Hero.aR = part(WITCH.arm(c), body, 0.02, 1.12, 0.34); Hero.aL = part(WITCH.arm(c), body, 0.02, 1.12, -0.34);
     Hero.staff = part(WITCH.staff(), Hero.aR, 0.02, -0.5, 0.02);
     Hero.orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.14, 1), new THREE.MeshBasicMaterial({ color: '#ffd84a' })); Hero.orb.position.y = 1.15; Hero.staff.add(Hero.orb);
     // Jubah bermotif matahari, melambai mengikuti gerak
     Hero.capeG = new THREE.PlaneGeometry(0.95, 1.12, 5, 7);
-    const cm = new THREE.MeshLambertMaterial({ map: TEX.cape, side: THREE.DoubleSide });
+    const cm = new THREE.MeshLambertMaterial({ map: TEX.capes[id], side: THREE.DoubleSide });
     Hero.cape = new THREE.Mesh(Hero.capeG, cm); Hero.cape.castShadow = true; body.add(Hero.cape);
     g.add(body); scene.add(g);
-    Hero.v = new THREE.Vector3(); Hero.lag = 0;
 }
 
 function drawHero(dt) {
     const p = player, t = GFX.t, H = Hero, menu = gameState === 'start';
-    if (menu) { Object.assign(p, { x: WORLD_W / 2, y: WORLD_H / 2, z: groundH(WORLD_W / 2, WORLD_H / 2) + 0.05, face: 1.1 + Math.sin(t * 0.5) * 0.25, grounded: true, moveBlend: 0, vx: 0, vy: 0 }); p.queue = ['1', '2', '4']; }
+    if (menu) { Object.assign(p, { x: WORLD_W / 2, y: WORLD_H / 2, z: groundH(WORLD_W / 2, WORLD_H / 2) + 0.05, face: 1.1 + Math.sin(t * 0.5) * 0.25, grounded: true, moveBlend: 0, vx: 0, vy: 0 }); const k = HERO().el; p.queue = [k, k, k]; }
     const blink = p.invincible > 0 && p.dashTimer <= 0 && p.hurtFlash > 0 && Math.floor(t * 18) % 2;
     const w = Math.sin(p.walkPhase), mv = p.moveBlend, air = !p.grounded, spd = Math.hypot(p.vx, p.vy) / p.speed;
     H.g.position.set(toX(p.x), p.z + Math.abs(w) * 0.07 * mv, toZ(p.y));
     H.g.rotation.y = -p.face;
     const sq = p.landT || 0, st = air ? clamp(p.vz * 0.012, -0.08, 0.12) : 0;
-    H.g.scale.set(1.12 * (1 + sq * 0.16 - st), 1.12 * (1 - sq * 0.2 + st), 1.12 * (1 + sq * 0.16 - st));
+    H.g.scale.set(1.12 * H.wide * (1 + sq * 0.16 - st), 1.12 * (1 - sq * 0.2 + st), 1.12 * H.wide * (1 + sq * 0.16 - st));
     const lean = p.dashTimer > 0 ? 0.6 : 0.16 * Math.min(1, spd) * (p.castAnim > 0.05 ? 0.3 : 1);
     H.body.rotation.z = lerp(H.body.rotation.z, -lean, 1 - Math.exp(-dt * 14));
     H.body.rotation.x = w * 0.05 * mv;
@@ -153,6 +165,7 @@ function drawHero(dt) {
         const an = t * 2.4 + i * 2.094, x = toX(p.x) + Math.cos(an) * 0.62, z = toZ(p.y) + Math.sin(an) * 0.62, y = p.z + 2.35 + Math.sin(t * 3 + i) * 0.06;
         put('oct*', x, y, z, 0.13, 0.18, 0.13, ELEMENTS[k].glow, an); glow(x, y, z, 1.15, ELEMENTS[k].color, 0.7);
     });
+    if (p.guardT > 0) for (let i = 0; i < 6; i++) { const a = t * 1.6 + i * 1.047; put('ico', toX(p.x) + Math.cos(a) * 1.15, p.z + 0.9 + (i % 2) * 0.5, toZ(p.y) + Math.sin(a) * 1.15, 0.24, 0.32, 0.18, '#a58a62', -a); }
     if (p.shield > 0) put('ball~', toX(p.x), p.z + 0.95, toZ(p.y), 1.05, 1.2, 1.05, '#f3e9d2');
     if (!GFX.level || air) decalDisc(p.x, p.y, 17, '#000000', 0.4, 0, 14);
     if (p.dashTimer > 0) { const X = toX(p.x), Z = toZ(p.y); for (const h of [0.5, 1.0, 1.5]) ribbon([X, p.z + h, Z, X - p.dashDirX * 2.6, p.z + h, Z - p.dashDirY * 2.6], 0.34, 0, '#ffd98a', 0.5, 0); }

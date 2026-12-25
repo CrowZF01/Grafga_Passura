@@ -43,6 +43,7 @@ function dropElementPuddle(x, y, el, radius, dur, dmg) { spawnPuddle(x, y, radiu
 let effectDepth = 0; // Rem agar reaksi tidak memicu dirinya sendiri tanpa henti
 function onSpellHit(e, meta, dmg) {
     const key = meta.spellKey, has = k => key.includes(k), R = player.reaksi;
+    const base = dmg / player.damageMult; // hitEnemy mengalikan damageMult lagi, jadi mulai dari angka dasarnya
     const wet = e.wet > 0, burning = e.burnTimer > 0.2, stunned = e.stunTimer > 0;
 
     if (effectDepth < 2 && gameTime - (e.reactT || -9) > 0.7) {
@@ -51,7 +52,7 @@ function onSpellHit(e, meta, dmg) {
         if (R.uap && wet && has('1')) {
             const m = aktifMult(R.uap), r = 105 * player.aoeMult;
             go('#fff1e0'); e.wet = 0; ringFx(e.x, e.y, r, '#ffe3cf', 0.4);
-            hurtAround(e.x, e.y, r, (24 + dmg * 0.5) * m, '#ffe3cf', null, { push: 200 });
+            hurtAround(e.x, e.y, r, (24 + base * 0.5) * m, '#ffe3cf');
         } else if (R.hantar && wet && has('4') && gameTime - (player.hantarT || -9) > 0.35) {
             player.hantarT = gameTime;
             const m = aktifMult(R.hantar); let n = 0;
@@ -59,7 +60,7 @@ function onSpellHit(e, meta, dmg) {
             for (const o of enemies) {
                 if (o.dead || o === e || !(o.wet > 0) || dist(o, e) > 340 || n >= 8) continue;
                 n++; lightningFlashes.push({ x1: e.x, y1: e.y, x2: o.x, y2: o.y, color: '#9fd0ff', life: 0.2, maxLife: 0.2 });
-                hitEnemy(o, (18 + dmg * 0.6) * m, '#9fd0ff', { isDot: true }); applyStun(o, 0.4);
+                hitEnemy(o, (18 + base * 0.6) * m, '#9fd0ff', { isDot: true }); applyStun(o, 0.4);
             }
         } else if (R.bara && burning && has('4')) {
             const left = e.burnTimer * 2 * (5 + wave.number * 0.6);
@@ -67,16 +68,25 @@ function onSpellHit(e, meta, dmg) {
             hurtAround(e.x, e.y, 66 * player.aoeMult, (left * 0.7 + 14) * aktifMult(R.bara), '#ff9a3d', null);
         } else if (R.lumpur && wet && has('3')) {
             go('#a67c4e'); e.wet = 0; applyStun(e, 1.2 * aktifMult(R.lumpur));
-            dropElementPuddle(e.x, e.y, '3', 62, 3.2, 7 * aktifMult(R.lumpur) * player.damageMult);
+            dropElementPuddle(e.x, e.y, '3', 62, 3.2, 7 * aktifMult(R.lumpur));
         } else if (R.magnet && stunned && has('4')) {
             go('#d9bcff');
-            hitEnemy(e, dmg * aktifMult(R.magnet) / player.damageMult, '#d9bcff', { isDot: true });
+            hitEnemy(e, base * aktifMult(R.magnet), '#d9bcff', { isDot: true });
         }
         effectDepth--;
     }
 
-    // Status elemen
-    if (has('2')) e.wet = 5;
+    // Status & sifat elemen
+    if (has('2')) {
+        if (wet && Math.random() < sf('beku')) { applyStun(e, 1.5); if (!e.isBoss) e.frozen = 1.5; }
+        e.wet = 5;
+    }
+    if (has('4') && Math.random() < sf('lumpuh')) applyStun(e, 0.7);
+    if (sf('getar') && has('3') && !effectDepth && !meta.child && gameTime - (player.getarT || -9) > 0.35) {
+        player.getarT = gameTime; effectDepth++;
+        ringFx(e.x, e.y, 95, '#d9a25a', 0.3); hurtAround(e.x, e.y, 95, base * sf('getar'), '#d9a25a', e);
+        effectDepth--;
+    }
 
     if (meta.child || effectDepth) return;
     const list = player.sisip[key];
@@ -96,6 +106,15 @@ function onSpellHit(e, meta, dmg) {
 function onSpellKill(e, meta) {
     const R = player.reaksi;
     if (R.lahar && e.burnTimer > 0) dropElementPuddle(e.x, e.y, '1', 34 + 6 * R.lahar, 3.2, 9 * aktifMult(R.lahar));
+    if (e.burnTimer > 0 && sf('hangat') && gameTime - (player.hangatT || -9) > 0.4) { player.hangatT = gameTime; healPlayer(sf('hangat'), false); }
+    if (e.stunTimer > 0 && sf('runcing') && !(meta && meta.runcing)) {
+        const n = Math.round(sf('runcing')), a0 = rng(0, 6.28);
+        for (let i = 0; i < n && spells.length < 220; i++) spells.push({
+            kind: 'projectile', x: e.x, y: e.y, angle: a0 + i * 6.283 / n, speed: 520, damage: 26 + wave.number * 2, radius: 7, hitRadius: 24, visual: 'stone_shard', color: '#d9a25a', glow: '#ffd08a',
+            pierce: false, maxHits: 1, life: 0.42, hit: new Set([e.id]), trail: [], animTime: 0, bounces: 0, runcing: true, child: true, alt: 1,
+        });
+    }
+    if (meta && meta.spellKey && meta.spellKey.includes('3')) player.gold += Math.round(sf('emas'));
     if (!meta || !meta.spellKey || meta.child) return;
     masterRecipe(meta.spellKey, 0.35);
     const s = (player.sisip[meta.spellKey] || []).find(q => q.id === 'pecah');
@@ -120,7 +139,7 @@ function masterRecipe(k, n) {
 
 // ─── Gerak ───────────────────────────────────────────────────
 let bayangan = null;
-function lastElement() { const p = player; return p.queue.length ? p.queue[p.queue.length - 1] : p.lastOrder ? p.lastOrder[p.lastOrder.length - 1] : '1'; }
+function lastElement() { const p = player; return p.queue.length ? p.queue[p.queue.length - 1] : p.lastOrder ? p.lastOrder[p.lastOrder.length - 1] : HEROES[p.hero].el; }
 function onDash() { if (player.gerak.bayang) bayangan = { x: player.x, y: player.y, z: player.z, face: player.face, t: 3.2 }; }
 function onDashStep(dt) {
     const lv = player.gerak.jejak;
@@ -143,6 +162,10 @@ function updateEffects(dt) {
     for (const e of enemies) {
         if (e.wet > 0) e.wet -= dt;
         if (!e.fly && isWater(e.x, e.y)) e.wet = Math.max(e.wet || 0, 1.5);
+        if (!e.fly && !e.isBoss && e.type !== 'imp' && isLava(e.x, e.y)) e.burnTimer = Math.max(e.burnTimer, 0.8);
     }
+    // Lava melukai siapa pun yang menginjaknya, kecuali Imp
+    p.lavaT = Math.max(0, p.lavaT - dt);
+    if (p.air < 0.25 && p.lavaT <= 0 && isLava(p.x, p.y)) { p.lavaT = 0.5; damagePlayer(11 * DIFF().dmg); spawnFire(p.x, p.y, 6); }
     p.inWater = p.air < 0.3 && isWater(p.x, p.y);
 }

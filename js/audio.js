@@ -1,5 +1,5 @@
 // ============================================================
-//  PASSURA: Arena Hutan Sihir — js/audio.js
+//  PASSURA 3D — js/audio.js
 //  Mesin Audio Prosedural Web Audio: Musik Latar Adaptif & Efek Suara
 // ============================================================
 
@@ -452,7 +452,7 @@ const SoundSystem = (() => {
             } else if (gameState === 'paused' || gameState === 'upgrade') {
                 desiredMood = (typeof wave !== 'undefined' && wave.bossWave && enemies.some(e => !e.dead && e.isBoss)) ? 'boss' : 'forest';
                 desiredDuck = 0.32;
-            } else if (gameState === 'dead') {
+            } else if (gameState === 'dead' || gameState === 'victory') {
                 desiredMood = 'menu';
                 desiredDuck = 0.22;
             } else {
@@ -674,7 +674,21 @@ const SoundSystem = (() => {
         playTone(880, 1174.66, 0.16, 'triangle', 0.11, 0.01, 4200, null, 0.05);
     }
 
+    function playJump() {
+        if (!canPlay('jump', 0.08)) return;
+        playTone(260, 520, 0.13, 'sine', 0.13, 0.005, 2600);
+        playNoise(0.08, 'bandpass', 900, 1500, 1.2, 0.07);
+    }
+
+    function playPot() {
+        if (!canPlay('pot', 0.05)) return;
+        playNoise(0.12, 'highpass', 2600, 1400, 1.1, 0.16);
+        playTone(980, 420, 0.08, 'triangle', 0.12, 0.003, 3600);
+    }
+
     return {
+        playJump,
+        playPot,
         unlock,
         update,
         isMuted,

@@ -96,6 +96,41 @@ const CARD_ICON = {
 };
 const cardSvg = id => svgTag(CARD_ICON[id]());
 
+// Ikon sifat elemen. c = warna elemen, g = warna terangnya
+const _api = (x, y, k, c) => `<path transform="translate(${x} ${y}) scale(${k})" d="M2 -44C8 -24 28 -14 28 12C28 32 15 44 0 44C-15 44 -28 32 -28 14C-28 0 -18 -6 -16 -20C-8 -14 -5 -8 -5 -2C2 -12 4 -28 2 -44Z" fill="${c}"/>`;
+const _tetes = (x, y, k, c) => `<path transform="translate(${x} ${y}) scale(${k})" d="M0 -42C16 -16 28 -2 28 16C28 32 15 42 0 42C-15 42 -28 32 -28 16C-28 -2 -16 -16 0 -42Z" fill="${c}"/>`;
+const _petir = (x, y, k, c) => `<path transform="translate(${x} ${y}) scale(${k})" d="M10 -46L-30 8L-6 8L-16 46L32 -10L4 -10Z" fill="${c}"/>`;
+const _batu = (x, y, k, c) => `<path transform="translate(${x} ${y}) scale(${k})" d="M-20 -34L16 -40L40 -8L32 30L-14 40L-40 10Z" fill="${c}"/>`;
+const _kepala = (x, y, k, c) => `<g transform="translate(${x} ${y}) scale(${k})"><path d="M-26 -10C-26 -34 26 -34 26 -10L24 12L14 18L14 30L-14 30L-14 18L-24 12Z" fill="${c}"/><circle cx="-10" cy="-4" r="7" fill="${INK.hitam}"/><circle cx="10" cy="-4" r="7" fill="${INK.hitam}"/></g>`;
+const _perisai = (c, d) => _p('M50 6L86 18L82 58C80 76 64 88 50 95C36 88 20 76 18 58L14 18Z', c) + _p('M50 18L75 27L72 56C70 68 60 76 50 82C40 76 30 68 28 56L25 27Z', d);
+const SIFAT_ICON = {
+    menyebar: (c, g) => _api(50, 40, 0.8, c) + _api(18, 74, 0.45, g) + _api(82, 74, 0.45, g) + _p('M36 66L26 74M64 66L74 74', INK.putih, 5),
+    panas: (c, g) => _api(50, 50, 1.05, c) + _api(50, 62, 0.68, g) + _api(50, 72, 0.36, INK.putih),
+    bakar: (c, g) => _api(50, 34, 0.68, g) + _p('M12 78L88 92', '#8a5128', 14) + _p('M88 78L12 92', '#6b3f22', 14) + _c(12, 78, 6, c) + _c(88, 78, 6, c),
+    abu: (c, g) => _api(50, 46, 1.08, c) + _kepala(50, 60, 0.85, INK.putih),
+    hangat: (c, g) => _p('M50 92C10 62 4 36 20 20C34 8 46 18 50 30C54 18 66 8 80 20C96 36 90 62 50 92Z', c) + _api(50, 54, 0.52, g),
+    ledak: (c, g) => _api(32, 50, 0.82, c) + _api(68, 50, 0.82, g) + _p('M42 90L50 82L58 90', INK.putih, 5),
+    basah: (c, g) => _tetes(50, 36, 0.72, c) + _tetes(20, 66, 0.42, g) + _tetes(80, 66, 0.42, g) + _p('M14 92C28 84 40 98 50 90C60 82 72 98 86 90', INK.putih, 6),
+    arus: (c, g) => _p('M6 34C24 18 38 48 58 32', c, 11) + _p('M6 58C24 42 38 72 58 56', g, 11) + _p('M6 82C24 66 38 96 58 80', c, 11) + _p('M62 22L94 56L62 90Z', INK.putih),
+    beku: (c, g) => _rep(6, i => `<path d="M50 50L50 8M50 24L38 14M50 24L62 14M50 38L41 30M50 38L59 30" stroke="${i % 2 ? g : INK.putih}" stroke-width="6" fill="none" stroke-linecap="round" transform="rotate(${i * 60} 50 50)"/>`) + _c(50, 50, 8, c),
+    sumber: (c, g) => _p('M14 62L86 62L74 94L26 94Z', '#7d4b20') + `<ellipse cx="50" cy="62" rx="36" ry="10" fill="${g}"/>` + _tetes(50, 30, 0.6, c),
+    perisai: (c, g) => _c(50, 50, 44, c) + _c(50, 50, 35, '#17374f') + _p('M26 42C30 30 38 24 48 22', INK.putih, 7) + _tetes(54, 58, 0.42, g),
+    pasang: (c, g) => _p('M4 88C10 40 34 12 66 14C88 16 92 40 74 46C78 34 64 28 54 40C44 54 60 78 96 88Z', c) + _p('M22 82C28 54 40 36 56 30', INK.putih, 6) + _p('M4 94L96 94', g, 7),
+    keras: (c, g) => _perisai(c, '#6d4a22') + _batu(50, 48, 0.44, g),
+    remuk: (c, g) => _p('M22 8L78 8L78 44L22 44Z', c) + _p('M22 8L78 8L78 18L22 18Z', g) + _p('M44 44L56 44L56 60L44 60Z', '#8a5128') + _p('M10 92L30 66L42 84L52 64L64 84L74 66L92 92Z', INK.putih),
+    getar: (c, g) => _p('M4 60L22 60L32 36L46 84L58 24L70 70L78 60L96 60', g, 8) + _p('M10 92L90 92', c, 8),
+    lama: (c, g) => _batu(50, 62, 0.78, c) + _rep(3, i => `<path transform="translate(${22 + i * 28} ${i === 1 ? 14 : 22}) scale(1)" d="M0 -11L3 -3L11 0L3 3L0 11L-3 3L-11 0L-3 -3Z" fill="${i === 1 ? INK.putih : g}"/>`),
+    emas: (c, g) => _batu(50, 54, 0.98, c) + _p('M22 40L40 52L48 36L64 60L80 50', '#ffd84a', 9) + _c(40, 76, 7, '#ffd84a') + _c(62, 78, 5, '#ffd84a'),
+    runcing: (c, g) => _rep(6, i => `<path d="M50 36L41 20L50 2L59 20Z" fill="${i % 2 ? g : c}" transform="rotate(${i * 60} 50 50)"/>`) + _c(50, 50, 11, INK.putih),
+    tegang: (c, g) => _petir(50, 48, 0.98, c) + _petir(50, 48, 0.55, INK.putih) + _p('M8 30L18 38M92 30L82 38M8 72L18 64M92 72L82 64', g, 6),
+    statis: (c, g) => _c(50, 50, 44, c) + _c(50, 50, 34, '#2c1c48') + _petir(50, 50, 0.6, g) + _p('M50 2L50 18M50 82L50 98M2 50L18 50M82 50L98 50', INK.putih, 7),
+    kilat: (c, g) => _petir(62, 50, 0.95, c) + _p('M6 26L34 26M2 50L26 50M6 74L30 74', g, 7),
+    rantai: (c, g) => _p('M12 80L34 30L56 66L88 18', g, 8) + _c(12, 80, 10, c) + _c(34, 30, 10, c) + _c(56, 66, 10, c) + _c(88, 18, 10, INK.putih),
+    lumpuh: (c, g) => _kepala(50, 60, 1.0, INK.putih) + _petir(50, 24, 0.5, c) + _petir(20, 34, 0.3, g) + _petir(80, 34, 0.3, g),
+    guntur: (c, g) => _p('M20 42C6 40 8 20 24 20C28 4 54 2 60 16C76 10 92 22 86 36C84 42 80 43 76 43Z', INK.putih) + _petir(50, 66, 0.72, c),
+};
+const sifatSvg = id => { const e = ELEMENTS[SIFAT[id].el]; return svgTag(SIFAT_ICON[id](e.color, e.glow)); };
+
 const svgTag = (inner, cls = '') => `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true">${inner}</svg>`;
 const motifSvg = (id, cls) => svgTag(MOTIF[id] ? MOTIF[id]() : '', cls);
 const elemSvg = (k, cls) => svgTag(ELEMENT_ICON[k](ELEMENTS[k].color), cls);
@@ -124,7 +159,7 @@ function makeTextures() {
     let wall = `<rect width="400" height="200" fill="${h}"/>`;
     for (let i = 0; i < 8; i++) wall += `<rect x="${(i % 4) * 100 + 4}" y="${(i >> 2) * 100 + 4}" width="92" height="92" fill="${i % 2 ? '#7d1d16' : '#2b1a13'}"/>` + cell(wallIds[i], (i % 4) * 100 + 13, (i >> 2) * 100 + 13, 74);
     // Jubah penyihir
-    const cape = `<rect width="100" height="130" fill="${m}"/><rect y="112" width="100" height="18" fill="${h}"/>` + _rep(8, i => `<path d="M${i * 12.5} 112L${i * 12.5 + 6.25} 102L${i * 12.5 + 12.5} 112Z" fill="${k}"/><path d="M${i * 12.5 + 2} 126L${i * 12.5 + 6.25} 116L${i * 12.5 + 10.5} 126Z" fill="${p}"/>`) + cell('barre', 20, 30, 60);
+    const cape = c => `<rect width="100" height="130" fill="${c}"/><rect y="112" width="100" height="18" fill="${h}"/>` + _rep(8, i => `<path d="M${i * 12.5} 112L${i * 12.5 + 6.25} 102L${i * 12.5 + 12.5} 112Z" fill="${k}"/><path d="M${i * 12.5 + 2} 126L${i * 12.5 + 6.25} 116L${i * 12.5 + 10.5} 126Z" fill="${p}"/>`) + cell('barre', 20, 30, 60);
     // Altar
     const altar = `<rect width="100" height="200" fill="#3a332e"/>` + cell('limbongan', 14, 14, 72) + cell('barre', 14, 104, 72);
     const trial = `<rect width="100" height="200" fill="#4a1712"/>` + cell('tedong', 10, 16, 80) + cell('salabi', 14, 110, 72);
@@ -132,7 +167,7 @@ function makeTextures() {
     const chest = `<rect width="200" height="100" fill="#6b3a1c"/><rect y="10" width="200" height="80" fill="${m}"/>` + cell('mokki', 8, 18, 64) + cell('barre', 68, 18, 64) + cell('mokki', 128, 18, 64);
     const scroll = `<rect width="200" height="100" fill="${p}"/>` + cell('barre', 60, 10, 80);
     return {
-        plaza: svgTexture(plaza, 1000, 1000, 1024), wall: svgTexture(wall, 400, 200, 512), cape: svgTexture(cape, 100, 130, 256),
+        plaza: svgTexture(plaza, 1000, 1000, 1024), wall: svgTexture(wall, 400, 200, 512), capes: Object.fromEntries(Object.values(HEROES).map(h => [h.id, svgTexture(cape(h.look.cape), 100, 130, 256)])),
         altar: svgTexture(altar, 100, 200, 256), trial: svgTexture(trial, 100, 200, 256), greed: svgTexture(greed, 100, 200, 256), chest: svgTexture(chest, 200, 100, 256), scroll: svgTexture(scroll, 200, 100, 256),
     };
 }

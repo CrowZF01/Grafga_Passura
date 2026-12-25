@@ -112,7 +112,7 @@ function drawEnemyShots() {
         const x = toX(h.x), z = toZ(h.y), g = groundH(h.x, h.y);
         if (h.delay > 0) {
             const k = 1 - h.delay / h.maxDelay;
-            decal(h.x, h.y, h.radius * 0.93, h.radius, '#ff3b22', 0.95, 0.95, 30); decalDisc(h.x, h.y, h.radius * k, '#ff5a36', 0.25, 0.6, 26);
+            decal(h.x, h.y, h.radius * 0.93, h.radius, '#ff3b22', 0.95, 0.95, 30); decal(h.x, h.y, h.radius, h.radius + 3.5, '#ffe9b0', 0.95, 0.95, 30); decalDisc(h.x, h.y, h.radius * k, '#ff5a36', 0.25, 0.6, 26);
         } else {
             const k = h.duration / h.maxDuration, R = h.radius / U;
             decalDisc(h.x, h.y, h.radius, h.color, 0.6 * k, 0.15 * k, 26);
@@ -280,4 +280,17 @@ function drawAmbient(dt) {
 function waterSteps() {
     const p = player;
     if (p.inWater && p.isMoving && Math.random() < 0.35) { spawnParticle(p.x + rng(-8, 8), p.y + rng(-8, 8), rng(-50, 50), rng(-50, 50), '#dff3ff', 0.35, 4); if (Math.random() < 0.3) ringFx(p.x, p.y, 34, '#cfeaff', 0.45); }
+}
+
+// Gerbang ke peta berikutnya: dua tiang ukir, atap melengkung, dan tirai cahaya
+function drawGate() {
+    const g = wave.gate;
+    if (!g || gameState === 'start') return;
+    const x = toX(g.x), z = toZ(g.y), k = smooth(g.born), h = groundH(g.x, g.y), t = GFX.t, yaw = 0, c = g.to.color;
+    for (const s of [-1, 1]) { put('box', x + s * 1.5, h + 1.7 * k, z, 0.42, 3.6 * k, 0.42, '#3a1d12', yaw); put('box', x + s * 1.5, h + 1.0 * k, z, 0.5, 0.3, 0.5, '#b8301f', yaw); put('box', x + s * 1.5, h + 2.4 * k, z, 0.5, 0.3, 0.5, '#f0b02c', yaw); put('cone', x + s * 2.35, h + 4.35 * k, z, 0.4, 1.7, 0.4, '#b8301f', 0, 0, s * -0.95); }
+    put('box', x, h + 3.6 * k, z, 4.2, 0.34, 0.6, '#b8301f'); put('box', x, h + 3.88 * k, z, 4.6, 0.16, 0.72, '#f0b02c');
+    for (let i = 0; i < 4; i++) { const q = (t * 0.6 + i * 0.25) % 1; put('ring*', x, h + 1.75 * k, z, 1.25 * q * k, 1.6 * q * k, 0.3, i % 2 ? '#ffffff' : c, 0, 0, t * (i % 2 ? 1 : -1)); }
+    put('ball~', x, h + 1.75 * k, z, 1.2 * k, 1.6 * k, 0.18, c);
+    glow(x, h + 1.8, z, 7 * k, c, 0.55); decal(g.x, g.y, 78, 85, c, 0.8 * k, 0.8 * k, 34);
+    ribbon([x, h + 4, z, x, h + 22, z], 1.2, 0.3, c, 0.4 * k, 0);
 }

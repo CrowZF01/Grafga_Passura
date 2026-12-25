@@ -14,6 +14,21 @@ function instanced(geo, mat, list, fn, shadow = true) {
     return m;
 }
 
+// Empat panel ukiran di sekeliling badan tongkonan
+function wallPanels() {
+    const pos = [], nor = [], uv = [];
+    for (const [w, x, z, ry] of [[4.2, 0, 1.17, 0], [4.2, 0, -1.17, Math.PI], [2.2, 2.17, 0, Math.PI / 2], [2.2, -2.17, 0, -Math.PI / 2]]) {
+        const g = new THREE.PlaneGeometry(w, 1.6).rotateY(ry).translate(x, 2.66, z).toNonIndexed();
+        pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); uv.push(...g.attributes.uv.array);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    return g;
+}
+// Benda di kawah bara digelapkan menjadi batu obsidian
+const OBSIDIAN = new THREE.Color('#5a4650'), PUTIH = new THREE.Color('#ffffff');
+function tintBara(m, list) { list.forEach((it, i) => m.setColorAt(i, it.bara ? OBSIDIAN : PUTIH)); return m; }
+
 function buildScenery() {
     if (GFX.world) {
         scene.remove(GFX.world);
@@ -29,21 +44,15 @@ function buildScenery() {
     const plaza = new THREE.Mesh(new THREE.CircleGeometry(6.4, 48), new THREE.MeshLambertMaterial({ map: TEX.plaza, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
     plaza.rotation.x = -Math.PI / 2; plaza.position.y = groundH(WORLD_W / 2, WORLD_H / 2) + 0.05; plaza.receiveShadow = true; W.add(plaza);
 
-    // Tongkonan
-    const hg = tongkonanModel();
-    for (const h of props.houses) {
-        const g = new THREE.Group(), y = groundH(h.x, h.y); g.scale.setScalar(h.s);
-        const body = new THREE.Mesh(hg, MAT.house); body.castShadow = body.receiveShadow = true; g.add(body);
-        const wm = new THREE.MeshLambertMaterial({ map: TEX.wall });
-        for (const s of [1, -1]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.6), wm); w.position.set(0, 2.66, s * 1.17); if (s < 0) w.rotation.y = Math.PI; g.add(w); }
-        for (const s of [1, -1]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.6), wm); w.position.set(s * 2.17, 2.66, 0); w.rotation.y = s * Math.PI / 2; g.add(w); }
-        g.position.set(toX(h.x), y - 0.05, toZ(h.y)); g.rotation.y = -h.angle; W.add(g);
-    }
+    // Tongkonan: satu gambar untuk semua badan, satu untuk semua dinding ukir
+    const hp = (o, h) => { o.position.set(toX(h.x), groundH(h.x, h.y) - 0.05, toZ(h.y)); o.rotation.set(0, -h.angle, 0); o.scale.setScalar(h.s); };
+    instanced(tongkonanModel(), MAT.house, props.houses, hp).receiveShadow = true;
+    instanced(wallPanels(), Scn.wallMat || (Scn.wallMat = new THREE.MeshLambertMaterial({ map: TEX.wall })), props.houses, hp, false);
 
     // Pijakan & pilar tebing, pagar, lampu, orang-orangan sawah
     const TU = TILE / U;
     for (let k = 0; k < 3; k++) instanced(blockModel(k), MAT.rock, props.blocks.filter(b => b.kind === k), (o, b) => { o.position.set(toX(b.x), groundH(b.x, b.y) - 0.3, toZ(b.y)); o.rotation.set(0, 0, 0); o.scale.set(b.w * TU, b.top + 0.3, b.h * TU); }).receiveShadow = true;
-    instanced(pillarModel(), MAT.pillar, props.pillars, (o, p) => { o.position.set(toX(p.x), groundH(p.x, p.y) - 0.3, toZ(p.y)); o.rotation.set(0, p.rot, 0); o.scale.set(p.s, p.h, p.s); }).receiveShadow = true;
+    tintBara(instanced(pillarModel(), MAT.pillar, props.pillars, (o, p) => { o.position.set(toX(p.x), groundH(p.x, p.y) - 0.3, toZ(p.y)); o.rotation.set(0, p.rot, 0); o.scale.set(p.s, p.h, p.s); }), props.pillars).receiveShadow = true;
     instanced(fenceModel(), MAT.rock, props.fences, (o, p) => { o.position.set(toX(p.x), groundH(p.x, p.y) - 0.04, toZ(p.y)); o.rotation.set(0, -p.rot, 0); o.scale.setScalar(1.02); }).receiveShadow = true;
     for (const l of props.lamps) l.h = groundH(l.x, l.y);
     instanced(lampModel(), MAT.lamp, props.lamps, (o, p, i) => { o.position.set(toX(p.x), p.h, toZ(p.y)); o.rotation.set(0, i * 1.7, 0); o.scale.setScalar(1); p.a = i * 1.7; });
@@ -51,7 +60,7 @@ function buildScenery() {
 
     ROCK_MODELS.forEach((mk, k) => {
         const m = instanced(mk(), MAT.rock, props.rocks.filter(r => r.kind === k), (o, r) => { o.position.set(toX(r.x), groundH(r.x, r.y) - 0.05, toZ(r.y)); o.rotation.set(0, k ? Math.round(r.rot) * 0.16 : r.rot, 0); o.scale.set(1, r.top / 1.0, 1); });
-        m.receiveShadow = true;
+        tintBara(m, props.rocks.filter(r => r.kind === k)).receiveShadow = true;
     });
     Scn.pots = instanced(potModel(), MAT.rock, props.pots, (o, p) => { o.position.set(toX(p.x), groundH(p.x, p.y), toZ(p.y)); o.rotation.set(0, p.rot, 0); o.scale.setScalar(p.s); });
     Scn.pots.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -77,6 +86,7 @@ function buildTerrain(W) {
     const G1 = C('#79b347'), G2 = C('#4c9650'), G3 = C('#a7c552'), CLAY = C('#a4512f'), CLAY2 = C('#c9743f'), PATH = C('#d8ab6a'), ROCK = C('#6f6a62');
     const PADI = C('#6fbf3f'), PADI2 = C('#8fd04a'), EMAS = C('#e0b83f'), LUMPUR = C('#6a5638'), PEMATANG = C('#9a7a45');
     const KAMP = C('#b98d55'), KAMP2 = C('#9fa04c'), TB1 = C('#8d9a62'), TB2 = C('#a8a08f'), TB3 = C('#7a7469'), BATU = C('#c2b291');
+    const BASAL = C('#4a3f45'), BASAL2 = C('#6a5757'), ABU = C('#8a7772'), PIJAR = C('#c2431c'), JALAN = C('#9a7f6c');
 
     // Bayangan halus: sudut cekung dan tanah di dekat benda tinggi lebih gelap
     const ao = new Float32Array(VN * VN).fill(1);
@@ -90,16 +100,17 @@ function buildTerrain(W) {
     const tri = (c0, r0, c1, r1, c2, r2) => {
         const I = [r0 * VN + c0, r1 * VN + c1, r2 * VN + c2], P = [[c0, r0], [c1, r1], [c2, r2]].map(([a, b], q) => [toX(a * TILE), heights[I[q]], toZ(b * TILE)]);
         const ys = P.map(p => p[1]), slope = (Math.max(...ys) - Math.min(...ys)) / 1.25;
-        const mx = (c0 + c1 + c2) / 3, my = (r0 + r1 + r2) / 3, n = vnoise(mx * 0.16 + 90, my * 0.16), j = hash2(c0 * 3 + r1, r0 * 5 + c2), R = regionW(mx, my);
+        const mx = (c0 + c1 + c2) / 3, my = (r0 + r1 + r2) / 3, n = vnoise(mx * 0.16 + 90, my * 0.16), j = hash2(c0 * 3 + r1, r0 * 5 + c2), R = regionLook(mx, my);
         c.copy(G2).lerp(G1, smooth(n * 1.5 - 0.2)).lerp(G3, smooth(n * 2.4 - 1.35) * 0.85);
         if (R[1] > 0) c.lerp(t.copy(KAMP).lerp(KAMP2, smooth(n * 2.2 - 0.9)), R[1] * 0.85);
         if (R[2] > 0) c.lerp(t.copy(TB1).lerp(TB2, smooth(n * 1.9 - 0.45)), R[2] * 0.9);
         if (R[0] > 0) c.lerp(t.copy(G1).lerp(G3, 0.5), R[0] * 0.5);
+        if (R[3] > 0) c.lerp(t.copy(BASAL).lerp(BASAL2, smooth(n * 1.8 - 0.3)).lerp(ABU, smooth(n * 2.6 - 1.7)), R[3] * 0.96);
         const f = I.map(q => field[q]), all = v => f[0] === v && f[1] === v && f[2] === v;
-        if (all(1)) c.copy(LUMPUR); else if (all(2)) c.copy(PADI).lerp(PADI2, j); else if (all(3)) c.copy(EMAS).lerp(PADI2, j * 0.25); else if (f.some(Boolean)) c.lerp(PEMATANG, 0.55);
-        if (slope > 0.3) c.lerp(R[2] > 0.5 ? t.copy(TB3).lerp(TB2, j) : t.copy(CLAY).lerp(CLAY2, j), smooth((slope - 0.3) / 0.25));
+        if (all(1)) c.copy(LUMPUR); else if (all(2)) c.copy(PADI).lerp(PADI2, j); else if (all(3)) c.copy(EMAS).lerp(PADI2, j * 0.25); else if (f.includes(4)) c.lerp(PIJAR, 0.8); else if (f.some(Boolean)) c.lerp(PEMATANG, 0.55);
+        if (slope > 0.3) c.lerp(R[3] > 0.5 ? t.copy(BASAL).multiplyScalar(0.75) : R[2] > 0.5 ? t.copy(TB3).lerp(TB2, j) : t.copy(CLAY).lerp(CLAY2, j), smooth((slope - 0.3) / 0.25));
         const p = (pathMask[I[0]] + pathMask[I[1]] + pathMask[I[2]]) / 3;
-        if (p > 0.12) c.lerp(R[1] > 0.5 ? t.copy(BATU).multiplyScalar(0.86 + (Math.floor(mx) + Math.floor(my)) % 2 * 0.14 + j * 0.08) : PATH, smooth((p - 0.1) * 1.8) * 0.92);
+        if (p > 0.12) c.lerp(R[1] > 0.5 ? t.copy(BATU).multiplyScalar(0.86 + (Math.floor(mx) + Math.floor(my)) % 2 * 0.14 + j * 0.08) : R[3] > 0.5 ? JALAN : PATH, smooth((p - 0.1) * 1.8) * 0.92);
         const e = Math.min(mx, my, MAP_COLS - mx, MAP_ROWS - my);
         if (e < 5) c.lerp(ROCK, smooth((5 - e) / 5) * 0.6);
         const k = 0.94 + j * 0.12;
@@ -110,17 +121,22 @@ function buildTerrain(W) {
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
     const m = new THREE.Mesh(g, MAT.terrain); m.receiveShadow = true; W.add(m);
 
-    // Permukaan air di petak sawah yang tergenang
-    const wp = [];
-    for (let r = 1; r < MAP_ROWS - 1; r++) for (let k = 1; k < MAP_COLS - 1; k++) if (cellWater(k, r)) {
-        const i = r * VN + k, W4 = 0.1, a = heights[i] + W4, b = heights[i + 1] + W4, d = heights[i + VN] + W4, e = heights[i + VN + 1] + W4, x0 = toX(k * TILE), x1 = toX((k + 1) * TILE), z0 = toZ(r * TILE), z1 = toZ((r + 1) * TILE);
-        wp.push(x0, a, z0, x0, d, z1, x1, b, z0, x1, b, z0, x0, d, z1, x1, e, z1);
+    // Permukaan air sawah dan lava
+    for (const [v, mat, up] of [[1, waterMat, 0.1], [4, lavaMat, 0.16]]) {
+        const wp = [];
+        for (let r = 1; r < MAP_ROWS - 1; r++) for (let k = 1; k < MAP_COLS - 1; k++) if (cellIs(k, r, v)) {
+            const i = r * VN + k, a = heights[i] + up, b = heights[i + 1] + up, d = heights[i + VN] + up, e = heights[i + VN + 1] + up, x0 = toX(k * TILE), x1 = toX((k + 1) * TILE), z0 = toZ(r * TILE), z1 = toZ((r + 1) * TILE);
+            wp.push(x0, a, z0, x0, d, z1, x1, b, z0, x1, b, z0, x0, d, z1, x1, e, z1);
+        }
+        if (!wp.length) continue;
+        const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3));
+        const wm = new THREE.Mesh(wg, mat); wm.renderOrder = 1; W.add(wm);
     }
-    if (wp.length) { const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wp, 3)); const wm = new THREE.Mesh(wg, waterMat); wm.renderOrder = 1; W.add(wm); }
 }
 
 function buildFlora(W) {
-    TREE_MODELS.forEach((mk, k) => instanced(mk(), MAT.tree, props.trees.filter(t => t.kind === k), (o, t) => { o.position.set(toX(t.x), groundH(t.x, t.y) - 0.15, toZ(t.y)); o.rotation.set(0, t.rot, 0); o.scale.set(t.s, t.s * (0.9 + (t.rot % 1) * 0.25), t.s); }));
+    // Pohon dibagi 3x3 petak besar supaya yang di luar pandangan tidak digambar
+    TREE_MODELS.forEach((mk, k) => { const geo = mk(), T = props.trees.filter(t => t.kind === k), cellOf = t => Math.min(2, Math.floor(t.y / WORLD_H * 3)) * 3 + Math.min(2, Math.floor(t.x / WORLD_W * 3)); for (let q = 0; q < 9; q++) { const list = T.filter(t => cellOf(t) === q); if (!list.length) continue; const m = instanced(geo, MAT.tree, list, (o, t) => { o.position.set(toX(t.x), groundH(t.x, t.y) - 0.15, toZ(t.y)); o.rotation.set(0, t.rot, 0); o.scale.set(t.s, t.s * (0.9 + (t.rot % 1) * 0.25), t.s); }); m.computeBoundingSphere(); m.frustumCulled = true; } });
 
     // Rumput, bunga & jamur dibagi per petak besar supaya yang jauh tidak digambar
     const bladeTri = (x, z, h, lean, a) => { const g = new THREE.BufferGeometry(), c = Math.cos(a) * 0.05, n = Math.sin(a) * 0.05; g.setAttribute('position', new THREE.Float32BufferAttribute([x - c, 0, z - n, x + c, 0, z + n, x + n * lean * 6, h, z - c * lean * 6], 3)); return g; };
@@ -129,12 +145,12 @@ function buildFlora(W) {
     const flower = assemble([[cyl(0.018, 0.018, 0.4, 3), '#4c9650', { p: [0, 0.2, 0] }], [new THREE.OctahedronGeometry(0.1), '#ffffff', { p: [0, 0.44, 0], s: [1, 0.6, 1] }], [ico(0.045), '#f0b02c', { p: [0, 0.5, 0] }]]);
     const shroom = assemble([[cyl(0.05, 0.07, 0.24, 5), '#f7ecd2', { p: [0, 0.12, 0] }], [cone(0.18, 0.2, 7), '#d8402c', { p: [0, 0.3, 0] }], [ico(0.035), '#fff', { p: [0.08, 0.32, 0.05] }], [ico(0.03), '#fff', { p: [-0.05, 0.33, -0.08] }]]);
     const grassMat = seeThrough(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), 0.16);
-    const total = [5500, 11000, 19000][GFX.level], N = 7, cells = Array.from({ length: N * N }, () => ({ g: [], f: [], s: [], p: [], q: [] }));
+    const total = Math.round([5500, 11000, 19000][GFX.level] * (MAP_COLS / 124) ** 2), N = MAP_COLS > 130 ? 10 : 6, cells = Array.from({ length: N * N }, () => ({ g: [], f: [], s: [], p: [], q: [] }));
     for (let i = 0; i < total; i++) {
         const x = rng(4 * TILE, WORLD_W - 4 * TILE), y = rng(4 * TILE, WORLD_H - 4 * TILE);
         const c = (x / TILE) | 0, r = (y / TILE) | 0;
-        const RW = regionW(c, r);
-        if (field[r * VN + c] || (RW[1] > 0.5 && Math.random() < 0.72) || (RW[2] > 0.5 && Math.random() < 0.5)) continue;
+        const RW = regionLook(c, r);
+        if (field[r * VN + c] || (RW[1] > 0.5 && Math.random() < 0.72) || (RW[2] > 0.5 && Math.random() < 0.5) || (RW[3] > 0.4 && Math.random() < 0.97)) continue;
         if (MAP[r][c] || pathMask[r * VN + c] > 0.25 || Math.hypot(x - WORLD_W / 2, y - WORLD_H / 2) < 225) continue;
         const slope = Math.abs(groundH(x + 14, y) - groundH(x - 14, y)) + Math.abs(groundH(x, y + 14) - groundH(x, y - 14));
         if (slope > 0.4) continue;
@@ -145,7 +161,7 @@ function buildFlora(W) {
     const padi = c1 => assemble([[bladeTri(0, 0, 0.62, 0.3, 0.3), c1, { grad: '#4f9a3a' }], [bladeTri(0.06, 0.05, 0.56, 0.5, 1.5), c1, { grad: '#4f9a3a' }], [bladeTri(-0.06, -0.04, 0.54, -0.5, 2.6), c1, { grad: '#4f9a3a' }]]), up = g => { const n = g.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0, 1, 0); return g; };
     const hijau = up(padi('#a5e05a')), emas = up(padi('#f2cf55')), rows = [1, 2, 3][GFX.level];
     for (let r = 4; r < MAP_ROWS - 4; r++) for (let c = 4; c < MAP_COLS - 4; c++) {
-        const i = r * VN + c, f = field[i]; if (f < 1 || MAP[r][c] || field[i + 1] !== f || field[i + VN] !== f || field[i + VN + 1] !== f) continue;
+        const i = r * VN + c, f = field[i]; if (f < 1 || f > 3 || MAP[r][c] || field[i + 1] !== f || field[i + VN] !== f || field[i + VN + 1] !== f) continue;
         const cl = cells[Math.floor(r / MAP_ROWS * N) * N + Math.floor(c / MAP_COLS * N)], n = f === 1 ? (hash2(c, r) < 0.4 ? 1 : 0) : rows;
         for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) (f === 3 ? cl.q : cl.p).push([(c + (a + 0.5) / n + rng(-0.05, 0.05)) * TILE, (r + (b + 0.5) / n + rng(-0.05, 0.05)) * TILE]);
     }
@@ -163,8 +179,8 @@ function buildBackdrop(W) {
     // Pegunungan di kejauhan
     const parts = [];
     for (let i = 0; i < 26; i++) {
-        const a = i / 26 * 6.283 + hash2(i, 3) * 0.2, d = 92 + hash2(i, 9) * 26, h = 24 + hash2(i, 5) * 30;
-        parts.push([cone(17 + hash2(i, 7) * 14, h, 5), '#5f8f86', { p: [Math.cos(a) * d, h / 2 - 5, Math.sin(a) * d], r: [0, i, 0], grad: '#3f7a63' }]);
+        const a = i / 26 * 6.283 + hash2(i, 3) * 0.2, d = MAP_COLS * 0.66 + 14 + hash2(i, 9) * 26, h = 24 + hash2(i, 5) * 30;
+        parts.push([cone(17 + hash2(i, 7) * 14, h, 5), mapCfg.id === 'bara' ? '#5a3a44' : '#5f8f86', { p: [Math.cos(a) * d, h / 2 - 5, Math.sin(a) * d], r: [0, i, 0], grad: mapCfg.id === 'bara' ? '#8a3a2c' : '#3f7a63' }]);
     }
     const m = new THREE.Mesh(assemble(parts, 0.05), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.5, fog: false })); m.renderOrder = -5; W.add(m);
     // Awan low-poly

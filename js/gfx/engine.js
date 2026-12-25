@@ -93,6 +93,22 @@ function makeWater() {
     });
 }
 
+// Lava: kerak gelap di atas aliran yang menyala
+let lavaMat;
+function makeLava() {
+    lavaMat = new THREE.ShaderMaterial({
+        uniforms: { uTime, fogC: waterMat.uniforms.fogC, fogN: waterMat.uniforms.fogN, fogF: waterMat.uniforms.fogF },
+        vertexShader: waterMat.vertexShader,
+        fragmentShader: `varying vec3 wp; varying float vd; uniform float uTime, fogN, fogF; uniform vec3 fogC;
+            float h(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+            float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + 1.0), f.x), f.y); }
+            void main(){
+                vec2 p = wp.xz + vec2(uTime * 0.12, uTime * 0.07); float a = n(p * 1.1 + n(p * 2.3 + uTime * 0.15) * 1.4), b = abs(a - 0.5) * 2.0;
+                vec3 c = mix(vec3(1.0, 0.78, 0.25), vec3(0.93, 0.24, 0.05), smoothstep(0.0, 0.32, b)); c = mix(c, vec3(0.30, 0.05, 0.03), smoothstep(0.5, 0.75, b));
+                gl_FragColor = vec4(mix(c, fogC, smoothstep(fogN, fogF, vd)), 1.0); \n#include <colorspace_fragment>\n }`,
+    });
+}
+
 let MAT;
 function makeMaterials() {
     const L = o => new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, ...o });
@@ -140,7 +156,7 @@ function initShapes() {
     SHAPES.chip = new Batch(new THREE.TetrahedronGeometry(1), MAT.flat, 1600);
     for (const k of ['ico', 'box', 'cone', 'oct', 'cyl']) SHAPES[k] = new Batch(g[k](), MAT.lit, 420, true);
     for (const k of ['ico', 'ball', 'oct', 'box', 'cone', 'ring']) SHAPES[k + '*'] = new Batch(g[k](), MAT.flat, 420);
-    for (const k of ['ball', 'tube', 'arch', 'cyl', 'cone']) SHAPES[k + '~'] = new Batch(g[k](), MAT.ghost, 120);
+    for (const k of ['ball', 'tube', 'arch', 'cyl', 'cone', 'box']) SHAPES[k + '~'] = new Batch(g[k](), MAT.ghost, 120);
 }
 // shape: 'ico' = kena cahaya, 'ico*' = menyala, 'ball~' = tembus pandang
 function put(shape, x, y, z, sx, sy, sz, color, ry = 0, rx = 0, rz = 0) {
@@ -246,15 +262,26 @@ const MOODS = {
     siang:  { top: '#2b86c9', mid: '#8fd0e6', low: '#e4f3d8', sun: '#fff6e0', sunI: 3.6, sky: '#d8f1ff', gnd: '#86994f', hemiI: 1.8 },
     senja:  { top: '#4a3f87', mid: '#d8708a', low: '#ffb25e', sun: '#ffb877', sunI: 3.3, sky: '#e6c2e0', gnd: '#8a6a45', hemiI: 1.55 },
     malam:  { top: '#0f1537', mid: '#27407a', low: '#5b7fb0', sun: '#b9ccff', sunI: 2.1, sky: '#8fa8ea', gnd: '#3c4f58', hemiI: 1.6 },
+    kabut:  { top: '#4b86ad', mid: '#a5c3d2', low: '#dfe9e6', sun: '#f4f3ea', sunI: 3.0, sky: '#dbeaf5', gnd: '#7f8a7a', hemiI: 1.85 },
+    bara:   { top: '#22131f', mid: '#6e2f33', low: '#e8794a', sun: '#ffb68c', sunI: 2.9, sky: '#f2bfb0', gnd: '#6a4640', hemiI: 1.65 },
     bos:    { top: '#2a0d1c', mid: '#8a2430', low: '#ff7a45', sun: '#ffb08a', sunI: 3.0, sky: '#ffbfae', gnd: '#6b3a35', hemiI: 1.5 },
     abadi:  { top: '#0d2a3f', mid: '#2a7f86', low: '#c9f0a0', sun: '#e6ffd0', sunI: 2.7, sky: '#aef0e0', gnd: '#4a6a50', hemiI: 1.6 },
 };
 const mood = {};
+// Saat bos muncul langit memerah, tetapi warna khas petanya tetap terasa
+const mixMoods = (a, b, k) => { const o = {}; for (const f in a) o[f] = typeof a[f] === 'number' ? lerp(a[f], b[f], k) : '#' + new THREE.Color(a[f]).lerp(new THREE.Color(b[f]), k).getHexString(); return o; };
+const bossMoods = new Map();
 function moodFor() {
+    const m = baseMood();
+    if (gameState === 'start' || !enemies.some(e => e.isBoss && !e.dead)) return m;
+    if (!bossMoods.has(m)) bossMoods.set(m, mixMoods(m, MOODS.bos, 0.45));
+    return bossMoods.get(m);
+}
+function baseMood() {
     if (gameState === 'start') return MOODS.pagi;
-    if (enemies.some(e => e.isBoss && !e.dead)) return MOODS.bos;
-    const w = wave.time / 60; // Hari berjalan: pagi, siang, senja, lalu malam menjelang bos terakhir
-    return wave.endless ? MOODS.abadi : w >= 8 ? MOODS.malam : w >= 5.4 ? MOODS.senja : w >= 2.7 ? MOODS.siang : MOODS.pagi;
+    // Endless: hari berputar cepat supaya langitnya tidak pernah lama sama
+    if (wave.endless) return [MOODS.abadi, MOODS.malam, MOODS.siang, MOODS.senja][Math.floor((wave.time - RUN_TIME) / 90) % 4];
+    return MOODS[STAGES[wave.stage].mood];
 }
 function updateMood(dt, snap) {
     const m = moodFor(), k = snap ? 1 : 1 - Math.exp(-dt * 0.9);
@@ -266,12 +293,12 @@ function updateMood(dt, snap) {
     skyMat.uniforms.top.value.copy(mood.top); skyMat.uniforms.mid.value.copy(mood.mid); skyMat.uniforms.low.value.copy(mood.low); skyMat.uniforms.sunC.value.copy(mood.sun);
     scene.fog.color.copy(mood.low).lerp(mood.mid, 0.45);
     // Tiap wilayah memberi warna kabut dan jarak pandang sendiri
-    const w = gameState === 'start' ? [0, 0, 0] : regionW(player.x / TILE, player.y / TILE);
-    GFX.reg = GFX.reg || [0, 0, 0];
-    for (let i = 0; i < 3; i++) GFX.reg[i] = lerp(GFX.reg[i], w[i], snap ? 1 : 1 - Math.exp(-dt * 1.2));
-    const R = GFX.reg, tint = [['#d6f0b0', 0.22], ['#ffd2a0', 0.26], ['#a9c6e6', 0.4]];
-    for (let i = 0; i < 3; i++) scene.fog.color.lerp(GFX.tmpC.set(tint[i][0]).multiplyScalar(Math.max(0.35, mood.sunI / 3.4)), tint[i][1] * R[i]);
-    scene.fog.near = 30 - R[2] * 12 - R[1] * 3 + R[0] * 6; scene.fog.far = 90 - R[2] * 16 + R[0] * 12;
+    const w = gameState === 'start' ? [0, 0, 0, 0] : regionLook(player.x / TILE, player.y / TILE);
+    GFX.reg = GFX.reg || [0, 0, 0, 0];
+    for (let i = 0; i < 4; i++) GFX.reg[i] = lerp(GFX.reg[i], w[i], snap ? 1 : 1 - Math.exp(-dt * 1.2));
+    const R = GFX.reg, tint = [['#d6f0b0', 0.22], ['#ffd2a0', 0.26], ['#a9c6e6', 0.4], ['#d9653c', 0.4]];
+    for (let i = 0; i < 4; i++) scene.fog.color.lerp(GFX.tmpC.set(tint[i][0]).multiplyScalar(Math.max(0.35, mood.sunI / 3.4)), tint[i][1] * R[i]);
+    scene.fog.near = 30 - R[2] * 12 - R[1] * 3 + R[0] * 6 - R[3] * 10; scene.fog.far = 90 - R[2] * 16 + R[0] * 12 - R[3] * 10;
     waterMat.uniforms.fogC.value.copy(scene.fog.color); waterMat.uniforms.fogN.value = scene.fog.near; waterMat.uniforms.fogF.value = scene.fog.far;
     uRim.value.copy(mood.sun).multiplyScalar(0.42).lerp(GFX.tmpC.copy(mood.sky).multiplyScalar(0.5), 0.35);
     sun.color.copy(mood.sun); sun.intensity = mood.sunI;
@@ -312,7 +339,7 @@ function initEngine() {
     const sky = new THREE.Mesh(new THREE.SphereGeometry(200, 24, 16), skyMat); sky.renderOrder = -10; sky.frustumCulled = false; GFX.sky = sky; scene.add(sky);
 
     uRim.value = new THREE.Color();
-    makeWater(); makeMaterials(); TEX = makeTextures(); initShapes(); initGlow();
+    makeWater(); makeLava(); makeMaterials(); TEX = makeTextures(); initShapes(); initGlow();
     Ribbons = new Soup(9000, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }), 5);
     Decals = new Soup(30000, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), 2);
     window.addEventListener('resize', resizeEngine);

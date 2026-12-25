@@ -1,10 +1,11 @@
 // ============================================================
-//  PASSURA: Arena Hutan Sihir — js/spells.js
-//  34 Resep Mantra Sihir, Fisika Proyektil, Efek Area & Visual
+//  PASSURA 3D — js/spells.js
+//  34 resep mantra. Resep dan fisikanya dibawa dari versi 2D;
+//  yang baru: aturan racik, sisipan, kemahiran, evolusi, dan gema.
 //  Elemen: 1 = Api, 2 = Air, 3 = Tanah, 4 = Petir
 // ============================================================
 
-// ─── Daftar 34 Resep Kombinasi Mantra Sihir ──────────────────
+// ─── 34 resep ────────────────────────────────────────────────
 const RECIPES = {
     // ══════════════════════════════════════════════════════════════
     //  TIER 1: ELEMEN TUNGGAL / BASIC (4 Kombinasi)
@@ -13,37 +14,37 @@ const RECIPES = {
     '1': {
         name: 'Fireball',
         mode: 'fireball',
-        speed: 420, damage: 50, radius: 13, hitRadius: 28,
+        speed: 420, damage: 37, radius: 13, hitRadius: 28,
         visual: 'fireball', color: '#ff4757', glow: '#ffa502',
         burn: true,
-        desc: 'Bola api meluncur dengan ekor bara panas, meledak dan membakar musuh'
+        desc: 'Burns enemies'
     },
     // [SPELL AIR BASIC] Tembakan Air Biasa (Tombol: 2)
     '2': {
         name: 'Aqua Shot',
         mode: 'aqua_jets',
-        count: 3, spread: 0.38, speed: 450, damage: 20, radius: 11, hitRadius: 26,
+        count: 3, spread: 0.38, speed: 450, damage: 28, radius: 11, hitRadius: 26,
         visual: 'aqua_jets', color: '#00a8ff', glow: '#74b9ff',
         knockback: 420,
-        desc: 'Tembakan 3 semprotan air kencang yang mementalkan musuh mundur sangat jauh'
+        desc: '3 shots with strong knockback'
     },
     // [SPELL TANAH BASIC] Tombak Batu Biasa (Tombol: 3)
     '3': {
         name: 'Stone Spike',
         mode: 'stone_lance',
-        speed: 410, damage: 42, radius: 14, hitRadius: 28,
+        speed: 410, damage: 50, radius: 14, hitRadius: 28,
         visual: 'stone_lance', color: '#b7791f', glow: '#d69e2e',
         pierce: true, maxHits: 3, stun: 1.0, shatter: true, shatterCount: 4,
-        desc: 'Tombak batu runcing yang menembus musuh, men-stun, dan pecah jadi 4 serpihan tajam'
+        desc: 'Pierces, stuns, then shatters'
     },
     // [SPELL PETIR BASIC] Percikan Petir Biasa (Tombol: 4)
     '4': {
         name: 'Spark',
         mode: 'ricochet_spark',
-        bounces: 5, speed: 620, damage: 18, radius: 9, hitRadius: 22,
+        bounces: 5, speed: 620, damage: 30, radius: 9, hitRadius: 22,
         visual: 'ricochet_spark', color: '#9b59b6', glow: '#a29bfe',
         stun: 0.35,
-        desc: 'Kilatan petir cepat yang memantul 5x di dinding dan melompat memburu antar musuh'
+        desc: 'Bounces between walls and enemies'
     },
 
     // ══════════════════════════════════════════════════════════════
@@ -53,41 +54,41 @@ const RECIPES = {
     '11': {
         name: 'Flame Burst',
         mode: 'cluster_bomb',
-        speed: 340, damage: 75, radius: 16, hitRadius: 36, aoe: 75,
+        speed: 340, damage: 50, radius: 16, hitRadius: 36, aoe: 75,
         visual: 'cluster_bomb', color: '#ff3838', glow: '#ff9f43',
         burn: true,
-        desc: 'Bom api membakar yang meledak dan pecah menjadi 4 bom mini berpencar'
+        desc: 'Bomb that splits into 4'
     },
     '12': {
         name: 'Steam Blast',
         mode: 'steam_flamethrower',
-        damage: 48, radius: 85,
+        damage: 72, radius: 85,
         visual: 'steam_cloud', color: '#dfe6e9', glow: '#b2bec3',
         knockback: 140,
-        desc: 'Semburan uap air mendidih terus-menerus di depan penyihir'
+        desc: 'Cone of hot steam'
     },
     '13': {
         name: 'Magma Ball',
         mode: 'magma_dripper',
-        speed: 250, damage: 80, radius: 19, hitRadius: 40,
+        speed: 250, damage: 100, radius: 19, hitRadius: 40,
         visual: 'magma_dripper', color: '#d63031', glow: '#ff7675',
         burn: true,
-        desc: 'Bola magma bergulir yang meneteskan genangan lahar membara di lantai'
+        desc: 'Rolls and leaves lava'
     },
     '14': {
         name: 'Thunder Fire',
         mode: 'helix_twins',
-        speed: 390, damage: 58, radius: 12, hitRadius: 30,
+        speed: 390, damage: 74, radius: 12, hitRadius: 30,
         visual: 'helix_twins', color: '#ff793f', glow: '#a29bfe',
-        desc: 'Sepasang bola api & petir berputar meliuk-liuk membentuk gelombang DNA'
+        desc: 'Twin fire and lightning orbs'
     },
     '22': {
         name: 'Tidal Wave',
         mode: 'tsunami_wall',
-        speed: 300, damage: 45, radius: 120, width: 160,
+        speed: 300, damage: 68, radius: 120, width: 160,
         visual: 'tsunami_wall', color: '#0984e3', glow: '#74b9ff',
         knockback: 500,
-        desc: 'Dinding ombak tsunami selebar 160px yang menyapu dan mementalkan seluruh musuh'
+        desc: 'Wide wave that pushes enemies'
     },
     '23': {
         name: 'Mud Glob',
@@ -95,15 +96,15 @@ const RECIPES = {
         speed: 310, damage: 38, radius: 16, hitRadius: 32,
         visual: 'quicksand_trap', color: '#6d4c41', glow: '#8d6e63',
         slow: 0.75,
-        desc: 'Gumpalan lumpur yang menciptakan kubangan hisap 85px yang memperlambat musuh 75%'
+        desc: 'Mud pool that slows'
     },
     '24': {
         name: 'Shock Current',
         mode: 'electric_tether',
-        speed: 460, damage: 44, radius: 11, hitRadius: 26,
+        speed: 460, damage: 74, radius: 11, hitRadius: 26,
         visual: 'electric_tether', color: '#00d2d3', glow: '#9b59b6',
         chain: 5, knockback: 220,
-        desc: 'Jarum air terestrial beraliran listrik yang menancap & men-tether 5 musuh'
+        desc: 'Chains to 5 enemies'
     },
     '33': {
         name: 'Boulder Toss',
@@ -111,22 +112,22 @@ const RECIPES = {
         speed: 230, damage: 95, radius: 25, hitRadius: 50,
         visual: 'rolling_boulder', color: '#795548', glow: '#d7ccc8',
         pierce: true, stun: 1.5, shatter: true, shatterCount: 6,
-        desc: 'Batu granit raksasa bergulir melindas musuh dan meledak jadi 6 serpihan batu'
+        desc: 'Rolls through everything and stuns'
     },
     '34': {
         name: 'Volt Spike',
         mode: 'electric_pylon',
         damage: 40, radius: 18, pulseRadius: 115, duration: 4.2,
         visual: 'electric_pylon', color: '#a29bfe', glow: '#fdcb6e',
-        desc: 'Menancapkan obelisk batu runik yang berdenyut memancarkan gelombang kejut petir'
+        desc: 'Totem that shocks nearby enemies'
     },
     '44': {
         name: 'Chain Lightning',
         mode: 'chain_lightning',
-        damage: 40, radius: 170, chain: 8,
+        damage: 70, radius: 170, chain: 8,
         visual: 'chain_lightning', color: '#a29bfe', glow: '#6c5ce7',
         stun: 0.45,
-        desc: 'Pohon petir ungu bercabang yang menyengat 8 musuh seketika tanpa delay'
+        desc: 'Instantly hits up to 8 enemies'
     },
 
     // ══════════════════════════════════════════════════════════════
@@ -136,157 +137,157 @@ const RECIPES = {
     '111': {
         name: 'Sun Flare',
         mode: 'solar_supernova',
-        damage: 145, radius: 130,
+        damage: 155, radius: 130,
         visual: 'solar_supernova', color: '#fed330', glow: '#fa8231',
         burn: true,
-        desc: 'Supernova surya menyilaukan yang meledak 360° dan melepaskan 12 tombak cahaya api'
+        desc: 'Blast around you plus 12 fire bolts'
     },
     '112': {
         name: 'Fire Storm',
         mode: 'fire_tornado',
-        damage: 82, radius: 70, speed: 140, life: 3.5,
+        damage: 46, radius: 70, speed: 140, life: 3.5,
         visual: 'fire_tornado', color: '#ff4757', glow: '#ff9f43',
         burn: true,
-        desc: 'Pusaran tornado api yang menyedot paksa semua monster di sekitar ke intinya'
+        desc: 'Tornado that pulls enemies in'
     },
     '113': {
         name: 'Meteor Strike',
         mode: 'sky_meteor',
-        damage: 195, aoe: 100,
+        damage: 135, aoe: 100,
         visual: 'sky_meteor', color: '#c0392b', glow: '#ff793f',
         burn: true,
-        desc: 'Membidik tanah dengan kursor & memanggil meteor kolosal jatuh dari langit!'
+        desc: 'Meteor on your target'
     },
     '114': {
         name: 'Plasma Bolt',
         mode: 'death_ray',
-        damage: 110,
+        damage: 225,
         visual: 'death_ray', color: '#ff3838', glow: '#e056fd',
-        desc: 'Laser kematian plasma instan yang menembus sepanjang layar 850px'
+        desc: 'Laser through everything'
     },
     '122': {
         name: 'Boiling Geyser',
         mode: 'steam_geysers',
-        damage: 52,
+        damage: 104,
         visual: 'steam_geysers', color: '#00a8ff', glow: '#dfe6e9',
         knockback: 400, burn: true,
-        desc: 'Membuka garis 4 geyser air mendidih yang meletus beruntun mementalkan musuh'
+        desc: 'Line of 4 geysers'
     },
     '123': {
         name: 'Lava Splash',
         mode: 'lava_mortar',
-        damage: 72,
+        damage: 135,
         visual: 'lava_mortar', color: '#d63031', glow: '#e17055',
-        desc: 'Melontarkan 4 bom lahar yang jatuh dan membentuk kolam magma membara di lantai'
+        desc: '4 bombs that leave lava'
     },
     '124': {
         name: 'Tempest',
         mode: 'cyclone_twins',
-        damage: 62, speed: 360,
+        damage: 105, speed: 360,
         visual: 'cyclone_twins', color: '#74b9ff', glow: '#e056fd',
         knockback: 340,
-        desc: 'Sepasang bilah topan angin berpetir melengkung kiri-kanan yang menyilang dan melempar musuh'
+        desc: 'Two blades that cross'
     },
     '133': {
         name: 'Inferno Rock',
         mode: 'molten_juggernaut',
-        speed: 240, damage: 140, radius: 26, hitRadius: 52,
+        speed: 240, damage: 140, radius: 26, hitRadius: 52, pierce: true,
         visual: 'molten_juggernaut', color: '#b71540', glow: '#ff793f',
         burn: true, stun: 1.4, shatter: true, shatterCount: 8,
-        desc: 'Batu lahar raksasa bergulir meninggalkan jejak api dan pecah jadi 8 serpihan api'
+        desc: 'Burning boulder that leaves lava'
     },
     '134': {
         name: 'Volcano Burst',
         mode: 'volcanic_mortar',
-        damage: 92, aoe: 90,
+        damage: 74, aoe: 90,
         visual: 'volcanic_mortar', color: '#c0392b', glow: '#f39c12',
         burn: true,
-        desc: 'Erupsi vulkanik di bawah kursor memuntahkan 8 serpihan lahar melingkar'
+        desc: 'Eruption on your target'
     },
     '144': {
         name: 'Arc Flash',
         mode: 'plasma_shotgun',
-        count: 5, spread: 0.65, speed: 480, damage: 68,
+        count: 5, spread: 0.65, speed: 480, damage: 92,
         visual: 'plasma_shotgun', color: '#ff4757', glow: '#a29bfe',
-        desc: 'Tembakan shotgun 5 jarum plasma overcharged yang masing-masing menyengat petir cabang'
+        desc: '5 bolts that chain'
     },
     '222': {
         name: 'Ocean Surge',
         mode: 'expanding_tsunami_rings',
-        damage: 68, radius: 170,
+        damage: 145, radius: 170,
         visual: 'expanding_tsunami_rings', color: '#0984e3', glow: '#74b9ff',
         knockback: 520,
-        desc: 'Tiga cincin ombak samudra purba yang bergelombang berturut-turut mementalkan musuh 3x'
+        desc: '3 waves around you'
     },
     '223': {
         name: 'Flash Flood',
         mode: 'hydro_geyser',
-        damage: 60,
+        damage: 108,
         visual: 'hydro_geyser', color: '#00a8ff', glow: '#74b9ff',
         knockback: 540,
-        desc: 'Semburan meriam air jet bertekanan tinggi yang berujung pada letusan geyser dahsyat'
+        desc: 'Water beam and a geyser'
     },
     '224': {
         name: 'Thunder Rain',
         mode: 'storm_cloud',
-        damage: 48, radius: 85, duration: 3.5,
+        damage: 42, radius: 85, duration: 3.5,
         visual: 'storm_cloud', color: '#0984e3', glow: '#a29bfe',
-        desc: 'Menciptakan awan mendung di kursor yang menghujani musuh dengan petir terus-menerus'
+        desc: 'Storm cloud on your target'
     },
     '233': {
         name: 'Mudslide',
         mode: 'rock_avalanche',
-        speed: 250, damage: 72,
+        speed: 250, damage: 80, pierce: true,
         visual: 'rock_avalanche', color: '#5d4037', glow: '#8d6e63',
         stun: 1.3, shatter: true,
-        desc: 'Runtuhan 3 batu longsor berurutan yang menimpa musuh dan membentuk lumpur hisap'
+        desc: '3 boulders that leave mud'
     },
     '234': {
         name: 'Storm Spike',
         mode: 'homing_shards',
-        damage: 78, speed: 360, count: 4,
+        damage: 140, speed: 360, count: 4,
         visual: 'homing_shards', color: '#2d3436', glow: '#a29bfe',
-        desc: 'Menembakkan 4 belati badai aerodinamis yang berbelok tajam memburu musuh otomatis'
+        desc: '4 homing blades'
     },
     '244': {
         name: 'Electric Storm',
         mode: 'orbiting_shield',
-        damage: 58, duration: 4.5,
+        damage: 86, duration: 4.5,
         visual: 'orbiting_shield', color: '#0984e3', glow: '#e056fd',
         knockback: 260,
-        desc: 'Menciptakan 3 bola badai berputar di sekitar penyihir sebagai perisai aktif selama 4.5s'
+        desc: '3 orbs circle you'
     },
     '333': {
         name: 'Earthquake',
         mode: 'fissure_crack',
-        damage: 110, length: 350,
+        damage: 200, length: 350,
         visual: 'fissure_crack', color: '#3d1f05', glow: '#d69e2e',
         stun: 2.0,
-        desc: 'Membelah lantai dengan retakan gempa besar 350px yang meremukkan musuh dengan stun 2 detik'
+        desc: 'Long crack that stuns'
     },
     '334': {
         name: 'Golem Fist',
         mode: 'rocket_fist',
         speed: 490, damage: 180, radius: 28,
         visual: 'rocket_fist', color: '#576574', glow: '#feca57',
-        stun: 2.0, knockback: 400,
-        desc: 'Tinju raksasa batu bertenaga roket meluncur kencang memukul musuh hingga mental jauh dan stun'
+        stun: 2.5,
+        desc: 'Rocket fist that stuns for longer'
     },
     '344': {
         name: 'Thunder Clap',
         mode: 'sonic_shockwave',
-        damage: 72, radius: 100,
+        damage: 145, radius: 100,
         visual: 'sonic_shockwave', color: '#8e44ad', glow: '#f1c40f',
         stun: 1.2,
-        desc: 'Hentakan gelombang sonik getaran gempa petir 360° yang mengguncang dan melumpuhkan musuh'
+        desc: 'Shockwave around you that stuns'
     },
     '444': {
         name: 'Thunderstorm',
         mode: 'heavens_wrath',
-        damage: 64, duration: 2.6,
+        damage: 72, duration: 2.6,
         visual: 'heavens_wrath', color: '#6c5ce7', glow: '#fd79a8',
         stun: 0.5,
-        desc: 'Hujan badai petir langit tiada henti menyambar 16 titik di arena pertempuran bertubi-tubi'
+        desc: 'Lightning strikes all around'
     },
 };
 
@@ -316,54 +317,37 @@ for (const k in RECIPES) {
     RECIPES[k].cooldown = RECIPE_COOLDOWNS[k] || (k.length === 1 ? 0.35 : k.length === 2 ? 2.0 : 4.0);
 }
 
+// Dunia 3D lebih lapang, jadi proyektil melaju lebih cepat dan sedikit lebih lebar
+for (const k in RECIPES) {
+    if (RECIPES[k].speed) RECIPES[k].speed *= 1.5;
+    if (RECIPES[k].hitRadius) RECIPES[k].hitRadius *= 1.25;
+}
+
 function getSpellKey(queue) {
     if (!queue || !queue.length) return null;
-    const sortedKey = [...queue].sort().join('');
-    if (RECIPES[sortedKey]) return sortedKey;
-    if (RECIPES[queue[0]]) return queue[0];
-    return null;
+    const k = [...queue].sort().join('');
+    return RECIPES[k] ? k : null;
 }
 
-function getSpell(queue) {
-    const key = getSpellKey(queue);
-    return key ? RECIPES[key] : null;
-}
+// Jangkauan mantra jarak dekat ikut dilebarkan
+RECIPES['44'].radius = 300; RECIPES['344'].radius = 150; RECIPES['111'].radius = 165; RECIPES['222'].radius = 215; RECIPES['333'].length = 460;
 
-function getRecipeCooldown(key, spell) {
-    if (spell && typeof spell.cooldown === 'number') return spell.cooldown;
-    if (key && typeof RECIPE_COOLDOWNS[key] === 'number') return RECIPE_COOLDOWNS[key];
-    if (!key) return 0;
-    return key.length === 1 ? 0.35 : key.length === 2 ? 2.0 : 4.0;
-}
+// Kamera semu untuk mantra yang menyasar "area di sekitar layar"
+const camera = { get x() { return player.x - BASE_W / 2; }, get y() { return player.y - BASE_H / 2; } };
 
-// ─── Sistem Cooldown Mantra (Map: kodeResep -> sisa detik) ───
 const spellCooldowns = new Map();
 const spellCooldownMax = new Map();
 const recentReadySpells = new Map();
 
-function getSpellCooldown(key) {
-    return spellCooldowns.get(key) || 0;
-}
+// Pengali damage untuk mantra yang memukul seketika (laser, rantai, jet air)
+let castMult = 1;
 
-function getSpellMaxCooldown(key) {
-    const cdr = (typeof player !== 'undefined' && player.cdrMult) ? player.cdrMult : 1.0;
-    return spellCooldownMax.get(key) || (getRecipeCooldown(key, RECIPES[key]) * cdr);
-}
-
-function getSpellElementMult(key) {
-    if (!key || typeof player === 'undefined' || !player.elementBonus) return 1.0;
-    let bonus = 0;
-    for (const k of ['1', '2', '3', '4']) {
-        if (key.includes(k)) {
-            bonus += Math.max(0, (player.elementBonus[k] || 1.0) - 1.0);
-        }
-    }
-    return 1.0 + bonus;
-}
-
-// ─── Genangan Jebakan di Tanah (Lava & Lumpur) ────────────────
+// ─── Genangan di tanah (lava & lumpur) ───────────────────────
 const puddles = [];
+const PUDDLE_COLOR = { lava: '#ff7a3d', mud: '#c49a6a', air: '#7cc4ff', kilat: '#c9a2ff' };
+const PUDDLE_EL = { lava: '1', mud: '3', air: '2', kilat: '4' };
 function spawnPuddle(x, y, radius, type, duration, damage = 8, slow = 0) {
+    if (puddles.length > 70) puddles.shift();
     puddles.push({
         x, y, radius, type,
         duration, maxDuration: duration,
@@ -381,7 +365,7 @@ function dropTrapPuddle(s) {
         const last = s.trail[s.trail.length - 1];
         x = last.x; y = last.y;
     }
-    spawnPuddle(x, y, s.trapRadius || 32, s.trapType, s.trapDuration || 5.0, 9, s.trapType === 'mud' ? 0.75 : 0);
+    spawnPuddle(x, y, s.trapRadius || 32, s.trapType, s.trapDuration || 5.0, 9 * (s.mult || 1), s.trapType === 'mud' ? 0.75 : 0);
 }
 
 function updatePuddles(dt) {
@@ -394,11 +378,15 @@ function updatePuddles(dt) {
             for (const e of enemies) {
                 if (e.dead) continue;
                 if (dist(p, e) < p.radius + e.radius) {
-                    hitEnemy(e, p.damage, p.type === 'lava' ? '#ff4757' : '#8d6e63');
+                    if (e.fly && p.type !== 'kilat') continue;
+                    hitEnemy(e, p.damage, PUDDLE_COLOR[p.type], { isDot: true, el: PUDDLE_EL[p.type] });
+                    if (e.dead) continue;
                     if (p.type === 'lava') e.burnTimer = Math.max(e.burnTimer, 2.5);
+                    if (p.type === 'air') e.wet = 5;
+                    if (p.type === 'kilat' && Math.random() < 0.35) applyStun(e, 0.25);
                     if (p.slow > 0) {
                         e.slowTimer = Math.max(e.slowTimer, 0.6);
-                        e.slowFactor = Math.min(e.slowFactor, 1 - p.slow);
+                        e.slowFactor = Math.min(e.slowFactor, 1 - p.slow * (e.isBoss ? 0.4 : 1));
                     }
                 }
             }
@@ -406,142 +394,156 @@ function updatePuddles(dt) {
         if (p.duration <= 0) puddles.splice(i, 1);
     }
 }
-function drawPuddles() {
-    const now = Date.now() * 0.004;
-    for (const p of puddles) {
-        const alpha = clamp(p.duration / p.maxDuration * 1.5, 0, 0.88);
-        const pulse = 1 + 0.04 * Math.sin(now * 2 + p.x);
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        if (p.type === 'lava') {
-            // Cahaya hangat bagian luar genangan lava
-            const lavaGlow = ctx.createRadialGradient(p.x, p.y, p.radius * 0.2, p.x, p.y, p.radius * 1.25);
-            lavaGlow.addColorStop(0, 'rgba(255, 107, 43, 0.5)');
-            lavaGlow.addColorStop(1, 'rgba(255, 56, 56, 0)');
-            ctx.fillStyle = lavaGlow;
-            ctx.beginPath();
-            ctx.ellipse(p.x, p.y, p.radius * 1.25, p.radius * 0.88, 0, 0, Math.PI * 2);
-            ctx.fill();
+// ─── Merapal ─────────────────────────────────────────────────
+const spells = [];
 
-            // Pinggiran kerak vulkanik & isi magma merah menyala
-            ctx.fillStyle = '#e11d48';
-            ctx.strokeStyle = '#fb923c';
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.ellipse(p.x, p.y, p.radius * pulse, p.radius * 0.7 * pulse, 0, 0, Math.PI * 2);
-            ctx.fill(); ctx.stroke();
+// Biaya mana. Mengulang mantra yang sama terus-menerus makin mahal;
+// merapal mantra lain (atau berhenti 3 detik) mengembalikannya.
+const TIER_COST = [0, 15, 22, 30];
+function strainMult(key) {
+    const s = player.strain;
+    return s.key === key && gameTime - s.t < 3 ? Math.min(3, 1 + Math.max(0, s.n - 2) * 0.25) : 1;
+}
+function spellCost(base) {
+    const key = getSpellKey(base); if (!key) return 0;
+    return Math.round(TIER_COST[base.length] * strainMult(key) * (key.includes('2') ? 1 - sf('sumber') : 1));
+}
 
-            // Pusat magma emas terang & gelembung panas
-            ctx.fillStyle = '#facc15';
-            ctx.beginPath();
-            ctx.ellipse(p.x, p.y, p.radius * 0.52, p.radius * 0.34, 0, 0, Math.PI * 2);
-            ctx.fill();
+function castSpell(type) {
+    const p = player, order = p.queue.slice();
+    if (!order.length) { UI.hintQueue(); return; }
+    const base = order.slice(0, 3);
+    const key = getSpellKey(base), spell = RECIPES[key], A = p.aturan;
+    if (!spell) { p.queue = []; return; }
 
-            ctx.fillStyle = '#fef9c3';
-            ctx.beginPath();
-            ctx.arc(p.x + Math.sin(now + p.y) * p.radius * 0.25, p.y - 2, 3.2, 0, Math.PI * 2);
-            ctx.arc(p.x - Math.cos(now * 1.3 + p.x) * p.radius * 0.2, p.y + 3, 2.2, 0, Math.PI * 2);
-            ctx.fill();
-        } else {
-            // Kolam lumpur hutan dengan pinggiran lumut & riak air
-            ctx.fillStyle = '#4a321d';
-            ctx.strokeStyle = '#26381c';
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.ellipse(p.x, p.y, p.radius, p.radius * 0.7, 0, 0, Math.PI * 2);
-            ctx.fill(); ctx.stroke();
+    const gratis = A.irama && p.irama.length >= 3; // Irama Tiga sudah penuh
+    const cd = spellCooldowns.get(key) || 0;
+    if (cd > 0 && !gratis) {
+        UI.toast(`${spell.name}: ${cd.toFixed(1)}s`, 'warn');
+        SoundSystem.playError();
+        return;
+    }
+    const cost = spellCost(base);
+    const free = gratis || (relic('kandaure') && Math.random() < Math.min(0.5, relic('kandaure') * 0.12));
+    if (!free && p.mana < cost) {
+        UI.toast('Not enough mana', 'warn');
+        SoundSystem.playError();
+        return;
+    }
+    if (!free) p.mana -= cost;
+    const st = p.strain, ulang = st.key === key && gameTime - st.t < 3;
+    p.strain = { key, n: ulang ? st.n + 1 : 1, t: gameTime };
+    if (p.strain.n === 4 && !p.strainHint) { p.strainHint = true; UI.toast('Repeating a spell costs more mana'); }
 
-            ctx.strokeStyle = 'rgba(139, 108, 72, 0.55)';
-            ctx.lineWidth = 1.5;
-            const rip = (now * 0.6 + p.x * 0.05) % 1;
-            ctx.beginPath();
-            ctx.ellipse(p.x, p.y, p.radius * (0.25 + rip * 0.55), p.radius * 0.68 * (0.25 + rip * 0.55), 0, 0, Math.PI * 2);
-            ctx.stroke();
+    // Aturan racik
+    let mult = 1, cdMul = 1;
+    if (gratis) cdMul = 0;
+    if (A.cepat && p.queueT && gameTime - p.queueT < 1) mult *= 1.4;
+    if (A.murni && new Set(base).size === 1) mult *= 1.5;
+    if (order.length > 3) mult *= 1.4;
+    if (p.gerak.melayang && !p.grounded) mult *= 1 + 0.35 * aktifMult(p.gerak.melayang);
 
-            ctx.fillStyle = '#6f4e30';
-            ctx.beginPath();
-            ctx.arc(p.x - p.radius * 0.2, p.y + 2, 3, 0, Math.PI * 2);
-            ctx.arc(p.x + p.radius * 0.25, p.y - 3, 2.2, 0, Math.PI * 2);
-            ctx.fill();
-        }
-        ctx.restore();
+    // Sifat elemen yang bekerja saat merapal
+    if (key.includes('4') && sf('tegang') && ++p.nKilat % 4 === 0) { mult *= 1 + sf('tegang'); spawnBurst(p.x, p.y, '#d9bcff', 14, 170, 5, 0.4); }
+    if (key.includes('3') && sf('keras')) p.kerasT = 4;
+    if (key.includes('2') && sf('perisai')) p.shield = Math.min(p.shieldMax + 40, p.shield + sf('perisai'));
+
+    SoundSystem.playSpellCast(key, spell);
+    p.castAnim = 1;
+    p.lastRecipe = key; p.lastOrder = order;
+    p.spellUse[key] = (p.spellUse[key] || 0) + 1;
+    masterRecipe(key, 1);
+
+    const opt = { mult };
+    castWithMods(spell, type, key, opt);
+
+    // Sisipan yang bekerja saat merapal
+    for (const s of p.sisip[key] || []) {
+        if (s.id === 'balik') {
+            if (SELF_CENTERED_MODES.has(spell.mode) || type === 'right') later(0.3, () => castWithMods(spell, type, key, { ...opt, mult: mult * s.v, child: true }));
+            else castWithMods(spell, type, key, { ...opt, mult: mult * s.v, turn: Math.PI, child: true });
+        } else if (s.id === 'susul') later(0.5, () => castWithMods(spell, type, key, { ...opt, mult: mult * s.v, child: true }));
+    }
+    if (key.includes('1') && sf('ledak') && ++p.nApi % 5 === 0) later(0.18, () => castWithMods(spell, type, key, { ...opt, mult: mult * sf('ledak'), child: true }));
+    if (bayangan) {
+        const b = bayangan, v = 0.6 * aktifMult(p.gerak.bayang);
+        withOrigin(b.x, b.y, mouse.x, mouse.y, () => castWithMods(spell, type, key, { ...opt, mult: mult * v, child: true }));
+        spawnBurst(b.x, b.y, '#e9d9ff', 20, 190, 6, 0.5);
+        bayangan = null;
+    }
+    if (A.campur && new Set(base).size === 3) later(0.25, () => castWithMods(spell, type, key, { ...opt, child: true }));
+    else if (Math.random() < p.echo) later(0.22, () => castWithMods(spell, type, key, { ...opt, child: true }));
+
+    // Hitungan Irama Tiga: hanya racikan yang berbeda dari dua sebelumnya
+    if (A.irama) { if (gratis) p.irama = []; else p.irama = p.irama.includes(key) ? [key] : [...p.irama, key]; }
+
+    const mod = p.spellMods[key], wait = spell.cooldown * p.cdrMult * (1 - (mod ? mod.cd : 0)) * cdMul * (key.includes('4') ? 1 - sf('kilat') : 1);
+    if (wait > 0) { spellCooldowns.set(key, wait); spellCooldownMax.set(key, wait); }
+    p.queue = A.sisa ? [order[order.length - 1]] : [];
+    p.queueT = A.sisa ? gameTime : 0;
+    p.castCooldown = p.castCooldownMax;
+}
+
+// Satu rapalan bisa berisi beberapa lontaran bila mantranya sudah berevolusi
+function castWithMods(spell, type, key, opt = {}) {
+    const mod = player.spellMods[key], evo = mod && mod.evo && type === 'left' ? EVOLUSI[key] : null;
+    if (!evo) { castOnce(spell, type, key, opt); return; }
+    if (!opt.child) {
+        if (evo.heal) healPlayer(evo.heal);
+        if (evo.mana) player.mana = Math.min(player.maxMana, player.mana + evo.mana);
+    }
+    const n = evo.multi || 1;
+    for (let i = 0; i < n; i++) {
+        const off = (n > 1 && evo.spread ? (i - (n - 1) / 2) * evo.spread : 0) + (opt.turn || 0);
+        const fire = () => castOnce(spell, type, key, { ...opt, turn: off, scatter: i && evo.scatter ? evo.scatter : 0, evo });
+        if (i && evo.delay) later(i * evo.delay, fire); else fire();
     }
 }
 
-// ─── Sistem Mantra Aktif & Menembak (Cast Spell) ──────────────
-const spells = [];
+// Penanda untuk pukulan seketika (laser, rantai petir, jet air)
+let castChild = false;
 
-function castSpell(type) {
-    if (!player.queue.length) return;
-    const key = getSpellKey(player.queue);
-    const spell = key ? RECIPES[key] : null;
-    if (!spell) { player.queue = []; return; }
-
-    // ── Cek Cooldown Resep Mantra (Map: key -> timer) ──
-    const currentCd = spellCooldowns.get(key) || 0;
-    if (currentCd > 0) {
-        if (typeof spawnFloat === 'function') {
-            spawnFloat(player.x, player.y - 32, `⏳ ${spell.name} Cooldown (${currentCd.toFixed(1)}s)`, '#ffa502', 0.85);
-        }
-        if (typeof doShake === 'function') doShake(1.5, 0.05);
-        if (typeof SoundSystem !== 'undefined') SoundSystem.playError();
-        return;
+function castOnce(spell, type, key, opt = {}) {
+    const { turn = 0, scatter = 0, evo = null, child = false } = opt;
+    const mx = mouse.x, my = mouse.y, p = player;
+    if (turn) {
+        const dx = mx - p.x, dy = my - p.y, c = Math.cos(turn), s = Math.sin(turn);
+        mouse.x = p.x + dx * c - dy * s; mouse.y = p.y + dx * s + dy * c;
     }
+    if (scatter) { const a = rng(0, 6.28); mouse.x += Math.cos(a) * scatter; mouse.y += Math.sin(a) * scatter; }
 
-    const manaCost = 10 + player.queue.length * 6;
-    if (player.mana < manaCost) {
-        spawnFloat(player.x, player.y - 30, 'Mana Kurang!', '#3498db');
-        if (typeof SoundSystem !== 'undefined') SoundSystem.playError();
-        return;
+    const mod = p.spellMods[key];
+    const area = p.aoeMult * (1 + (mod ? mod.aoe : 0)) * (key.includes('2') ? 1 + sf('pasang') : 1);
+    castMult = (1 + (mod ? mod.dmg : 0)) * (evo && evo.dmg ? evo.dmg : 1) * (opt.mult || 1);
+    castChild = child;
+    const loncat = (p.sisip[key] || []).find(q => q.id === 'pantul');
+
+    const n0 = spells.length, p0 = puddles.length;
+    if (type === 'area') castAreaBurst(spell, key); else executeSpell(spell, type, key);
+    for (let i = n0; i < spells.length; i++) {
+        const s = spells[i];
+        s.spellKey = key; s.mult = castMult; s.child = child;
+        s.alt = Math.max(0.9, p.air + 0.9);
+        if (s.damage) s.damage *= castMult;
+        if (evo && evo.aoe && s.kind === 'projectile') s.aoe = Math.max(s.aoe || 0, evo.aoe);
+        if (loncat && s.kind === 'projectile') s.bounces = (s.bounces || 0) + Math.round(loncat.v);
+        for (const f of ['aoe', 'maxRadius', 'pulseRadius', 'trapRadius', 'width']) if (s[f]) s[f] *= area;
+        if (s.radius && s.kind !== 'projectile' && s.kind !== 'homing_shard' && s.kind !== 'helix') s.radius *= area;
+        if (s.knockback) s.knockback *= 1 + sf('arus');
+        if (p.bonusPierce && (s.kind === 'projectile' || s.kind === 'homing_shard')) { s.pierce = true; s.maxHits = (s.maxHits || 1) + p.bonusPierce; }
+        const lompat = p.bonusChain + (key.includes('4') ? p.sifat.rantai || 0 : 0);
+        if (lompat && s.kind === 'projectile') { if (!s.isTether) s.chain = (s.chain || 0) + lompat; s.chainCount = (s.chainCount || 0) + lompat; }
     }
-    player.mana -= manaCost;
+    for (let i = p0; i < puddles.length; i++) { puddles[i].damage *= castMult; puddles[i].radius *= area; }
+    castMult = 1; castChild = false;
+    mouse.x = mx; mouse.y = my;
+}
 
-    if (typeof SoundSystem !== 'undefined') SoundSystem.playSpellCast(key, spell);
-
-    const prevCount = spells.length;
-    const prevPuddleCount = puddles.length;
-    executeSpell(spell, type, key);
-
-    const elBonusMult = getSpellElementMult(key);
-    const aoeMult = player.aoeMult || 1.0;
-    const extraPierce = player.bonusPierce || 0;
-    const extraChain = player.bonusChain || 0;
-
-    for (let i = prevCount; i < spells.length; i++) {
-        const ns = spells[i];
-        ns.spellKey = key;
-        if (elBonusMult !== 1.0 && ns.damage) ns.damage *= elBonusMult;
-        if (aoeMult !== 1.0) {
-            if (ns.aoe) ns.aoe *= aoeMult;
-            if (ns.maxRadius) ns.maxRadius *= aoeMult;
-            if (ns.pulseRadius) ns.pulseRadius *= aoeMult;
-            if (ns.radius && ns.kind !== 'projectile') ns.radius *= aoeMult;
-            if (ns.width) ns.width *= aoeMult;
-            if (ns.trapRadius) ns.trapRadius *= aoeMult;
-        }
-        if (extraPierce > 0 && (ns.kind === 'projectile' || ns.kind === 'homing_shard')) {
-            ns.pierce = true;
-            ns.maxHits = (ns.maxHits || 1) + extraPierce;
-        }
-        if (extraChain > 0 && ns.kind === 'projectile' && !ns.isTether) {
-            ns.chain = (ns.chain || 0) + extraChain;
-            ns.chainCount = (ns.chainCount || 0) + extraChain;
-        }
-    }
-    for (let i = prevPuddleCount; i < puddles.length; i++) {
-        if (elBonusMult !== 1.0) puddles[i].damage *= elBonusMult;
-        if (aoeMult !== 1.0) puddles[i].radius *= aoeMult;
-    }
-
-    // ── Terapkan Cooldown Resep (dipotong oleh upgrade CDR) ──
-    const cd = getRecipeCooldown(key, spell) * (player.cdrMult || 1.0);
-    if (cd > 0) {
-        spellCooldowns.set(key, cd);
-        spellCooldownMax.set(key, cd);
-    }
-
-    player.queue = [];
-    player.castCooldown = player.castCooldownMax;
+// Dinding bagi mantra: batu yang lebih rendah dari ketinggian terbangnya dilewati
+function blocked(s, x, y) {
+    const c = clearance; clearance = Math.max(0.5, s.alt || 0.9);
+    const w = isWall(x, y); clearance = c;
+    return w;
 }
 
 function launchSingleProjectile(spell, x, y, angle) {
@@ -612,7 +614,7 @@ function launchCyclone(wandX, wandY, baseAngle, curveDir, spell) {
         angle: baseAngle + curveDir * 0.25,
         curveDir,
         speed: spell.speed || 360,
-        radius: 26,
+        radius: 42,
         damage: spell.damage,
         knockback: spell.knockback || 340,
         color: spell.color,
@@ -624,17 +626,17 @@ function launchCyclone(wandX, wandY, baseAngle, curveDir, spell) {
     });
 }
 
-function fireDeathRay(startX, startY, angle, length, damage, color, glow, spellKey = '144') {
+function fireDeathRay(startX, startY, angle, length, damage, color, glow, spellKey = '114') {
     const endX = startX + Math.cos(angle) * length;
     const endY = startY + Math.sin(angle) * length;
-    const dmg = damage * getSpellElementMult(spellKey);
+    const dmg = damage * castMult;
 
     // Kenai semua musuh di sepanjang garis sinar laser
     for (const e of enemies) {
         if (e.dead) continue;
         const d = distToSegment({ x: e.x, y: e.y }, { x: startX, y: startY }, { x: endX, y: endY });
         if (d < e.radius + 18) {
-            hitEnemy(e, dmg, color, { spellKey });
+            hitEnemy(e, dmg, color, { spellKey, child: castChild });
             spawnBurst(e.x, e.y, color, 8, 100, 4, 0.35);
         }
     }
@@ -648,17 +650,10 @@ function fireDeathRay(startX, startY, angle, length, damage, color, glow, spellK
     });
 }
 
-function distToSegment(p, v, w) {
-    const l2 = (v.x - w.x) ** 2 + (v.y - w.y) ** 2;
-    if (l2 === 0) return Math.hypot(p.x - v.x, p.y - v.y);
-    let t = ((p.x - v.x) * (w.x - v.x) + (p.y - v.y) * (w.y - v.y)) / l2;
-    t = Math.max(0, Math.min(1, t));
-    return Math.hypot(p.x - (v.x + t * (w.x - v.x)), p.y - (v.y + t * (w.y - v.y)));
-}
-
 // ─── Mantra Area / Bertahan (Klik Kanan) ──────────────────────
 // Ledakan melingkar di sekitar penyihir. Kekuatan mengikuti jumlah elemen,
 // efek mengikuti elemennya: Api = bakar, Air = dorong, Tanah & Petir = stun.
+// Hanya mantra yang mengandung Air yang mendorong musuh.
 const AREA_CAST = {
     1: { damage: 28, radius: 95 },
     2: { damage: 55, radius: 115 },
@@ -680,7 +675,7 @@ function castAreaBurst(spell, spellKey) {
         color: spell.color, glow: spell.glow,
         duration: 0.4, maxDuration: 0.4,
         burn: spellKey.includes('1'),
-        knockback: spellKey.includes('2') ? 320 : 120,
+        knockback: spellKey.includes('2') ? 320 : 0,
         stun: spellKey.includes('3') ? 0.7 : spellKey.includes('4') ? 0.35 : 0,
         slow: 0,
         hit: new Set(),
@@ -859,7 +854,7 @@ function executeSpell(spell, castType, spellKey) {
 
         // ── 14. [SPELL PETIR TIER 2] Petir Berantai (Chain Lightning - 4+4) ──
         case 'chain_lightning':
-            doChainLightning(player.x, player.y, spell.radius || 170, spell.chain || 8, spell.damage * getSpellElementMult(spellKey), spell.glow, new Set(), spellKey);
+            doChainLightning(player.x, player.y, spell.radius || 170, (spell.chain || 8) + player.bonusChain + (player.sifat.rantai || 0), spell.damage * castMult, spell.glow, new Set(), spellKey, castChild);
             doShake(4, 0.15);
             break;
 
@@ -922,7 +917,7 @@ function executeSpell(spell, castType, spellKey) {
 
         // ── 18. [SPELL API+API+PETIR] Sinar Laser Plasma (Plasma Bolt - 1+1+4) ──
         case 'death_ray':
-            fireDeathRay(player.x, player.y, mouseAngle, 850, spell.damage, spell.color, spell.glow);
+            fireDeathRay(player.x, player.y, mouseAngle, 1050, spell.damage, spell.color, spell.glow);
             doShake(5.5, 0.2);
             break;
 
@@ -1020,41 +1015,43 @@ function executeSpell(spell, castType, spellKey) {
 
         // ── 25. [SPELL AIR TIER 3] Gelombang Tsunami Meluas (Ocean Surge - 2+2+2) ──
         case 'expanding_tsunami_rings': {
-            const elMult = getSpellElementMult('222');
-            const aoeMult = player.aoeMult || 1.0;
+            const elMult = castMult, child = castChild;
+            const from = originAt;
+            const m222 = player.spellMods['222'];
+            const aoeMult = player.aoeMult * (1 + (m222 ? m222.aoe : 0)) * (1 + sf('pasang'));
             for (let i = 0; i < 3; i++) {
-                setTimeout(() => {
+                later(i * 0.22, () => {
                     spells.push({
                         kind: 'area',
-                        spellKey: '222',
-                        x: player.x, y: player.y,
+                        spellKey: '222', child, alt: 9,
+                        x: from ? from.x : player.x, y: from ? from.y : player.y,
                         damage: spell.damage * 0.7 * elMult,
                         radius: 0,
                         maxRadius: (spell.radius || 170) * (0.8 + i * 0.2) * aoeMult,
                         visual: 'expanding_tsunami_rings',
                         color: spell.color, glow: spell.glow,
                         duration: 0.7, maxDuration: 0.7,
-                        knockback: spell.knockback || 520,
+                        knockback: (spell.knockback || 520) * (1 + sf('arus')),
                         hit: new Set(),
                     });
                     doShake(3.5, 0.12);
-                }, i * 220);
+                });
             }
             break;
         }
 
         // ── 26. [SPELL AIR+AIR+TANAH] Banjir Bandang Geyser (Flash Flood - 2+2+3) ──
         case 'hydro_geyser': {
-            const distToTarget = Math.min(dist(player, { x: targetX, y: targetY }), 480);
+            const distToTarget = Math.min(dist(player, { x: targetX, y: targetY }), 620);
             const burstX = player.x + Math.cos(mouseAngle) * distToTarget;
             const burstY = player.y + Math.sin(mouseAngle) * distToTarget;
-            const geyserDmg = spell.damage * 0.75 * getSpellElementMult('223');
+            const geyserDmg = spell.damage * 0.75 * castMult;
 
             for (const e of enemies) {
                 if (e.dead) continue;
                 const d = distToSegment({ x: e.x, y: e.y }, { x: wandX, y: wandY }, { x: burstX, y: burstY });
                 if (d < e.radius + 22) {
-                    hitEnemy(e, geyserDmg, '#00a8ff', { spellKey: '223' });
+                    hitEnemy(e, geyserDmg, '#00a8ff', { spellKey: '223', child: castChild });
                     const a = Math.atan2(e.y - wandY, e.x - wandX);
                     e.vx += Math.cos(a) * 440;
                     e.vy += Math.sin(a) * 440;
@@ -1185,7 +1182,6 @@ function executeSpell(spell, castType, spellKey) {
                 speed: spell.speed || 490,
                 radius: spell.radius || 28,
                 damage: spell.damage,
-                knockback: spell.knockback || 400,
                 stun: spell.stun || 2.0,
                 life: 1.4,
                 hit: new Set(),
@@ -1274,17 +1270,17 @@ function updateSpells(dt) {
                 s.dripTimer += dt;
                 if (s.dripTimer >= 0.16) {
                     s.dripTimer = 0;
-                    spawnPuddle(s.x, s.y, 16, 'lava', 3.5, 8);
+                    spawnPuddle(s.x, s.y, 20, 'lava', 3.5, 8 * (s.mult || 1));
                 }
             }
 
             // Tabrakan Dinding Arena
-            if (isWall(s.x, s.y)) {
+            if (blocked(s, s.x, s.y)) {
                 if (s.bounces > 0) {
                     s.bounces--;
                     const prevX = s.x - Math.cos(s.angle) * s.speed * dt;
                     const prevY = s.y - Math.sin(s.angle) * s.speed * dt;
-                    if (isWall(s.x, prevY)) s.angle = Math.PI - s.angle;
+                    if (blocked(s, s.x, prevY)) s.angle = Math.PI - s.angle;
                     else s.angle = -s.angle;
                     spawnBurst(s.x, s.y, s.glow, 6, 90, 3, 0.25);
                 } else {
@@ -1376,12 +1372,12 @@ function updateSpells(dt) {
             for (const e of enemies) {
                 if (e.dead || s.hit.has(e.id)) continue;
                 if (dist(s, e) < e.radius + 15) {
-                    hitEnemy(e, s.damage, s.color, { spellKey: s.spellKey });
+                    hitEnemy(e, s.damage, s.color, s);
                     s.hit.add(e.id);
                 }
             }
 
-            if (s.life <= 0 || isWall(s.x, s.y)) {
+            if (s.life <= 0 || blocked(s, s.x, s.y)) {
                 spawnBurst(s.x, s.y, s.color, 6, 80, 3, 0.25);
                 spells.splice(i, 1);
                 continue;
@@ -1417,7 +1413,7 @@ function updateSpells(dt) {
             for (const e of enemies) {
                 if (e.dead || s.hitCooldowns.has(e.id)) continue;
                 if (dist(s, e) < e.radius + s.radius) {
-                    hitEnemy(e, s.damage * 0.45, s.color, { spellKey: s.spellKey });
+                    hitEnemy(e, s.damage * 0.8, s.color, s);
                     s.hitCooldowns.set(e.id, 0.25);
                     const pushA = s.angle + s.curveDir * Math.PI * 0.4;
                     e.vx += Math.cos(pushA) * (s.knockback * 0.6);
@@ -1425,7 +1421,7 @@ function updateSpells(dt) {
                 }
             }
 
-            if (s.life <= 0 || isWall(s.x, s.y)) {
+            if (s.life <= 0 || blocked(s, s.x, s.y)) {
                 spawnBurst(s.x, s.y, s.color, 10, 90, 4, 0.3);
                 spells.splice(i, 1);
                 continue;
@@ -1440,7 +1436,7 @@ function updateSpells(dt) {
             for (const e of enemies) {
                 if (e.dead || s.hit.has(e.id)) continue;
                 if (dist(s, e) < s.width * 0.48 + e.radius) {
-                    hitEnemy(e, s.damage, s.color, { spellKey: s.spellKey });
+                    hitEnemy(e, s.damage, s.color, s);
                     e.vx += Math.cos(s.angle) * s.knockback;
                     e.vy += Math.sin(s.angle) * s.knockback;
                     wallSlide(e, e.x + Math.cos(s.angle) * 35, e.y + Math.sin(s.angle) * 35, e.radius);
@@ -1448,7 +1444,7 @@ function updateSpells(dt) {
                 }
             }
 
-            if (s.life <= 0 || isWall(s.x, s.y)) {
+            if (s.life <= 0 || blocked(s, s.x, s.y)) {
                 spawnBurst(s.x, s.y, s.color, 14, 110, 5, 0.4);
                 spells.splice(i, 1);
                 continue;
@@ -1473,12 +1469,12 @@ function updateSpells(dt) {
                 for (const e of enemies) {
                     if (e.dead) continue;
                     const d = dist(player, e);
-                    if (d < 145) {
+                    if (d < 205) {
                         const angToEnemy = Math.atan2(e.y - player.y, e.x - player.x);
                         let diff = Math.abs(angToEnemy - wandA);
                         if (diff > Math.PI) diff = Math.PI * 2 - diff;
                         if (diff < 0.62) {
-                            hitEnemy(e, s.damage * 0.35, '#dfe6e9', { spellKey: s.spellKey });
+                            hitEnemy(e, s.damage * 0.35, '#dfe6e9', s);
                             e.vx += Math.cos(wandA) * (s.knockback || 140);
                             e.vy += Math.sin(wandA) * (s.knockback || 140);
                         }
@@ -1504,7 +1500,7 @@ function updateSpells(dt) {
                 for (const e of enemies) {
                     if (e.dead || s.hit.has(e.id)) continue;
                     if (dist({ x: gx, y: gy }, e) < 48 + e.radius) {
-                        hitEnemy(e, s.damage, '#00a8ff', { spellKey: s.spellKey });
+                        hitEnemy(e, s.damage, '#00a8ff', s);
                         e.burnTimer = Math.max(e.burnTimer, 2.5);
                         const pushA = Math.atan2(e.y - gy, e.x - gx);
                         e.vx += Math.cos(pushA) * 380;
@@ -1532,20 +1528,17 @@ function updateSpells(dt) {
             s.progress += dt / s.duration;
             if (s.progress >= 1) {
                 doShake(6, 0.25);
-                if (typeof SoundSystem !== 'undefined') SoundSystem.playExplosion(true);
+                SoundSystem.playExplosion(true);
                 spawnBurst(s.targetX, s.targetY, '#c0392b', 24, 220, 8, 0.65);
                 spawnBurst(s.targetX, s.targetY, '#f1c40f', 16, 160, 5, 0.4);
-                spawnPuddle(s.targetX, s.targetY, 34, 'lava', 4.5, 12);
+                spawnPuddle(s.targetX, s.targetY, 34, 'lava', 4, 8);
 
                 for (const e of enemies) {
                     if (e.dead) continue;
                     const d = Math.hypot(e.x - s.targetX, e.y - s.targetY);
                     if (d < s.aoe + e.radius) {
-                        hitEnemy(e, s.damage, s.color, { spellKey: s.spellKey });
+                        hitEnemy(e, s.damage, s.color, s);
                         e.burnTimer = 3.5;
-                        const a = Math.atan2(e.y - s.targetY, e.x - s.targetX);
-                        e.vx += Math.cos(a) * 240;
-                        e.vy += Math.sin(a) * 240;
                     }
                 }
                 spells.splice(i, 1);
@@ -1556,7 +1549,7 @@ function updateSpells(dt) {
             s.progress += dt / s.duration;
             if (s.progress >= 1) {
                 doShake(5.0, 0.2);
-                if (typeof SoundSystem !== 'undefined') SoundSystem.playExplosion(true);
+                SoundSystem.playExplosion(true);
                 spawnBurst(s.x, s.y, '#c0392b', 18, 180, 6, 0.5);
                 spawnBurst(s.x, s.y, '#f39c12', 12, 120, 4, 0.35);
                 spawnPuddle(s.x, s.y, 28, 'lava', 4.0, 10);
@@ -1564,7 +1557,7 @@ function updateSpells(dt) {
                 for (const e of enemies) {
                     if (e.dead) continue;
                     if (dist(s, e) < s.aoe + e.radius) {
-                        hitEnemy(e, s.damage, s.color, { spellKey: s.spellKey });
+                        hitEnemy(e, s.damage, s.color, s);
                         e.burnTimer = 3.5;
                     }
                 }
@@ -1580,11 +1573,8 @@ function updateSpells(dt) {
             for (const e of enemies) {
                 if (e.dead || s.hit.has(e.id)) continue;
                 if (dist(s, e) < s.radius + e.radius) {
-                    hitEnemy(e, s.damage, s.color, { spellKey: s.spellKey });
+                    hitEnemy(e, s.damage, s.color, s);
                     e.burnTimer = 4.5;
-                    const a = Math.atan2(e.y - s.y, e.x - s.x);
-                    e.vx += Math.cos(a) * 160;
-                    e.vy += Math.sin(a) * 160;
                     s.hit.add(e.id);
                 }
             }
@@ -1614,13 +1604,13 @@ function updateSpells(dt) {
                 for (const e of enemies) {
                     if (e.dead) continue;
                     if (dist(s, e) < s.radius + e.radius) {
-                        hitEnemy(e, s.damage * 0.32, s.color, { spellKey: s.spellKey });
+                        hitEnemy(e, s.damage * 0.32, s.color, s);
                         e.burnTimer = Math.max(e.burnTimer, 2.5);
                     }
                 }
             }
 
-            if (s.life <= 0 || isWall(s.x, s.y)) spells.splice(i, 1);
+            if (s.life <= 0 || blocked(s, s.x, s.y)) spells.splice(i, 1);
 
         // ── 12. Awan Hujan Petir ──
         } else if (s.kind === 'storm_cloud') {
@@ -1638,7 +1628,7 @@ function updateSpells(dt) {
                 for (const e of enemies) {
                     if (e.dead) continue;
                     if (dist(s, e) < s.radius + e.radius) {
-                        hitEnemy(e, s.damage * 0.35, '#a29bfe', { spellKey: s.spellKey });
+                        hitEnemy(e, s.damage * 0.35, '#a29bfe', s);
                         lightningFlashes.push({ x1: s.x, y1: s.y, x2: e.x, y2: e.y, color: '#a29bfe', life: 0.12, maxLife: 0.12 });
                     }
                 }
@@ -1674,7 +1664,7 @@ function updateSpells(dt) {
             for (const e of enemies) {
                 if (e.dead || s.hit.has(e.id)) continue;
                 if (dist(s, e) < e.radius + s.radius) {
-                    hitEnemy(e, s.damage, s.color, { spellKey: s.spellKey });
+                    hitEnemy(e, s.damage, s.color, s);
                     s.hit.add(e.id);
                     s.hitsCount = (s.hitsCount || 0) + 1;
                     // Kartu Tombak Tembus: terus memburu target berikutnya
@@ -1683,7 +1673,7 @@ function updateSpells(dt) {
                 }
             }
 
-            if (hit || s.life <= 0 || isWall(s.x, s.y)) {
+            if (hit || s.life <= 0 || blocked(s, s.x, s.y)) {
                 spawnBurst(s.x, s.y, s.glow, 6, 80, 3, 0.25);
                 spells.splice(i, 1);
             }
@@ -1699,7 +1689,7 @@ function updateSpells(dt) {
                 const endY = s.startY + Math.sin(s.angle) * currentLen;
                 const d = distToSegment({ x: e.x, y: e.y }, { x: s.startX, y: s.startY }, { x: endX, y: endY });
                 if (d < e.radius + 18) {
-                    hitEnemy(e, s.damage, '#d69e2e', { spellKey: s.spellKey });
+                    hitEnemy(e, s.damage, '#d69e2e', s);
                     applyStun(e, s.stun);
                     s.hit.add(e.id);
                     spawnBurst(e.x, e.y, '#b7791f', 8, 90, 4, 0.35, 'square');
@@ -1720,9 +1710,7 @@ function updateSpells(dt) {
             for (const e of enemies) {
                 if (e.dead || s.hit.has(e.id)) continue;
                 if (dist(s, e) < e.radius + s.radius) {
-                    hitEnemy(e, s.damage, '#576574', { spellKey: s.spellKey });
-                    e.vx += Math.cos(s.angle) * s.knockback;
-                    e.vy += Math.sin(s.angle) * s.knockback;
+                    hitEnemy(e, s.damage, '#576574', s);
                     applyStun(e, s.stun);
                     s.hit.add(e.id);
                     doShake(3.5, 0.12);
@@ -1730,7 +1718,7 @@ function updateSpells(dt) {
                 }
             }
 
-            if (s.life <= 0 || isWall(s.x, s.y)) {
+            if (s.life <= 0 || blocked(s, s.x, s.y)) {
                 spawnBurst(s.x, s.y, '#576574', 16, 130, 6, 0.45, 'square');
                 doShake(4, 0.15);
                 spells.splice(i, 1);
@@ -1753,7 +1741,7 @@ function updateSpells(dt) {
             for (const e of enemies) {
                 if (e.dead || s.hitCooldowns.has(e.id)) continue;
                 if (dist(s, e) < e.radius + s.radius + 4) {
-                    hitEnemy(e, s.damage, s.color, { spellKey: s.spellKey });
+                    hitEnemy(e, s.damage, s.color, s);
                     e.vx += Math.cos(orbitA) * s.knockback;
                     e.vy += Math.sin(orbitA) * s.knockback;
                     s.hitCooldowns.set(e.id, 0.4);
@@ -1774,7 +1762,7 @@ function updateSpells(dt) {
                 for (const e of enemies) {
                     if (e.dead) continue;
                     if (dist(s, e) < s.pulseRadius + e.radius) {
-                        hitEnemy(e, s.damage * 0.5, '#a29bfe', { spellKey: s.spellKey });
+                        hitEnemy(e, s.damage * 0.5, '#a29bfe', s);
                         applyStun(e, 0.6);
                         lightningFlashes.push({ x1: s.x, y1: s.y, x2: e.x, y2: e.y, color: '#a29bfe', life: 0.12, maxLife: 0.12 });
                     }
@@ -1795,7 +1783,7 @@ function updateSpells(dt) {
             for (const e of enemies) {
                 if (e.dead || s.hit.has(e.id)) continue;
                 if (dist(s, e) < s.radius + e.radius) {
-                    hitEnemy(e, s.damage, s.color, { spellKey: s.spellKey });
+                    hitEnemy(e, s.damage, s.color, s);
                     applyStun(e, s.stun);
                     s.hit.add(e.id);
                 }
@@ -1822,7 +1810,7 @@ function updateSpells(dt) {
                 }
 
                 lightningFlashes.push({
-                    x1: strikeX, y1: strikeY - 320,
+                    x1: strikeX, y1: strikeY, sky: true,
                     x2: strikeX, y2: strikeY,
                     color: '#6c5ce7', life: 0.18, maxLife: 0.18
                 });
@@ -1832,7 +1820,7 @@ function updateSpells(dt) {
                 for (const e of enemies) {
                     if (e.dead) continue;
                     if (Math.hypot(e.x - strikeX, e.y - strikeY) < 55) {
-                        hitEnemy(e, s.damage * 0.45, '#a29bfe', { spellKey: s.spellKey });
+                        hitEnemy(e, s.damage * 0.45, '#a29bfe', s);
                         applyStun(e, s.stun || 0.4);
                     }
                 }
@@ -1882,7 +1870,7 @@ function updateSpells(dt) {
 
 // ─── Fisika Ledakan Mantra (Serpihan, Pecahan Bom & Area) ───
 function explodeSpell(s) {
-    if (typeof SoundSystem !== 'undefined') SoundSystem.playExplosion((s.aoe || 0) >= 85);
+    SoundSystem.playExplosion((s.aoe || 0) >= 85);
     spawnBurst(s.x, s.y, s.color, 14, 130, s.radius * 0.7, 0.45);
     spawnBurst(s.x, s.y, s.glow, 8, 90, s.radius * 0.5, 0.3);
     doShake(3.5, 0.14);
@@ -1893,7 +1881,7 @@ function explodeSpell(s) {
         for (let k = 0; k < shardCount; k++) {
             const a = rng(0, Math.PI * 2);
             spells.push({
-                kind: 'projectile',
+                kind: 'projectile', spellKey: s.spellKey, child: true, alt: s.alt, mult: s.mult,
                 x: s.x, y: s.y,
                 angle: a,
                 speed: rng(260, 420),
@@ -1905,7 +1893,6 @@ function explodeSpell(s) {
                 glow: s.glow || '#d69e2e',
                 pierce: false,
                 stun: 0.6,
-                knockback: 120,
                 life: 0.45,
                 hit: new Set(),
                 trail: [],
@@ -1922,7 +1909,7 @@ function explodeSpell(s) {
         for (let i = 0; i < (s.clusterCount || 4); i++) {
             const a = s.angle + (i - 1.5) * 0.8;
             spells.push({
-                kind: 'projectile',
+                kind: 'projectile', spellKey: s.spellKey, child: true, alt: s.alt, mult: s.mult,
                 x: s.x, y: s.y,
                 angle: a,
                 speed: 310,
@@ -1961,7 +1948,7 @@ function explodeSpell(s) {
     }
 }
 
-function doChainLightning(x, y, range, chains, damage, color, alreadyHit, spellKey = null) {
+function doChainLightning(x, y, range, chains, damage, color, alreadyHit, spellKey = null, chainChild = true) {
     if (chains <= 0) return;
     let nearest = null, nd = Infinity;
     for (const e of enemies) {
@@ -1972,15 +1959,15 @@ function doChainLightning(x, y, range, chains, damage, color, alreadyHit, spellK
     if (!nearest) return;
     alreadyHit.add(nearest.id);
 
-    if (typeof SoundSystem !== 'undefined') SoundSystem.playLightning();
+    SoundSystem.playLightning();
     lightningFlashes.push({ x1: x, y1: y, x2: nearest.x, y2: nearest.y, color, life: 0.16, maxLife: 0.16 });
-    hitEnemy(nearest, damage, color, { spellKey });
-    doChainLightning(nearest.x, nearest.y, range * 0.9, chains - 1, damage * 0.85, color, alreadyHit, spellKey);
+    hitEnemy(nearest, damage, color, { spellKey, child: chainChild });
+    doChainLightning(nearest.x, nearest.y, range * 0.9, chains - 1, damage * 0.85, color, alreadyHit, spellKey, chainChild);
 }
 
 function applySpellHit(s, e) {
     const dmg = s.damage + rng(-s.damage * 0.1, s.damage * 0.1);
-    hitEnemy(e, dmg, s.color, { spellKey: s.spellKey });
+    hitEnemy(e, dmg, s.color, s);
     if (s.knockback > 0) {
         const a = Math.atan2(e.y - (s.y || player.y), e.x - (s.x || player.x));
         e.vx += Math.cos(a) * s.knockback;
@@ -1989,498 +1976,10 @@ function applySpellHit(s, e) {
         wallSlide(e, e.x + Math.cos(a) * shove, e.y + Math.sin(a) * shove, e.radius);
     }
     if (s.burn) e.burnTimer = Math.max(e.burnTimer, 3.5);
-    const hasWaterBonus = (s.spellKey && s.spellKey.includes('2') && typeof player !== 'undefined' && (player.elementBonus?.['2'] || 1) > 1);
-    if (s.slow > 0 || hasWaterBonus) {
-        const bonusSlow = hasWaterBonus ? Math.min(0.85, (s.slow || 0.2) + 0.15 * Math.round(((player.elementBonus['2'] - 1) / 0.25))) : s.slow;
+    if (s.slow > 0) {
         e.slowTimer = Math.max(e.slowTimer, 2.5);
-        e.slowFactor = Math.min(e.slowFactor || 1, 1 - Math.min(0.85, bonusSlow));
+        e.slowFactor = Math.min(e.slowFactor || 1, 1 - s.slow * (e.isBoss ? 0.4 : 1));
     }
-    const hasEarthBonus = (s.spellKey && s.spellKey.includes('3') && typeof player !== 'undefined' && (player.elementBonus?.['3'] || 1) > 1);
-    if (s.stun > 0 || hasEarthBonus) {
-        const extraStun = hasEarthBonus ? 0.25 * Math.round((player.elementBonus['3'] - 1) / 0.25) : 0;
-        applyStun(e, (s.stun || 0) + extraStun);
-    }
+    if (s.stun > 0) applyStun(e, s.stun);
 }
 
-// ─── Penggambar Visual 2D Khusus untuk Setiap Jenis Mantra ─────
-function drawSpells() {
-    const now = Date.now() * 0.005;
-    for (const s of spells) {
-        // ── 1. Proyektil, Helix & Serpihan ──
-        if (s.kind === 'projectile' || s.kind === 'helix' || s.kind === 'homing_shard' || s.kind === 'cyclone') {
-            for (let t = 0; t < (s.trail ? s.trail.length : 0); t++) {
-                const ratio = (t + 1) / s.trail.length;
-                const alpha = ratio * 0.5;
-                const r = s.radius * ratio * 0.85;
-                ctx.globalAlpha = alpha;
-                ctx.fillStyle = s.glow || s.color;
-                ctx.beginPath();
-                ctx.arc(s.trail[t].x, s.trail[t].y, r, 0, Math.PI * 2);
-                ctx.fill();
-            }
-            ctx.globalAlpha = 1;
-
-            ctx.save();
-            ctx.translate(s.x, s.y);
-
-            // Aura cahaya lembut di belakang proyektil sihir
-            const aura = ctx.createRadialGradient(0, 0, 1, 0, 0, s.radius * 2.0);
-            aura.addColorStop(0, s.glow || s.color);
-            aura.addColorStop(1, 'rgba(255,255,255,0)');
-            ctx.globalAlpha = 0.45;
-            ctx.fillStyle = aura;
-            ctx.beginPath();
-            ctx.arc(0, 0, s.radius * 2.0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.globalAlpha = 1;
-
-            // Visual topan angin berputar
-            if (s.kind === 'cyclone') {
-                ctx.rotate((s.animTime || 0) * 12);
-                ctx.lineCap = 'round';
-                ctx.strokeStyle = '#74b9ff';
-                ctx.lineWidth = 3.8;
-                ctx.beginPath();
-                ctx.arc(0, 0, s.radius, 0, Math.PI * 1.35);
-                ctx.stroke();
-
-                ctx.strokeStyle = '#e056fd';
-                ctx.lineWidth = 2.8;
-                ctx.beginPath();
-                ctx.arc(0, 0, s.radius * 0.68, Math.PI * 0.7, Math.PI * 1.95);
-                ctx.stroke();
-
-                ctx.strokeStyle = '#ffffff';
-                ctx.lineWidth = 1.6;
-                ctx.beginPath();
-                ctx.arc(0, 0, s.radius * 0.36, 0, Math.PI * 1.2);
-                ctx.stroke();
-
-            // Visual bola magma menetes
-            } else if (s.visual === 'magma_dripper') {
-                ctx.fillStyle = '#fb923c';
-                ctx.beginPath(); ctx.arc(0, 0, s.radius * 1.38, 0, Math.PI * 2); ctx.fill();
-                ctx.fillStyle = '#ef4444';
-                ctx.beginPath(); ctx.arc(0, 0, s.radius * 1.05, 0, Math.PI * 2); ctx.fill();
-                ctx.fillStyle = '#431407';
-                ctx.strokeStyle = '#fef08a';
-                ctx.lineWidth = 2;
-                ctx.beginPath(); ctx.arc(0, 0, s.radius * 0.65, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-            // Visual semprotan air (Aqua Shot)
-            } else if (s.visual === 'aqua_jets') {
-                ctx.rotate(s.angle);
-                ctx.fillStyle = '#0ea5e9';
-                ctx.strokeStyle = '#e0f2fe';
-                ctx.lineWidth = 2;
-                ctx.beginPath();
-                ctx.arc(0, 0, s.radius, Math.PI * 0.5, Math.PI * 1.5);
-                ctx.lineTo(s.radius * 1.9, 0);
-                ctx.closePath();
-                ctx.fill(); ctx.stroke();
-
-                ctx.fillStyle = '#ffffff';
-                ctx.beginPath();
-                ctx.arc(s.radius * 0.45, 0, s.radius * 0.35, 0, Math.PI * 2);
-                ctx.fill();
-
-            // Visual tombak batu (Stone Spike)
-            } else if (s.visual === 'stone_lance') {
-                ctx.rotate(s.angle);
-                ctx.fillStyle = '#b7791f';
-                ctx.strokeStyle = '#18181b';
-                ctx.lineWidth = 2.4;
-                ctx.beginPath();
-                ctx.moveTo(s.radius * 2.3, 0);
-                ctx.lineTo(-s.radius * 1.2, -s.radius * 0.85);
-                ctx.lineTo(-s.radius * 0.7, 0);
-                ctx.lineTo(-s.radius * 1.2, s.radius * 0.85);
-                ctx.closePath();
-                ctx.fill(); ctx.stroke();
-
-                ctx.fillStyle = '#facc15';
-                ctx.beginPath();
-                ctx.moveTo(s.radius * 1.8, 0);
-                ctx.lineTo(-s.radius * 0.5, -s.radius * 0.4);
-                ctx.lineTo(-s.radius * 0.5, s.radius * 0.4);
-                ctx.closePath();
-                ctx.fill();
-
-            // Visual percikan petir memantul (Spark)
-            } else if (s.visual === 'ricochet_spark') {
-                ctx.rotate((s.animTime || 0) * 16);
-                ctx.fillStyle = '#c084fc';
-                ctx.strokeStyle = '#ffffff';
-                ctx.lineWidth = 1.8;
-                ctx.beginPath();
-                const pts = 5;
-                for (let k = 0; k < pts * 2; k++) {
-                    const a = (k / (pts * 2)) * Math.PI * 2;
-                    const rad = (k % 2 === 0) ? s.radius * 1.45 : s.radius * 0.52;
-                    if (k === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
-                    else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
-                }
-                ctx.closePath();
-                ctx.fill(); ctx.stroke();
-
-            // Visual batu gelinding & bola magma raksasa
-            } else if (s.visual === 'rolling_boulder' || s.visual === 'molten_juggernaut') {
-                ctx.rotate((s.animTime || 0) * 10);
-                ctx.fillStyle = s.color;
-                ctx.strokeStyle = '#18181b';
-                ctx.lineWidth = 2.8;
-                ctx.beginPath();
-                const pts = 7;
-                for (let k = 0; k < pts; k++) {
-                    const a = (k / pts) * Math.PI * 2;
-                    const rad = s.radius * (0.84 + 0.2 * ((k % 2 === 0) ? 1 : -0.6));
-                    if (k === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
-                    else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
-                }
-                ctx.closePath();
-                ctx.fill(); ctx.stroke();
-
-                if (s.visual === 'molten_juggernaut') {
-                    ctx.fillStyle = '#fb923c';
-                    ctx.beginPath();
-                    ctx.arc(0, 0, s.radius * 0.48, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.fillStyle = '#fef08a';
-                    ctx.beginPath();
-                    ctx.arc(0, 0, s.radius * 0.24, 0, Math.PI * 2);
-                    ctx.fill();
-                }
-
-            // Visual panah air berarus listrik
-            } else if (s.visual === 'electric_tether') {
-                ctx.rotate(s.angle);
-                ctx.fillStyle = '#22d3ee';
-                ctx.strokeStyle = '#e0f2fe';
-                ctx.lineWidth = 2;
-                ctx.beginPath();
-                ctx.moveTo(s.radius * 2.1, 0);
-                ctx.lineTo(-s.radius, -s.radius * 0.65);
-                ctx.lineTo(-s.radius * 0.5, 0);
-                ctx.lineTo(-s.radius, s.radius * 0.65);
-                ctx.closePath();
-                ctx.fill(); ctx.stroke();
-
-            // Visual jarum plasma tajam
-            } else if (s.isPlasmaNeedle) {
-                ctx.rotate(s.angle);
-                ctx.fillStyle = '#fb7185';
-                ctx.strokeStyle = '#f0abfc';
-                ctx.lineWidth = 2;
-                ctx.beginPath();
-                ctx.moveTo(s.radius * 2.3, 0);
-                ctx.lineTo(-s.radius, -s.radius * 0.45);
-                ctx.lineTo(-s.radius, s.radius * 0.45);
-                ctx.closePath();
-                ctx.fill(); ctx.stroke();
-
-            // Visual serpihan kristal badai pengejar
-            } else if (s.kind === 'homing_shard') {
-                ctx.rotate(s.angle);
-                ctx.fillStyle = s.color;
-                ctx.strokeStyle = '#ddd6fe';
-                ctx.lineWidth = 2;
-                ctx.beginPath();
-                ctx.moveTo(s.radius * 1.7, 0);
-                ctx.lineTo(-s.radius, -s.radius * 0.62);
-                ctx.lineTo(-s.radius * 0.4, 0);
-                ctx.lineTo(-s.radius, s.radius * 0.62);
-                ctx.closePath();
-                ctx.fill(); ctx.stroke();
-
-            // Visual serpihan batu pecahan
-            } else if (s.visual === 'stone_shard') {
-                ctx.rotate((s.animTime || 0) * 16);
-                ctx.fillStyle = s.color || '#b7791f';
-                ctx.strokeStyle = '#18181b';
-                ctx.lineWidth = 1.8;
-                ctx.beginPath();
-                ctx.moveTo(s.radius * 1.25, 0);
-                ctx.lineTo(-s.radius * 0.7, -s.radius * 0.9);
-                ctx.lineTo(-s.radius * 0.5, s.radius * 0.9);
-                ctx.closePath();
-                ctx.fill(); ctx.stroke();
-
-            // Visual bola api & bola energi berlapis cahaya
-            } else {
-                const orbGrad = ctx.createRadialGradient(-s.radius * 0.25, -s.radius * 0.25, 1, 0, 0, s.radius);
-                orbGrad.addColorStop(0, '#ffffff');
-                orbGrad.addColorStop(0.45, s.glow || s.color);
-                orbGrad.addColorStop(1, s.color);
-                ctx.fillStyle = orbGrad;
-                ctx.strokeStyle = '#0f2014';
-                ctx.lineWidth = 2.1;
-                ctx.beginPath(); ctx.arc(0, 0, s.radius, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-            }
-
-            ctx.restore();
-
-        // ── 2. Visual Dinding Ombak Tsunami ──
-        } else if (s.kind === 'tsunami_wall') {
-            ctx.save();
-            ctx.translate(s.x, s.y);
-            ctx.rotate(s.angle);
-            ctx.fillStyle = s.color + 'bb';
-            ctx.strokeStyle = '#e0f2fe';
-            ctx.lineWidth = 3.8;
-            ctx.beginPath();
-            ctx.arc(0, 0, s.width * 0.5, -Math.PI * 0.45, Math.PI * 0.45);
-            ctx.quadraticCurveTo(-22, 0, Math.cos(-Math.PI * 0.45) * s.width * 0.5, Math.sin(-Math.PI * 0.45) * s.width * 0.5);
-            ctx.fill(); ctx.stroke();
-
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.arc(3, 0, s.width * 0.44, -Math.PI * 0.36, Math.PI * 0.36);
-            ctx.stroke();
-            ctx.restore();
-
-        // ── 3. Visual Sinar Laser Kematian (Death Ray) ──
-        } else if (s.kind === 'death_ray') {
-            const alpha = s.duration / s.maxDuration;
-            ctx.save();
-            ctx.lineCap = 'round';
-            ctx.globalAlpha = alpha * 0.45;
-            ctx.strokeStyle = s.color;
-            ctx.lineWidth = 24;
-            ctx.beginPath();
-            ctx.moveTo(s.startX, s.startY);
-            ctx.lineTo(s.endX, s.endY);
-            ctx.stroke();
-
-            ctx.globalAlpha = alpha;
-            ctx.strokeStyle = s.glow;
-            ctx.lineWidth = 13;
-            ctx.stroke();
-
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 5;
-            ctx.stroke();
-            ctx.restore();
-
-        // ── 4. Visual Target & Bayangan Meteor Jatuh ──
-        } else if (s.kind === 'sky_meteor') {
-            ctx.save();
-            // Bayangan target di tanah membesar saat meteor makin dekat
-            ctx.fillStyle = 'rgba(20, 10, 8, 0.35)';
-            ctx.beginPath();
-            ctx.arc(s.targetX, s.targetY, s.aoe * 0.45 * s.progress, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.strokeStyle = '#ef4444';
-            ctx.lineWidth = 3;
-            ctx.setLineDash([8, 6]);
-            ctx.beginPath();
-            ctx.arc(s.targetX, s.targetY, s.aoe * (1 - s.progress * 0.4), 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.setLineDash([]);
-
-            const meteorX = s.targetX + 160 * (1 - s.progress);
-            const meteorY = s.targetY - 380 * (1 - s.progress);
-            const mGrad = ctx.createRadialGradient(meteorX - 6, meteorY - 6, 4, meteorX, meteorY, 28);
-            mGrad.addColorStop(0, '#fef08a');
-            mGrad.addColorStop(0.55, '#fb923c');
-            mGrad.addColorStop(1, '#b91c1c');
-            ctx.fillStyle = mGrad;
-            ctx.strokeStyle = '#450a0a';
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.arc(meteorX, meteorY, 26, 0, Math.PI * 2);
-            ctx.fill(); ctx.stroke();
-            ctx.restore();
-
-        // ── 5. Visual Kawah Gunung Berapi ──
-        } else if (s.kind === 'volcanic_fissure') {
-            ctx.save();
-            ctx.fillStyle = 'rgba(239, 68, 68, 0.28)';
-            ctx.strokeStyle = '#f59e0b';
-            ctx.lineWidth = 3.2;
-            ctx.beginPath();
-            ctx.arc(s.x, s.y, s.aoe * s.progress, 0, Math.PI * 2);
-            ctx.fill(); ctx.stroke();
-            ctx.restore();
-
-        // ── 6. Visual Ledakan Matahari (Solar Supernova) ──
-        } else if (s.kind === 'solar_supernova') {
-            ctx.save();
-            const alpha = Math.min(1, s.duration / s.maxDuration * 1.5);
-            ctx.globalAlpha = alpha;
-            const sunGrad = ctx.createRadialGradient(s.x, s.y, s.radius * 0.1, s.x, s.y, s.radius);
-            sunGrad.addColorStop(0, '#ffffff');
-            sunGrad.addColorStop(0.45, 'rgba(253, 224, 71, 0.78)');
-            sunGrad.addColorStop(1, 'rgba(249, 115, 22, 0.25)');
-            ctx.fillStyle = sunGrad;
-            ctx.strokeStyle = '#fb923c';
-            ctx.lineWidth = 4;
-            ctx.beginPath();
-            ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
-            ctx.fill(); ctx.stroke();
-
-            ctx.fillStyle = '#ffffff';
-            ctx.beginPath();
-            ctx.arc(s.x, s.y, s.radius * 0.36, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-
-        // ── 7. Visual Tornado Api ──
-        } else if (s.kind === 'fire_tornado') {
-            ctx.save();
-            ctx.translate(s.x, s.y);
-            ctx.rotate((s.animTime || 0) * 9);
-            ctx.lineCap = 'round';
-            for (let k = 1; k <= 3; k++) {
-                ctx.strokeStyle = k === 3 ? '#fef08a' : s.color;
-                ctx.lineWidth = 4.5 - k * 0.5;
-                ctx.beginPath();
-                ctx.arc(0, 0, s.radius * (k / 3), k * 0.8, k * 0.8 + Math.PI * 1.4);
-                ctx.stroke();
-            }
-            ctx.restore();
-
-        // ── 8. Visual Awan Hujan Petir ──
-        } else if (s.kind === 'storm_cloud') {
-            ctx.save();
-            ctx.fillStyle = 'rgba(30, 41, 59, 0.9)';
-            ctx.strokeStyle = '#7dd3fc';
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.arc(s.x - 22, s.y, 24, 0, Math.PI * 2);
-            ctx.arc(s.x + 22, s.y, 24, 0, Math.PI * 2);
-            ctx.arc(s.x, s.y - 12, 30, 0, Math.PI * 2);
-            ctx.fill(); ctx.stroke();
-
-            // Garis-garis air hujan di bawah awan petir
-            ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
-            ctx.lineWidth = 1.6;
-            for (let rx = -24; rx <= 24; rx += 12) {
-                const ry = ((now * 20 + rx * 7) % 18);
-                ctx.beginPath();
-                ctx.moveTo(s.x + rx, s.y + 12 + ry);
-                ctx.lineTo(s.x + rx - 3, s.y + 22 + ry);
-                ctx.stroke();
-            }
-            ctx.restore();
-
-        // ── 9. Visual Retakan Gempa Bumi ──
-        } else if (s.kind === 'fissure_crack') {
-            ctx.save();
-            ctx.strokeStyle = '#b7791f';
-            ctx.lineWidth = 7;
-            ctx.lineCap = 'round';
-            const curL = s.length * Math.min(1, s.progress * 1.5);
-            ctx.beginPath();
-            ctx.moveTo(s.startX, s.startY);
-            ctx.lineTo(s.startX + Math.cos(s.angle) * curL, s.startY + Math.sin(s.angle) * curL);
-            ctx.stroke();
-
-            ctx.strokeStyle = '#fef08a';
-            ctx.lineWidth = 2.5;
-            ctx.stroke();
-            ctx.restore();
-
-        // ── 10. Visual Tinju Roket Golem ──
-        } else if (s.kind === 'rocket_fist') {
-            ctx.save();
-            ctx.translate(s.x, s.y);
-            ctx.rotate(s.angle);
-            ctx.fillStyle = '#64748b';
-            ctx.strokeStyle = '#18181b';
-            ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.roundRect(-s.radius * 0.8, -s.radius * 0.8, s.radius * 1.6, s.radius * 1.6, 8);
-            ctx.fill(); ctx.stroke();
-
-            ctx.fillStyle = '#334155';
-            for (let k = -2; k <= 2; k += 1.3) {
-                ctx.beginPath();
-                ctx.arc(s.radius * 0.8, k * 7, 5, 0, Math.PI * 2);
-                ctx.fill();
-            }
-            ctx.restore();
-
-        // ── 11. Visual Bola Perisai Mengorbit ──
-        } else if (s.kind === 'orbiting_shield') {
-            ctx.save();
-            const orbG = ctx.createRadialGradient(s.x - 2, s.y - 2, 1, s.x, s.y, s.radius);
-            orbG.addColorStop(0, '#ffffff');
-            orbG.addColorStop(0.5, s.color);
-            orbG.addColorStop(1, '#111827');
-            ctx.fillStyle = orbG;
-            ctx.strokeStyle = '#fef08a';
-            ctx.lineWidth = 2.2;
-            ctx.beginPath();
-            ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
-            ctx.fill(); ctx.stroke();
-            ctx.restore();
-
-        // ── 12. Visual Totem Menara Petir ──
-        } else if (s.kind === 'electric_pylon') {
-            ctx.save();
-            ctx.fillStyle = '#312e81';
-            ctx.strokeStyle = '#c4b5fd';
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.moveTo(s.x, s.y - s.radius * 1.65);
-            ctx.lineTo(s.x + s.radius, s.y + s.radius);
-            ctx.lineTo(s.x - s.radius, s.y + s.radius);
-            ctx.closePath();
-            ctx.fill(); ctx.stroke();
-
-            ctx.fillStyle = '#e0e7ff';
-            ctx.beginPath();
-            ctx.arc(s.x, s.y - s.radius * 0.5, 4, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.strokeStyle = '#c084fc';
-            ctx.lineWidth = 2.2;
-            ctx.beginPath();
-            ctx.arc(s.x, s.y, s.pulseRadius * (1 - s.pulseTimer / 0.7), 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.restore();
-
-        // ── 13. Visual Gelombang Ledakan Area & Sonik ──
-        } else if (s.kind === 'area' || s.kind === 'sonic_shockwave') {
-            const progress = s.duration / s.maxDuration;
-            ctx.save();
-            ctx.globalAlpha = Math.min(1, progress * 1.35);
-            ctx.strokeStyle = s.glow || s.color;
-            ctx.lineWidth = 4.5;
-            ctx.beginPath();
-            ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
-            ctx.stroke();
-
-            ctx.globalAlpha = Math.min(0.45, progress * 0.5);
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 1.8;
-            ctx.beginPath();
-            ctx.arc(s.x, s.y, s.radius * 0.86, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.restore();
-
-        // ── 14. Visual Semburan Geyser Air ──
-        } else if (s.kind === 'hydro_geyser') {
-            ctx.save();
-            ctx.globalAlpha = Math.min(1, (s.duration / s.maxDuration) * 1.5);
-            ctx.strokeStyle = '#0ea5e9';
-            ctx.lineWidth = 4;
-            ctx.beginPath();
-            ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
-            ctx.stroke();
-
-            ctx.fillStyle = 'rgba(125, 211, 252, 0.5)';
-            ctx.beginPath();
-            ctx.arc(s.x, s.y, s.radius * 0.78, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.fillStyle = '#ffffff';
-            ctx.beginPath();
-            ctx.arc(s.x, s.y, s.radius * 0.36, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
-        }
-    }
-}

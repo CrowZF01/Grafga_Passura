@@ -4,6 +4,7 @@
 //    Sisipan  : menempel ke satu racikan (2 slot per racikan)
 //    Aturan   : mengubah aturan meracik elemen
 //    Reaksi   : kombo dua elemen pada musuh
+//    Sifat    : kekuatan khusus satu elemen (6 per elemen)
 //    Gerak    : lompat dan dash menjadi serangan
 //    Evolusi  : racikan mahir + ukiran pasangannya
 //  Kartu angka (Ukiran) kini terutama datang dari altar.
@@ -99,12 +100,46 @@ const GERAK = {
 const MAX_LV_AKTIF = 3;
 const aktifMult = lv => [0, 1, 1.5, 2.1][lv] || 0;
 
+// ─── Sifat elemen: tiap elemen punya gaya sendiri ────────────
+// base = nilai level 1, naik ke 1,5x dan 2,1x
+const SIFAT = {
+    // Api: membakar dan menyebar
+    menyebar: { el: '1', name: 'Wildfire', base: 1, stat: 'Enemies lit', fmt: (v, lv) => `${lv * 2}`, desc: 'Burning enemies set others on fire when they die.' },
+    panas:    { el: '1', name: 'Hotter Flames', base: 0.8, stat: 'Burn damage', desc: 'Burning hurts more.' },
+    bakar:    { el: '1', name: 'Fuel the Fire', base: 0.2, stat: 'Damage', desc: 'Fire spells hit burning enemies harder.' },
+    abu:      { el: '1', name: 'Cremation', base: 0.1, stat: 'Below', fmt: v => `${pct(v)} HP`, desc: 'Burning enemies die at low health. Not bosses.' },
+    hangat:   { el: '1', name: 'Warm Blood', base: 1, stat: 'Heal', fmt: v => `${n1(v)} HP`, desc: 'Heal when a burning enemy dies.' },
+    ledak:    { el: '1', name: 'Backdraft', base: 0.5, stat: 'Second cast', fmt: pct, desc: 'Every 5th Fire spell casts twice.' },
+    // Air: membasahi, mendorong, melindungi
+    basah:    { el: '2', name: 'Soaked', base: 0.12, stat: 'Damage', desc: 'Wet enemies take more damage from everything.' },
+    arus:     { el: '2', name: 'Riptide', base: 0.5, stat: 'Knockback', desc: 'Water pushes enemies further.' },
+    beku:     { el: '2', name: 'Deep Freeze', base: 0.12, stat: 'Freeze chance', fmt: pct, desc: 'Water spells can freeze wet enemies.' },
+    sumber:   { el: '2', name: 'Clear Spring', base: 0.18, stat: 'Mana cost', fmt: v => `-${pct(v)}`, desc: 'Water spells cost less mana.' },
+    perisai:  { el: '2', name: 'Bubble', base: 5, stat: 'Shield', fmt: v => `+${Math.round(v)}`, desc: 'Water spells give you a shield.' },
+    pasang:   { el: '2', name: 'High Tide', base: 0.2, stat: 'Area', desc: 'Water spells cover more ground.' },
+    // Tanah: menahan dan meremukkan
+    keras:    { el: '3', name: 'Stone Skin', base: 0.15, stat: 'Damage taken', fmt: v => `-${pct(v)}`, desc: 'Take less damage for 4 seconds after an Earth spell.' },
+    remuk:    { el: '3', name: 'Crush', base: 0.3, stat: 'Damage', desc: 'Earth spells hit stunned enemies harder.' },
+    getar:    { el: '3', name: 'Aftershock', base: 0.35, stat: 'Splash damage', fmt: pct, desc: 'Earth hits also hurt everyone nearby.' },
+    lama:     { el: '3', name: 'Heavy Stun', base: 0.35, stat: 'Stun time', desc: 'Stuns last longer.' },
+    emas:     { el: '3', name: 'Gold Vein', base: 2, stat: 'Gold per kill', fmt: v => `+${Math.round(v)}`, desc: 'Earth kills drop extra gold.' },
+    runcing:  { el: '3', name: 'Sharp Stones', base: 4, stat: 'Shards', fmt: v => `${Math.round(v)}`, desc: 'Stunned enemies burst into shards when they die.' },
+    // Petir: cepat dan kritis
+    tegang:   { el: '4', name: 'Overcharge', base: 0.8, stat: 'Damage', desc: 'Every 4th Lightning spell hits harder.' },
+    statis:   { el: '4', name: 'Static', base: 0.12, stat: 'Crit chance', desc: 'Lightning spells crit more often.' },
+    kilat:    { el: '4', name: 'Quick Current', base: 0.12, stat: 'Cooldown', fmt: v => `-${pct(v)}`, desc: 'Lightning spells are ready sooner.' },
+    rantai:   { el: '4', name: 'Long Arc', base: 1, stat: 'Extra jumps', fmt: (v, lv) => `+${lv}`, desc: 'Lightning jumps to more enemies.' },
+    lumpuh:   { el: '4', name: 'Paralyze', base: 0.1, stat: 'Stun chance', fmt: pct, desc: 'Lightning spells can stun.' },
+    guntur:   { el: '4', name: 'Thunderclap', base: 0.6, stat: 'Bolt damage', fmt: pct, desc: 'Lightning crits call down a bolt.' },
+};
+const sifatText = (id, lv) => { const v = SIFAT[id].base * aktifMult(lv); return SIFAT[id].fmt ? SIFAT[id].fmt(v, lv) : `+${pct(v)}`; };
+
 // ─── Kemahiran & evolusi ─────────────────────────────────────
 // Racikan naik level sendiri bila sering dipakai.
 const MAHIR = [7, 20, 38, 62, 95, 140, 200];
 const EVO_SPELL_LV = 4;
 const EVOLUSI = {
-    '1':   { name: 'Triple Fireball', need: 'barre', multi: 3, spread: 0.2, aoe: 70, desc: 'Fires 3 exploding fireballs.' },
+    '1':   { name: 'Triple Fireball', need: 'barre', multi: 3, spread: 0.2, aoe: 60, dmg: 0.6, desc: 'Fires 3 exploding fireballs.' },
     '2':   { name: 'Double Shot', need: 'limbongan', multi: 2, spread: 0.42, mana: 7, desc: 'Fires twice and restores 7 mana.' },
     '3':   { name: 'Spike Wall', need: 'salabi', multi: 4, spread: 0.17, desc: 'Fires 4 spikes side by side.' },
     '4':   { name: 'Spark Swarm', need: 'doti', multi: 4, spread: 0.3, desc: 'Fires 4 sparks.' },
@@ -118,6 +153,26 @@ const EVOLUSI = {
     '112': { name: 'Triple Tornado', need: 'sussuk', multi: 3, spread: 0.8, desc: 'Sends out 3 tornadoes.' },
     '113': { name: 'Meteor Shower', need: 'dadu', multi: 3, delay: 0.16, scatter: 95, desc: 'Drops 3 meteors.' },
     '122': { name: 'Geyser Field', need: 'lamban', multi: 3, spread: 0.45, desc: 'Opens 3 lines of geysers.' },
+    '14':  { name: 'Four Orbs', need: 'londong', multi: 2, spread: 0.3, desc: 'Fires 4 orbs.' },
+    '23':  { name: 'Mud Field', need: 'tangke', multi: 3, spread: 0.45, desc: 'Throws 3 mud globs.' },
+    '24':  { name: 'Triple Current', need: 'limbongan', multi: 3, spread: 0.3, desc: 'Fires 3 currents.' },
+    '34':  { name: 'Twin Totems', need: 'lamban', multi: 2, scatter: 130, desc: 'Places 2 totems.' },
+    '114': { name: 'Triple Beam', need: 'barre', multi: 3, spread: 0.16, desc: 'Fires 3 lasers.' },
+    '123': { name: 'Lava Rain', need: 'doti', multi: 2, spread: 0.6, desc: 'Throws 8 lava bombs.' },
+    '124': { name: 'Hurricane', need: 'mokki', multi: 2, delay: 0.3, desc: 'Sends out 4 blades.' },
+    '133': { name: 'Twin Infernos', need: 'salabi', multi: 2, spread: 0.34, desc: 'Rolls 2 burning boulders.' },
+    '134': { name: 'Chain Eruption', need: 'dadu', multi: 2, delay: 0.3, scatter: 110, desc: 'Erupts twice.' },
+    '144': { name: 'Double Flash', need: 'londong', multi: 2, delay: 0.2, desc: 'Fires 10 bolts.' },
+    '222': { name: 'Rising Tide', need: 'tedong', multi: 2, delay: 0.7, desc: 'Sends out 6 waves.' },
+    '223': { name: 'Triple Flood', need: 'lolo', multi: 3, spread: 0.45, desc: 'Fires 3 beams and 3 geysers.' },
+    '224': { name: 'Twin Storms', need: 'ulu', multi: 2, scatter: 140, desc: 'Calls 2 storm clouds.' },
+    '233': { name: 'Long Slide', need: 'tutu', multi: 2, delay: 0.35, desc: 'Rolls 6 boulders.' },
+    '234': { name: 'Blade Swarm', need: 'sussuk', multi: 2, delay: 0.2, desc: 'Fires 8 homing blades.' },
+    '244': { name: 'Storm Ring', need: 'mokki', dmg: 2, desc: 'The orbs deal double damage.' },
+    '333': { name: 'World Crack', need: 'salabi', multi: 3, spread: 0.5, desc: 'Opens 3 cracks.' },
+    '334': { name: 'Twin Fists', need: 'tedong', multi: 2, spread: 0.24, desc: 'Fires 2 fists.' },
+    '344': { name: 'Double Clap', need: 'lamban', multi: 2, delay: 0.45, desc: 'Claps twice.' },
+    '444': { name: 'Raging Storm', need: 'dadu', dmg: 1.9, desc: 'The storm deals 90% more damage.' },
 };
 
 const PAMALI = {
@@ -157,11 +212,11 @@ function rollRarity(minIdx = 0) {
 // ─── Penyusun kartu ──────────────────────────────────────────
 const cardState = {};
 function resetCards() {
-    Object.assign(cardState, { mode: 'level', agung: false, cards: [], paid: 0, reroll: 3, banish: 2, banished: new Set() });
+    Object.assign(cardState, { mode: 'level', agung: false, cards: [], paid: 0, reroll: 3, banish: 2, banished: new Set(), baru: null });
     pity = 0; pendingLevelUps = 0;
 }
 function canCraft(k) { return k.split('').every(isElementUnlocked); }
-const sisipVal = (id, r) => id === 'pantul' ? 1 + RARITY_KEYS.indexOf(r) + (r === 'biasa' ? 1 : 0) : Math.min(1.2, SISIPAN[id].base * Math.pow(RARITY[r].mult, 0.75));
+const sisipVal = (id, r) => id === 'pantul' ? 1 + RARITY_KEYS.indexOf(r) + (r === 'biasa' ? 1 : 0) : Math.min(0.9, SISIPAN[id].base * Math.pow(RARITY[r].mult, 0.75));
 
 function mkUkiran(id, minIdx = 0, boost = 1) {
     const r = rollRarity(minIdx), u = UKIRAN[id], cur = player.ukiran[id], v = u.base * RARITY[r].mult * boost;
@@ -172,7 +227,7 @@ function mkUkiran(id, minIdx = 0, boost = 1) {
 function mkSisipan(k, id) {
     const r = rollRarity(), own = (player.sisip[k] || []).find(s => s.id === id), S = SISIPAN[id];
     let v = sisipVal(id, r), carry = null;
-    if (own) v = id === 'pantul' ? own.v + 1 : Math.min(1.6, own.v + v * 0.6);
+    if (own) v = id === 'pantul' ? Math.min(6, own.v + 1) : Math.min(1, own.v + v * 0.6);
     if (id === 'titip') {
         const opts = CARRY.filter(c => c !== k && canCraft(c));
         if (!opts.length) return null;
@@ -188,6 +243,10 @@ function aktifStat(id, lv) {
 function mkAktif(type, id) {
     const D = { gerak: GERAK, reaksi: REAKSI }[type][id], lv = player[type][id] || 0;
     return { type, id, r: lv ? 'epik' : 'langka', title: D.name, kind: `${type === 'gerak' ? 'Movement' : 'Combo'}${lv ? `, level ${lv + 1}` : ''}`, desc: D.desc, ...aktifStat(id, lv), icon: id, el: D.el };
+}
+function mkSifat(id) {
+    const S = SIFAT[id], lv = player.sifat[id] || 0;
+    return { type: 'sifat', id, r: ['langka', 'epik', 'legenda'][lv], el: S.el, title: S.name, kind: `${ELEMENTS[S.el].name}${lv ? `, level ${lv + 1}` : ''}`, desc: S.desc, stat: S.stat, from: lv ? sifatText(id, lv) : null, to: sifatText(id, lv + 1), icon: id };
 }
 function mkAturan(id) { return { type: 'aturan', id, r: 'legenda', title: ATURAN[id].name, kind: 'Crafting', desc: ATURAN[id].desc, icon: id }; }
 function mkEvo(k) { const e = EVOLUSI[k]; return { type: 'evolusi', id: k, r: 'legenda', title: e.name, kind: `${RECIPES[k].name} evolution`, desc: e.desc, recipe: k, motif: e.need }; }
@@ -212,7 +271,12 @@ function rollCards(agung) {
 
     for (const k of readyEvolutions()) if (!out.length) add(mkEvo(k));
 
+    // Elemen yang baru terbuka langsung memperkenalkan satu kartunya
+    if (cardState.baru && !agung) add(mkSifat(pick(Object.keys(SIFAT).filter(id => SIFAT[id].el === cardState.baru))));
+
     const fav = favoriteRecipes();
+    const use = { 1: 1, 2: 1, 3: 1, 4: 1 }; let sum = 4;
+    for (const k in p.spellUse) for (const c of k) { use[c] += p.spellUse[k]; sum += p.spellUse[k]; }
     let guard = 0;
     while (out.length < count && guard++ < 60) {
         const pool = [];
@@ -227,8 +291,13 @@ function rollCards(agung) {
             if (lv < MAX_LV_AKTIF && free('gerak', id)) pool.push({ w: (lv ? 1.6 : 2.6) * (agung ? 0.8 : 1), f: () => mkAktif('gerak', id) });
         }
         if (!agung) {
+            // Kartu elemen lebih sering untuk elemen yang banyak dipakai, tetapi yang lain tetap muncul
+            if (out.filter(c => c.type === 'sifat').length < 2) for (const id in SIFAT) {
+                const S = SIFAT[id], lv = p.sifat[id] || 0;
+                if (lv < MAX_LV_AKTIF && free('sifat', id) && isElementUnlocked(S.el)) pool.push({ w: (1.3 + 2.4 * use[S.el] / sum) * (lv ? 0.75 : 1), f: () => mkSifat(id) });
+            }
             // Sisipan mengikuti racikan yang benar-benar dipakai pemain
-            const cand = (fav.length ? fav.slice(0, 5) : ['1']);
+            const cand = (fav.length ? fav.slice(0, 5) : [HEROES[p.hero].el]);
             cand.forEach((k, i) => {
                 const own = p.sisip[k] || [];
                 for (const id in SISIPAN) {
@@ -278,7 +347,7 @@ function applyCard(c) {
         const l = p.sisip[c.recipe] || (p.sisip[c.recipe] = []), own = l.find(s => s.id === c.sid);
         if (own) own.v = c.value; else l.push({ id: c.sid, v: c.value, carry: c.carry, r: c.r });
     } else if (c.type === 'aturan') p.aturan[c.id] = true;
-    else if (c.type === 'gerak' || c.type === 'reaksi') p[c.type][c.id] = (p[c.type][c.id] || 0) + 1;
+    else if (c.type === 'gerak' || c.type === 'reaksi' || c.type === 'sifat') p[c.type][c.id] = (p[c.type][c.id] || 0) + 1;
     else if (c.type === 'evolusi') p.spellMods[c.id].evo = true;
     else if (c.type === 'pamali') p.pamali.push(c.id);
 }
@@ -291,6 +360,7 @@ function chooseCard(i) {
     recomputeStats();
     SoundSystem.playUpgradeSelect(RARITY_KEYS.indexOf(c.r) >= 3);
     if (cardState.mode === 'level') {
+        cardState.baru = null;
         pity = cardState.cards.some(k => ['sisipan', 'ukiran'].includes(k.type) && RARITY_KEYS.indexOf(k.r) >= 3) ? 0 : pity + 1;
         pendingLevelUps--;
     }
