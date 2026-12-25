@@ -9,12 +9,12 @@
 // ============================================================
 
 const STAGES = [
-    { id: 'sawah',   name: 'Rice Terraces', color: '#a8d858', size: 108, mood: 'pagi' },
-    { id: 'tebing',  name: 'Stone Cliffs',  color: '#a9c8e8', size: 108, mood: 'kabut' },
-    { id: 'kampung', name: 'The Village',   color: '#f0b02c', size: 108, mood: 'senja' },
-    { id: 'bara',    name: 'Ember Crater',  color: '#ff7a3d', size: 108, mood: 'bara' },
+    { id: 'sawah',   name: 'Rice Terraces', color: '#a8d858', size: 160, mood: 'pagi' },
+    { id: 'tebing',  name: 'Stone Cliffs',  color: '#a9c8e8', size: 160, mood: 'kabut' },
+    { id: 'kampung', name: 'The Village',   color: '#f0b02c', size: 160, mood: 'senja' },
+    { id: 'bara',    name: 'Ember Crater',  color: '#ff7a3d', size: 160, mood: 'bara' },
 ];
-const ALL_LANDS = { id: 'semua', name: 'All Lands', color: '#e0b8ff', size: 168 };
+const ALL_LANDS = { id: 'semua', name: 'All Lands', color: '#e0b8ff', size: 224 };
 const MENU_MAP = { id: 'semua', name: '', color: '#fff', size: 108 };
 let mapCfg = STAGES[0];
 
@@ -45,7 +45,8 @@ let heights;  // tinggi titik sudut petak (satuan 3D)
 let pathMask; // 0..1 jalan setapak
 let field;    // 0 bukan, 1 sawah berair, 2 padi hijau, 3 padi menguning, 4 lava
 const MAP = [];  // 1 = petak terhalang
-const TOP = [];  // tinggi penghalang (batu dan pijakan bisa dilompati)
+const TOP = [];  // tinggi benda di petak itu, untuk bayangan tanah, minimap, dan pandangan
+const THIN = 98; // penanda batang pohon: menutup petak tetapi tidak menutupi pandangan
 const props = { trees: [], rocks: [], houses: [], pots: [], chests: [], altars: [], blocks: [], pillars: [], fences: [], lamps: [], scare: [] };
 const REGION_IDS = ['sawah', 'kampung', 'tebing', 'bara'];
 const REGION = { axis: 0, sawah: 0, kampung: 0, tebing: 0, bara: 0 };
@@ -99,9 +100,12 @@ function stampPath(cx, cy, w) {
 
 function generateMap(cfg = STAGES[0], seed = (Math.random() * 1e9) | 0) {
     _seed = seed; noiseSeed = seed % 100000;
-    mapCfg = cfg; setMapSize(cfg.size);
+    mapCfg = cfg; setMapSize(cfg.size); walkGrid.ready = false;
     for (const k in props) props[k].length = 0;
-    const all = cfg.id === 'semua', has = k => all || cfg.id === k, RAD = MID, ringD = Math.round(RAD * 0.56);
+    const all = cfg.id === 'semua', has = k => all || cfg.id === k, RAD = MID;
+    // Peta besar punya dua jalan lingkar. Jumlah benda mengikuti luas peta.
+    const rings = RAD > 60 ? [Math.round(RAD * 0.4), Math.round(RAD * 0.74)] : [Math.round(RAD * 0.56)], nearRing = (s, w) => rings.some(d => Math.abs(s - d) < w);
+    const luas = (cfg.size / (all ? 168 : 108)) ** 2, N = n => Math.round(n * luas);
 
     REGION.axis = Math.floor(srand() * 4) * Math.PI / 2;
     const side = srand() < 0.5 ? 1 : -1;
@@ -156,40 +160,44 @@ function generateMap(cfg = STAGES[0], seed = (Math.random() * 1e9) | 0) {
         const bend = k === 'kampung' ? 0 : sr(-4, 4), end = RAD - 13;
         for (let d = 5; d < end; d += 0.4) { const w = Math.sin((d - 5) / (end - 5) * Math.PI * 2) * bend; stampPath(MID + Math.cos(a) * d - Math.sin(a) * w, MID + Math.sin(a) * d + Math.cos(a) * w, k === 'kampung' ? 2 : 1.2); }
     }
-    for (let a = 0; a < 6.283; a += 0.3 / ringD) { const d = ringD + Math.sin(a * 3 + noiseSeed) * 2; stampPath(MID + Math.cos(a) * d, MID + Math.sin(a) * d, 1.1); }
+    for (const ringD of rings) for (let a = 0; a < 6.283; a += 0.3 / ringD) { const d = ringD + Math.sin(a * 3 + noiseSeed) * 2; stampPath(MID + Math.cos(a) * d, MID + Math.sin(a) * d, 1.1); }
     for (let i = 0; i < field.length; i++) if (pathMask[i] > 0.05) field[i] = 0;
 
     const taken = [];
     const claim = (c, r, g) => taken.push({ c, r, g });
 
     // ── Kampung: tongkonan berhadapan dengan lumbung di tepi tiap jalan ──
+    const buildHouse = (c, r, ax, small) => {
+        const dir = { x: Math.round(Math.cos(ax)), y: Math.round(Math.sin(ax)) }, lat = { x: -dir.y, y: dir.x }, H = small ? 1 : 2, L = small ? 2 : 3;
+        flatten(c + 0.5, r + 0.5, L + 1.5, 3, gh(c, r));
+        for (let i = -L; i <= L; i++) for (let j = -H; j <= H; j++) setWall(c + lat.x * i + dir.x * j, r + lat.y * i + dir.y * j, 99);
+        props.houses.push({ x: (c + 0.5) * TILE, y: (r + 0.5) * TILE, angle: ax + Math.PI / 2, small, s: small ? 0.62 : 1 });
+        claim(c, r, small ? 4 : 6);
+    };
     if (has('kampung')) for (const ax of all ? [REGION.axis] : roads.map(r => r[0])) {
         const dir = { x: Math.round(Math.cos(ax)), y: Math.round(Math.sin(ax)) }, lat = { x: -dir.y, y: dir.x }, far = RAD - 12;
         const at = (s, l) => ({ c: MID + dir.x * s + lat.x * l, r: MID + dir.y * s + lat.y * l });
         const house = (s, l, small) => {
-            const q = at(s, l), c = Math.floor(q.c), r = Math.floor(q.r), H = small ? 1 : 2, L = small ? 2 : 3;
-            if (Math.abs(s - ringD) < 5 || taken.some(t => Math.hypot(t.c - c, t.r - r) < t.g + 2)) return;
-            flatten(c + 0.5, r + 0.5, L + 1.5, 3, gh(c, r));
-            for (let i = -L; i <= L; i++) for (let j = -H; j <= H; j++) setWall(c + lat.x * i + dir.x * j, r + lat.y * i + dir.y * j, 99);
-            props.houses.push({ x: (c + 0.5) * TILE, y: (r + 0.5) * TILE, angle: ax + Math.PI / 2, small, s: small ? 0.62 : 1 });
-            claim(c, r, small ? 4 : 6);
+            const q = at(s, l), c = Math.floor(q.c), r = Math.floor(q.r);
+            if (nearRing(s, 5) || taken.some(t => Math.hypot(t.c - c, t.r - r) < t.g + 2)) return;
+            buildHouse(c, r, ax, small);
         };
         for (let s = 19; s < far; s += 9.5) house(Math.round(s), -9, false);
         for (let s = 17; s < far; s += 7) house(s, 8, true);
         // Pagar batu rendah membentuk lorong dan bisa dilompati
         for (const l of [-4, 4]) for (let s = 14; s < far + 2; s++) {
-            if ((s % 9 < 3) || Math.abs(s - ringD) < 4) continue;
+            if ((s % 9 < 3) || nearRing(s, 4)) continue;
             const q = at(s, l), c = Math.floor(q.c), r = Math.floor(q.r);
             setWall(c, r, 0.95); props.fences.push({ x: (c + 0.5) * TILE, y: (r + 0.5) * TILE, rot: ax });
             claim(c, r, 1);
         }
-        for (let s = 15; s < far + 2; s += 9) for (const l of [-3, 3]) { const q = at(s, l); props.lamps.push({ x: q.c * TILE, y: q.r * TILE, h: 0 }); }
+        for (let s = 15; s < far + 2; s += 9) for (const l of [-3, 3]) { const q = at(s, l), c = Math.floor(q.c), r = Math.floor(q.r); props.lamps.push({ x: (c + 0.5) * TILE, y: (r + 0.5) * TILE, h: 0 }); claim(c, r, 1.5); }
     }
 
     // ── Tebing: tangga batu menuju puncak ──
     const put = (c, r, w, h, top) => { for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) setWall(c + i, r + j, top); props.blocks.push({ x: (c + w / 2) * TILE, y: (r + h / 2) * TILE, w, h, top, kind: Math.floor(srand() * 3) }); };
     const peaks = [];
-    for (let tries = 0; has('tebing') && tries < 600 && peaks.length < (all ? 9 : 13); tries++) {
+    for (let tries = 0; has('tebing') && tries < 1500 && peaks.length < N(all ? 9 : 12); tries++) {
         const a = angIn('tebing', 0.65), d = sr(17, RAD - 12), c = Math.floor(MID + Math.cos(a) * d), r = Math.floor(MID + Math.sin(a) * d);
         if (Math.min(c, r, MAP_COLS - c, MAP_ROWS - r) < 11 || peaks.some(q => Math.hypot(q.c - c, q.r - r) < 10) || pathMask[r * VN + c] > 0.05 || regionW(c, r)[2] < 0.8) continue;
         flatten(c, r, 4, 3, gh(c, r));
@@ -223,25 +231,27 @@ function generateMap(cfg = STAGES[0], seed = (Math.random() * 1e9) | 0) {
         props.altars.push({ x: p.x, y: p.y, kind, charge: 0, used: false, active: null });
         setWall(p.c, p.r, 99);
     };
+    // Pekarangan: rumah-rumah di antara jalan supaya kampung terasa penuh
+    if (has('kampung')) for (let i = 0; i < N(all ? 5 : 9); i++) { const small = srand() < 0.6, p = place(small ? 7 : 9, W => W[1] > 0.8, 18, RAD - 13, 120); if (p) { taken.pop(); buildHouse(p.c, p.r, Math.floor(srand() * 4) * Math.PI / 2, small); } }
     REGION_IDS.forEach((id, k) => {
         if (!has(id)) return;
         const inR = W => W[k] > 0.7;
-        for (let i = 0; i < (all ? 2 : 3); i++) addAltar('berkah', inR);
-        addAltar('tantangan', (W, c, r) => W[k] > 0.7 && Math.hypot(c - MID, r - MID) > RAD * 0.6);
+        for (let i = 0; i < (all ? 3 : 5); i++) addAltar('berkah', inR);
+        for (let i = 0; i < (all ? 1 : 2); i++) addAltar('tantangan', (W, c, r) => W[k] > 0.7 && Math.hypot(c - MID, r - MID) > RAD * 0.45);
         addAltar('rakus', inR);
-        for (let i = 0; i < (all ? 6 : 8); i++) { const p = place(5, inR); if (p) addChest(p.x, p.y, false, sr(0, 6.28)); }
-        for (let i = 0; i < [22, 40, 22, 22][k]; i++) { const p = place(1.7, inR); if (p) props.pots.push({ x: p.x, y: p.y, rot: sr(0, 6.28), kind: 0, broken: false, s: sr(0.85, 1.2) }); }
+        for (let i = 0; i < (all ? 9 : 14); i++) { const p = place(5, inR); if (p) addChest(p.x, p.y, false, sr(0, 6.28)); }
+        for (let i = 0; i < N([22, 40, 22, 22][k]); i++) { const p = place(1.7, inR); if (p) props.pots.push({ x: p.x, y: p.y, rot: sr(0, 6.28), kind: 0, broken: false, s: sr(0.85, 1.2) }); }
     });
     for (let i = 0; i < 8; i++) { const p = place(3, null, 9, 16); if (p) props.pots.push({ x: p.x, y: p.y, rot: sr(0, 6.28), kind: 0, broken: false, s: 1 }); }
 
     // Pilar karst di tebing, menara obsidian di kawah bara
     const pillars = (n, k) => { for (let i = 0; i < n; i++) { const p = place(3.4, W => W[k] > 0.6, 15); if (p) { setWall(p.c, p.r, 99); props.pillars.push({ x: p.x, y: p.y, s: sr(0.8, 1.5) * (k === 3 ? 0.75 : 1), rot: sr(0, 6.28), h: sr(3.5, 8) * (k === 3 ? 0.65 : 1), bara: k === 3 }); } } };
-    if (has('tebing')) pillars(all ? 30 : 46, 2);
-    if (has('bara')) pillars(all ? 26 : 40, 3);
+    if (has('tebing')) pillars(N(all ? 30 : 46), 2);
+    if (has('bara')) pillars(N(all ? 26 : 40), 3);
     // Pohon mengikuti wilayah: bambu & enau di sawah, pinus di tebing, batang hangus di kawah
     const kindFor = W => { const k = srand(); if (W[3] > 0.5) return 5; if (W[2] > 0.5) return k < 0.85 ? 1 : 0; if (W[0] > 0.5) return k < 0.45 ? 4 : k < 0.8 ? 3 : 0; if (W[1] > 0.5) return k < 0.4 ? 2 : k < 0.75 ? 4 : 0; return k < 0.5 ? 0 : k < 0.75 ? 2 : 1; };
-    const tree = (p, s) => { setWall(p.c, p.r, 99); field[p.r * VN + p.c] = 0; props.trees.push({ x: p.x, y: p.y, kind: kindFor(regionLook(p.c, p.r)), s, rot: sr(0, 6.28) }); };
-    for (let i = 0; i < (all ? 460 : 230); i++) {
+    const tree = (p, s) => { setWall(p.c, p.r, THIN); field[p.r * VN + p.c] = 0; props.trees.push({ x: p.x, y: p.y, kind: kindFor(regionLook(p.c, p.r)), s, rot: sr(0, 6.28) }); };
+    for (let i = 0; i < N(all ? 460 : 230); i++) {
         const p = place(2.7, (W, c, r) => srand() < (W[0] > 0.5 ? 0.3 : W[1] > 0.5 ? 0.45 : W[3] > 0.5 ? 0.35 : 0.8) && !(field[r * VN + c] === 1), 11);
         if (p) tree(p, sr(0.85, 1.35));
     }
@@ -249,50 +259,17 @@ function generateMap(cfg = STAGES[0], seed = (Math.random() * 1e9) | 0) {
         const sd = Math.floor(srand() * 4), t = sr(1, MAP_COLS - 1), d = sr(0.8, 5), c = sd < 2 ? t : sd === 2 ? d : MAP_COLS - d, r = sd === 0 ? d : sd === 1 ? MAP_ROWS - d : t;
         props.trees.push({ x: c * TILE, y: r * TILE, kind: kindFor(regionLook(c, r)), s: sr(1.0, 1.9), rot: sr(0, 6.28) });
     }
-    for (let i = 0; i < (all ? 80 : 42); i++) {
+    for (let i = 0; i < N(all ? 80 : 42); i++) {
         const p = place(2.7, W => W[1] < 0.4 && (W[0] < 0.8 || srand() < 0.2), 10);
         if (p) { const top = sr(0.65, 1.15); setWall(p.c, p.r, top); props.rocks.push({ x: p.x, y: p.y, top, rot: sr(0, 6.28), kind: srand() < 0.5 ? 0 : 1, bara: p.W[3] > 0.5 }); }
     }
-    for (let i = 0; i < 9; i++) { const p = place(4, (W, c, r) => W[0] > 0.8 && field[r * VN + c] >= 2, 13, RAD - 10, 200); if (p) props.scare.push({ x: p.x, y: p.y, rot: sr(0, 6.28) }); }
+    for (let i = 0; i < N(9); i++) { const p = place(4, (W, c, r) => W[0] > 0.8 && field[r * VN + c] >= 2, 13, RAD - 10, 200); if (p) props.scare.push({ x: p.x, y: p.y, rot: sr(0, 6.28) }); }
+    buildColliders();
 }
 
 // lift = tinggi pijakan peti di atas tanah; boss = peti hadiah bos
 function addChest(x, y, free, rot = 0, lift = 0, boss = false) {
-    props.chests.push({ x, y, free, rot, lift, boss, opened: false, openT: 0, born: free && !lift ? 0 : 1 });
-}
-
-// ─── Tabrakan ────────────────────────────────────────────────
-// clearance = seberapa tinggi benda yang bergerak di atas tanah;
-// penghalang yang lebih rendah dari itu bisa dilewati (lompat batu).
-let clearance = 0;
-function isWall(x, y) {
-    const c = Math.floor(x / TILE), r = Math.floor(y / TILE);
-    if (r < 0 || r >= MAP_ROWS || c < 0 || c >= MAP_COLS) return true;
-    return MAP[r][c] === 1 && TOP[r][c] > clearance;
-}
-function isWallBox(x, y, m = 14) {
-    return isWall(x - m, y - m) || isWall(x + m, y - m) || isWall(x - m, y + m) || isWall(x + m, y + m) ||
-           isWall(x, y - m) || isWall(x, y + m) || isWall(x - m, y) || isWall(x + m, y);
-}
-function wallSlide(obj, nx, ny, radius = 14) {
-    const m = Math.min(radius, 17); // Bos tetap bisa menyelip di antara pohon
-    if (!isWallBox(nx, ny, m)) { obj.x = nx; obj.y = ny; return true; }
-    if (!isWallBox(nx, obj.y, m)) { obj.x = nx; return true; }
-    if (!isWallBox(obj.x, ny, m)) { obj.y = ny; return true; }
-    if (!isWallBox(obj.x, obj.y, m)) return false;
-    for (const [dx, dy] of [[4, 0], [-4, 0], [0, 4], [0, -4]]) {
-        if (!isWallBox(obj.x + dx, obj.y + dy, m)) { obj.x += dx; obj.y += dy; return true; }
-    }
-    return false;
-}
-// Lantai pijakan pemain: tanah, atau puncak batu bila cukup tinggi.
-// Tepi badan ikut diperiksa supaya tidak tergelincir di bibir pijakan.
-function floorH(x, y, feet) {
-    const g = groundH(x, y);
-    let best = g;
-    for (const [dx, dy] of [[0, 0], [11, 0], [-11, 0], [0, 11], [0, -11]]) {
-        const c = Math.floor((x + dx) / TILE), r = Math.floor((y + dy) / TILE);
-        if (MAP[r] && MAP[r][c] === 1 && TOP[r][c] < 50 && feet >= g + TOP[r][c] - 0.35) best = Math.max(best, g + TOP[r][c]);
-    }
-    return best;
+    const c = { x, y, free, rot, lift, boss, opened: false, openT: 0, born: free && !lift ? 0 : 1 };
+    props.chests.push(c);
+    if (cells.length === MAP_COLS * MAP_ROWS && walkGrid.ready) chestCollider(c); // Peti yang muncul saat bermain
 }

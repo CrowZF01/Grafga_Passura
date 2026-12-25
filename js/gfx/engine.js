@@ -124,6 +124,9 @@ function makeMaterials() {
     };
 }
 
+// Kirim hanya bagian buffer yang terpakai ke GPU
+function pushRange(a, n) { a.clearUpdateRanges(); a.addUpdateRange(0, n); a.needsUpdate = true; }
+
 // ─── Kuas 1: bentuk padat instan ─────────────────────────────
 class Batch {
     constructor(geo, mat, cap, shadow) {
@@ -136,15 +139,73 @@ class Batch {
         scene.add(this.m);
     }
     flush() {
-        const im = this.m.instanceMatrix, ic = this.m.instanceColor;
         this.m.count = this.n; this.m.visible = this.n > 0;
-        if (this.n) {
-            im.clearUpdateRanges(); im.addUpdateRange(0, this.n * 16); im.needsUpdate = true;
-            ic.clearUpdateRanges(); ic.addUpdateRange(0, this.n * 3); ic.needsUpdate = true;
-        }
+        if (this.n) { pushRange(this.m.instanceMatrix, this.n * 16); pushRange(this.m.instanceColor, this.n * 3); }
         this.n = 0;
     }
 }
+
+// ─── Kumpulan benda diam ─────────────────────────────────────
+// Satu gambar untuk semua benda sejenis. Tiap frame hanya benda yang masuk
+// pandangan kamera (atau cukup dekat untuk menjatuhkan bayangan) yang dikirim.
+class Flock {
+    constructor(geo, mat, list, fn, { shadow = true, receive = false, far = 98, tint = null } = {}) {
+        const n = list.length, o = new THREE.Object3D(), c = new THREE.Vector3();
+        if (!geo.boundingSphere) geo.computeBoundingSphere();
+        const bs = geo.boundingSphere;
+        this.n = n; this.far = far; this.all = new Float32Array(n * 16); this.ball = new Float32Array(n * 4); this.tint = tint && new Float32Array(n * 3);
+        const m = this.m = new THREE.InstancedMesh(geo, mat, Math.max(1, n));
+        m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = receive;
+        if (tint) { m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, n) * 3), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage); }
+        list.forEach((it, i) => {
+            fn(o, it, i); o.updateMatrix(); o.matrix.toArray(this.all, i * 16);
+            c.copy(bs.center).applyMatrix4(o.matrix);
+            this.ball.set([c.x, c.y, c.z, bs.radius * Math.max(o.scale.x, o.scale.y, o.scale.z)], i * 4);
+            if (tint) { const k = tint(it, i); this.tint.set([k.r, k.g, k.b], i * 3); }
+        });
+        // Bayangan cukup digambar dari benda di sekitar pemain; mereka ditaruh paling depan
+        m.onBeforeShadow = () => { m.count = this.cast; }; m.onAfterShadow = () => { m.count = this.total; };
+        this.cast = this.total = 0; Flock.all.push(this); GFX.world.add(m);
+    }
+    hide(i) { this.ball[i * 4 + 3] = -1; }
+    cull() {
+        const { all, ball, n, m } = this, out = m.instanceMatrix.array, col = this.tint && m.instanceColor.array, sh = m.castShadow && sun.castShadow;
+        let k = 0;
+        for (let pass = sh ? 0 : 1; pass < 2; pass++) {
+            for (let i = 0; i < n; i++) {
+                const q = i * 4, r = ball[q + 3]; if (r < 0) continue;
+                const x = ball[q], z = ball[q + 2], dekat = sh && near(x, z, 32 + r);
+                if (pass ? dekat || !seen(x, ball[q + 1], z, r, this.far) : !dekat) continue;
+                const a = i * 16, b = k * 16; for (let j = 0; j < 16; j++) out[b + j] = all[a + j];
+                if (col) { col[k * 3] = this.tint[i * 3]; col[k * 3 + 1] = this.tint[i * 3 + 1]; col[k * 3 + 2] = this.tint[i * 3 + 2]; }
+                k++;
+            }
+            if (!pass) this.cast = k;
+        }
+        this.total = m.count = k; m.visible = k > 0;
+        if (k) { pushRange(m.instanceMatrix, k * 16); if (col) pushRange(m.instanceColor, k * 3); }
+    }
+}
+Flock.all = [];
+
+// Enam bidang pandangan kamera, dihitung sekali tiap frame
+const VIEW = new Float32Array(24);
+function readView() {
+    cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+    const e = GFX.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements;
+    for (let i = 0; i < 6; i++) {
+        const k = i >> 1, s = i & 1 ? -1 : 1, j = i * 4;
+        let l = 0; for (let c = 0; c < 4; c++) { VIEW[j + c] = e[c * 4 + 3] + s * e[c * 4 + k]; if (c < 3) l += VIEW[j + c] ** 2; }
+        l = Math.sqrt(l) || 1; for (let c = 0; c < 4; c++) VIEW[j + c] /= l;
+    }
+}
+function seen(x, y, z, r, far = 98) { // Apakah bola ini masuk pandangan dan belum tertelan kabut?
+    const dx = x - cam.position.x, dz = z - cam.position.z, f = far + r; if (dx * dx + dz * dz > f * f) return false;
+    for (let j = 0; j < 20; j += 4) if (VIEW[j] * x + VIEW[j + 1] * y + VIEW[j + 2] * z + VIEW[j + 3] < -r) return false;
+    return true;
+}
+function near(x, z, r) { const dx = x - sun.target.position.x, dz = z - sun.target.position.z; return dx * dx + dz * dz < r * r; }
+
 const _o = { m: null, p: null, q: null, s: null, e: null };
 const SHAPES = {};
 function initShapes() {
@@ -155,7 +216,7 @@ function initShapes() {
     };
     SHAPES.chip = new Batch(new THREE.TetrahedronGeometry(1), MAT.flat, 1600);
     for (const k of ['ico', 'box', 'cone', 'oct', 'cyl']) SHAPES[k] = new Batch(g[k](), MAT.lit, 420, true);
-    for (const k of ['ico', 'ball', 'oct', 'box', 'cone', 'ring']) SHAPES[k + '*'] = new Batch(g[k](), MAT.flat, 420);
+    for (const k of ['ico', 'ball', 'oct', 'box', 'cone', 'ring', 'cyl']) SHAPES[k + '*'] = new Batch(g[k](), MAT.flat, 420);
     for (const k of ['ball', 'tube', 'arch', 'cyl', 'cone', 'box']) SHAPES[k + '~'] = new Batch(g[k](), MAT.ghost, 120);
 }
 // shape: 'ico' = kena cahaya, 'ico*' = menyala, 'ball~' = tembus pandang
@@ -186,9 +247,8 @@ function initGlow() {
 }
 function glow(x, y, z, size, color, a = 1) {
     if (Glow.n >= Glow.cap || a <= 0.01) return;
-    const c = rgb(color), i = Glow.n++;
-    Glow.p.array.set([x, y, z], i * 3);
-    Glow.c.array.set([c[0] * a, c[1] * a, c[2] * a, size], i * 4);
+    const c = rgb(color), i = Glow.n++, p = Glow.p.array, q = Glow.c.array, j = i * 3, k = i * 4;
+    p[j] = x; p[j + 1] = y; p[j + 2] = z; q[k] = c[0] * a; q[k + 1] = c[1] * a; q[k + 2] = c[2] * a; q[k + 3] = size;
 }
 
 // ─── Kuas 3 & 4: pita menghadap kamera, dan cap yang menempel di tanah ─
@@ -204,7 +264,7 @@ class Soup {
     v(x, y, z, c, a) { const i = this.n++; const p = this.p.array, k = this.c.array; p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z; k[i * 4] = c[0]; k[i * 4 + 1] = c[1]; k[i * 4 + 2] = c[2]; k[i * 4 + 3] = a; }
     flush() {
         this.g.setDrawRange(0, this.n); this.m.visible = this.n > 0;
-        if (this.n) for (const [a, s] of [[this.p, 3], [this.c, 4]]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * s); a.needsUpdate = true; }
+        if (this.n) { pushRange(this.p, this.n * 3); pushRange(this.c, this.n * 4); }
         this.n = 0;
     }
 }
@@ -226,17 +286,19 @@ function ribbon(pts, w0, w1, color, a0 = 1, a1 = 1) {
         px = ax; py = ay; pz = az; qx = bx; qy = by; qz = bz; pa = a;
     }
 }
+const ARC = {}; // Tabel lingkaran supaya sin/cos tidak dihitung berulang
+function lingkar(n) { let t = ARC[n]; if (!t) { t = ARC[n] = new Float32Array(n * 2 + 2); for (let i = 0; i <= n; i++) { t[i * 2] = Math.cos(i / n * Math.PI * 2); t[i * 2 + 1] = Math.sin(i / n * Math.PI * 2); } } return t; }
 // Cincin/cakram yang mengikuti lekuk tanah. x,y,r dalam px game.
 function decal(x, y, r0, r1, color, a0, a1, seg = 28, lift = 0.07) {
     if (Decals.n + seg * 6 > Decals.cap || r1 <= 0) return;
-    const c = rgb(color), D = Decals;
-    let o = null;
+    if (!seen(toX(x), groundH(x, y), toZ(y), r1 / U + 1.5)) return;
+    const c = rgb(color), D = Decals, T = lingkar(seg);
+    let ax, ay, az, bx, by, bz;
     for (let i = 0; i <= seg; i++) {
-        const a = i / seg * Math.PI * 2, cs = Math.cos(a), sn = Math.sin(a);
-        const x0 = x + cs * r0, y0 = y + sn * r0, x1 = x + cs * r1, y1 = y + sn * r1;
-        const n = [toX(x0), groundH(x0, y0) + lift, toZ(y0), toX(x1), groundH(x1, y1) + lift, toZ(y1)];
-        if (o) { D.v(o[0], o[1], o[2], c, a0); D.v(n[0], n[1], n[2], c, a0); D.v(o[3], o[4], o[5], c, a1); D.v(o[3], o[4], o[5], c, a1); D.v(n[0], n[1], n[2], c, a0); D.v(n[3], n[4], n[5], c, a1); }
-        o = n;
+        const cs = T[i * 2], sn = T[i * 2 + 1], x0 = x + cs * r0, y0 = y + sn * r0, x1 = x + cs * r1, y1 = y + sn * r1;
+        const px = toX(x0), py = groundH(x0, y0) + lift, pz = toZ(y0), qx = toX(x1), qy = groundH(x1, y1) + lift, qz = toZ(y1);
+        if (i) { D.v(ax, ay, az, c, a0); D.v(px, py, pz, c, a0); D.v(bx, by, bz, c, a1); D.v(bx, by, bz, c, a1); D.v(px, py, pz, c, a0); D.v(qx, qy, qz, c, a1); }
+        ax = px; ay = py; az = pz; bx = qx; by = qy; bz = qz;
     }
 }
 function decalDisc(x, y, r, color, a0, a1, seg = 28) { // Berlapis agar tetap menempel di tanah berundak
@@ -310,10 +372,10 @@ function initEngine() {
     const canvas = document.getElementById('game');
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; // Lihat render()
     scene = new THREE.Scene(); scene.fog = new THREE.Fog('#cfe8d0', 30, 88);
-    cam = new THREE.PerspectiveCamera(62, 1, 0.1, 260);
-    GFX.tmpC = new THREE.Color();
+    cam = new THREE.PerspectiveCamera(62, 1, 0.1, 380);
+    GFX.tmpC = new THREE.Color(); GFX.vp = new THREE.Matrix4();
     hemi = new THREE.HemisphereLight('#fff', '#888', 1.7); scene.add(hemi);
     sun = new THREE.DirectionalLight('#fff', 3.2); sun.castShadow = true; scene.add(sun, sun.target);
     const sc = sun.shadow.camera; sc.left = sc.bottom = -30; sc.right = sc.top = 30; sc.near = 1; sc.far = 120;
@@ -336,7 +398,7 @@ function initEngine() {
                 c += sunC * front * 0.28 * exp(-l * 3.2);
                 gl_FragColor = vec4(c, 1.0); \n#include <colorspace_fragment>\n }`,
     });
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(200, 24, 16), skyMat); sky.renderOrder = -10; sky.frustumCulled = false; GFX.sky = sky; scene.add(sky);
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(200, 24, 16), skyMat); sky.renderOrder = 30; /* Paling akhir: piksel yang sudah tertutup tidak dihitung lagi */ sky.frustumCulled = false; GFX.sky = sky; scene.add(sky);
 
     uRim.value = new THREE.Color();
     makeWater(); makeLava(); makeMaterials(); TEX = makeTextures(); initShapes(); initGlow();
@@ -356,6 +418,8 @@ function applyQuality() {
     GFX.ratio = [0.8, 1, 1.5][GFX.level]; GFX.slow = 0;
     if (GFX.world) GFX.world.traverse(o => { if (o.material) o.material.needsUpdate = true; });
     for (const k in MAT) MAT[k].needsUpdate = true;
+    for (const k in SHAPES) SHAPES[k].m.material.needsUpdate = true;
+    GFX.shadowNow = true;
     resizeEngine();
 }
 function resizeEngine() {

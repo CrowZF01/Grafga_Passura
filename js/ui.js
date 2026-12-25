@@ -64,23 +64,18 @@ const UI = (() => {
         box.onclick = e => { const d = e.target.dataset.d; if (d) { settings.diff = d; saveSettings(); SoundSystem.playUiClick(); showRecord(); } };
     }
 
-    // ── Pilihan penyihir ──
-    let lihat = null; // Penyihir terkunci yang sedang dilihat syaratnya
+    // ── Pilihan penyihir & elemen kedua ──
     function showHeroes() {
-        const cur = HERO(), h = HEROES[lihat] || cur, box = $('#heroes'), w = Object.keys(progress.menang[h.id] || {}).map(d => DIFFS[d].name);
-        box.innerHTML = Object.values(HEROES).map(q => `<button role="radio" aria-checked="${q === cur}" class="${heroOpen(q.id) ? '' : 'kunci'}${q.id === lihat ? ' lihat' : ''}" data-h="${q.id}" style="--c:${ELEMENTS[q.el].color}">${elemSvg(q.el)}${q.name}</button>`).join('')
-            + (heroOpen(h.id) ? `<p><b>${h.hp} HP.</b> ${h.note} Starts with ${ELEMENTS[h.el].name}.${w.length ? ` <i>Won on ${w.join(', ')}</i>` : ''}<br><kbd>F</kbd> <b>${h.skill}:</b> ${h.desc}</p>` : `<p>Defeat the ${ENEMY_TYPES[h.boss].name} to play as ${h.name}.<br><b>${h.skill}:</b> ${h.desc}</p>`);
-        box.onclick = e => {
-            const b = e.target.closest('[data-h]'); if (!b) return;
+        const h = HERO(), sec = secondEl(), w = Object.keys(progress.menang[h.id] || {}).map(d => DIFFS[d].name);
+        $('#heroes').innerHTML = Object.values(HEROES).map(q => `<button role="radio" aria-checked="${q === h}" data-h="${q.id}" style="--c:${ELEMENTS[q.el].color}">${elemSvg(q.el)}${q.name}</button>`).join('')
+            + `<p><b>${h.hp} HP.</b> ${h.note}${w.length ? ` <i>Won on ${w.join(', ')}</i>` : ''}<br><kbd>F</kbd> <b>${h.skill}:</b> ${h.desc}</p>`
+            + `<div class="kedua" role="radiogroup" aria-label="Second element"><span>Start with ${ELEMENTS[h.el].name} and</span>${Object.values(ELEMENTS).filter(e => e.id !== h.el).map(e => `<button role="radio" aria-checked="${e.id === sec}" data-s="${e.id}" style="--c:${e.color}">${elemSvg(e.id)}${e.name}</button>`).join('')}</div>`;
+        $('#heroes').onclick = e => {
+            const b = e.target.closest('button'); if (!b) return;
             SoundSystem.playUiClick();
-            if (heroOpen(b.dataset.h)) { lihat = null; settings.hero = b.dataset.h; saveSettings(); buildHero(settings.hero); } else lihat = b.dataset.h;
-            showHeroes();
+            if (b.dataset.h) settings.hero = b.dataset.h; else settings.second = b.dataset.s;
+            settings.second = secondEl(); saveSettings(); buildHero(HERO().id); showHeroes();
         };
-    }
-    function heroGet(h) {
-        const d = document.createElement('div'); d.className = 'pop'; d.style.setProperty('--c', ELEMENTS[h.el].color);
-        d.innerHTML = `${elemSvg(h.el)}<div><b>${h.name} unlocked</b><p>Pick this wizard in the main menu.</p></div>`;
-        $('#relic-pop').append(d); setTimeout(() => d.remove(), 7000);
     }
 
     // ── Pesan ──
@@ -178,7 +173,7 @@ const UI = (() => {
     function showEnd(win) {
         const top = Object.entries(player.spellUse).sort((a, b) => b[1] - a[1])[0];
         const box = el.end.querySelector('.panel');
-        box.innerHTML = `<h2>${win ? 'You win' : 'You died'}</h2><p>${win ? 'Keep going in endless mode, or stop here.' : top ? `Most used spell: ${RECIPES[top[0]].name}` : `Press ${HEROES[player.hero].el}, then left click to cast.`}</p>${newHeroes.length ? `<p class="baru">New wizard: ${newHeroes.map(h => h.name).join(', ')}</p>` : ''}
+        box.innerHTML = `<h2>${win ? 'You win' : 'You died'}</h2><p>${win ? 'Keep going in endless mode, or stop here.' : top ? `Most used spell: ${RECIPES[top[0]].name}` : `Press ${HEROES[player.hero].el}, then left click to cast.`}</p>
             <div class="stats"><div><b>${mmss(gameTime)}</b><span>${HEROES[player.hero].name}, ${DIFF().name}</span></div><div><b>${wave.totalKills}</b><span>Kills</span></div><div><b>${player.level}</b><span>Level</span></div><div><b>${player.chestsOpened}</b><span>Chests</span></div></div><div class="list">${buildSummary()}</div>${buildList()}
             <div class="menu-actions">${win ? '<button class="primary" data-e="endless">Endless mode</button>' : ''}<button class="${win ? '' : 'primary'}" data-e="again">Play again</button><button data-e="menu">Main menu</button></div>`;
         box.onclick = e => { const a = e.target.dataset.e; if (!a) return; SoundSystem.playUiClick(); el.end.hidden = true; if (a === 'endless') { lockPointer(); enterEndless(); } else if (a === 'again') startGame(); else toMenu(); };
@@ -327,5 +322,5 @@ const UI = (() => {
         c.setTransform(1, 0, 0, 1, S / 2, S / 2); c.fillStyle = '#fff'; c.strokeStyle = '#1d1410'; c.lineWidth = 4; c.beginPath(); c.moveTo(0, -13); c.lineTo(10, 11); c.lineTo(0, 5); c.lineTo(-10, 11); c.closePath(); c.stroke(); c.fill();
     }
 
-    return { init, resize, fade, draw, screens, banner, toast, hintQueue, relicGet, heroGet, showCards, hideCards: () => { el.cards.hidden = true; }, cardKey, showEnd, syncSettings, buildMinimap };
+    return { init, resize, fade, draw, screens, banner, toast, hintQueue, relicGet, showCards, hideCards: () => { el.cards.hidden = true; }, cardKey, showEnd, syncSettings, buildMinimap };
 })();

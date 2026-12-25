@@ -6,17 +6,17 @@
 const player = {};
 
 function resetPlayer() {
-    const h = HERO();
+    const h = HERO(), kedua = secondEl();
     Object.assign(player, {
         x: WORLD_W / 2, y: WORLD_H / 2 + 60, z: 0, vz: 0, air: 0, grounded: true, jumpsUsed: 0, fallFrom: 0,
         vx: 0, vy: 0, angle: -Math.PI / 2, face: -Math.PI / 2, bodyRadius: 15,
-        hero: h.id, skillCd: 0, skillMax: 1, guardT: 0, buka: unlockTimes(h.el),
+        hero: h.id, skillCd: 0, skillMax: 1, guardT: 0, buka: unlockTimes([h.el, kedua]),
         hp: h.hp, mana: 100, shield: 0, shieldWait: 0,
         queue: [], lastRecipe: null, castCooldown: 0, castCooldownMax: 0.34, castAnim: 0,
         invincible: 0, hurtFlash: 0, dashTimer: 0, dashCooldown: 0, dashDirX: 1, dashDirY: 0, dashHit: new Set(),
         walkPhase: 0, isMoving: false, moveBlend: 0,
         level: 1, xp: 0, nextXp: xpNeed(1), gold: 0, chestsOpened: 0, revived: false,
-        unlockedElements: { [h.el]: true },
+        unlockedElements: { [h.el]: true, [kedua]: true },
         ukiran: {}, spellMods: {}, spellUse: {}, sisip: {}, sisipT: {}, aturan: {}, reaksi: {}, gerak: {}, pamali: [], relics: {},
         irama: [], lastOrder: null, queueT: 0, lemparT: -9, rakus: 0, highT: 0, inWater: false,
         relicClock: 0, killCounter: 0, sifat: {}, strain: { key: null, n: 0, t: -9 }, killMana: 8, kerasT: 0, nApi: 0, nKilat: 0, lavaT: 0,
@@ -219,7 +219,7 @@ function triggerDash() {
     if (p.dashCooldown > 0) { SoundSystem.playError(); return; }
     const m = moveInput() || { x: Math.cos(look.yaw), y: Math.sin(look.yaw) };
     p.dashDirX = m.x; p.dashDirY = m.y;
-    p.dashTimer = 0.18;
+    p.dashTimer = 0.18; p.dashSpeed = 0;
     p.dashCooldown = p.dashCdMax;
     p.invincible = Math.max(p.invincible, 0.3);
     p.dashHit.clear();
@@ -250,12 +250,12 @@ function updatePlayer(dt) {
     if (p.shield > p.shieldMax) p.shield = Math.max(p.shieldMax, p.shield - dt * 1.5);
     else if (p.shieldWait <= 0 && p.shield < p.shieldMax) p.shield = Math.min(p.shieldMax, p.shield + p.shieldMax * 0.5 * dt);
 
-    clearance = p.z - groundH(p.x, p.y) + 0.12;
-    const m = moveInput();
+    feet = p.z + 0.12;
+    const m = moveInput(), xa = p.x, ya = p.y;
     if (p.dashTimer > 0) {
         p.dashTimer -= dt;
         onDashStep(dt);
-        const s = 780;
+        const s = p.dashSpeed || 780;
         wallSlide(p, p.x + p.dashDirX * s * dt, p.y + p.dashDirY * s * dt, p.bodyRadius);
         p.vx = p.dashDirX * p.speed * 1.25; p.vy = p.dashDirY * p.speed * 1.25;
         if (relic('tanduk')) for (const e of enemies) {
@@ -280,20 +280,23 @@ function updatePlayer(dt) {
     }
     // Jaga-jaga bila terjepit di dalam penghalang
     if (isWallBox(p.x, p.y, p.bodyRadius)) { const q = nearFree(p.x, p.y, p.bodyRadius + 1); p.x = lerp(p.x, q.x, 0.3); p.y = lerp(p.y, q.y, 0.3); }
-    clearance = 0;
+    feet = -Infinity;
     p.isMoving = !!m;
-    p.moveBlend = lerp(p.moveBlend, m && p.grounded ? 1 : 0, 1 - Math.exp(-dt * 12));
-    p.walkPhase += dt * p.speed * 0.052;
+    // Ayunan kaki mengikuti laju yang sebenarnya: menabrak dinding berarti kaki ikut melambat
+    const laju = Math.min(1.3, Math.hypot(p.x - xa, p.y - ya) / (p.speed * dt || 1));
+    p.moveBlend = lerp(p.moveBlend, p.grounded && p.dashTimer <= 0 ? Math.min(1, laju * 1.4) : 0, 1 - Math.exp(-dt * 12));
+    p.walkPhase += dt * p.speed * 0.052 * Math.max(0.35, laju);
 
     // Gerak vertikal
     const floor = floorH(p.x, p.y, p.z);
     if (p.grounded) {
         if (p.z - floor > 0.42) { p.grounded = false; p.vz = 0; p.coyote = 0.1; p.fallFrom = p.z; }
-        else p.z = lerp(p.z, floor, 1 - Math.exp(-dt * 26));
+        else p.z = Math.max(floor - 0.12, lerp(p.z, floor, 1 - Math.exp(-dt * 26))); // Kaki tidak tenggelam di lereng terjal
     }
     if (!p.grounded) {
         p.vz -= 27 * dt * (p.vz < 0 ? 1.15 : 1);
         p.z += p.vz * dt;
+        if (p.vz > 0 && p.z < floor) p.z = floor; // Melompat ke arah tanjakan: kaki tetap di atas tanah
         p.fallFrom = Math.max(p.fallFrom, p.z);
         if (p.z <= floor && p.vz <= 0) {
             const drop = p.fallFrom - floor;
@@ -439,7 +442,7 @@ function updateInteractables(dt) {
 }
 // Peti baru muncul berkala supaya koin selalu berguna
 function restockChests() {
-    if (props.chests.filter(c => !c.opened).length >= 26) return;
+    if (props.chests.filter(c => !c.opened).length >= 40) return;
     for (let i = 0; i < 2; i++) {
         const a = rng(0, 6.28), d = rng(400, WORLD_W / 2 - 500);
         const p = nearFree(WORLD_W / 2 + Math.cos(a) * d, WORLD_H / 2 + Math.sin(a) * d, 26);
@@ -453,7 +456,7 @@ function dropChestNear(x, y, boss = false) {
         const cx = x + Math.cos(a) * d, cy = y + Math.sin(a) * d;
         if (!isWallBox(cx, cy, 24)) { addChest(cx, cy, true, rng(0, 6.28), 0, boss); return; }
     }
-    addChest(player.x, player.y, true, 0, 0, boss);
+    const p = nearFree(player.x + 60, player.y, 26); addChest(p.x, p.y, true, 0, 0, boss);
 }
 function breakPot(k) {
     k.broken = true;

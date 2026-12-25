@@ -188,6 +188,7 @@ h1::after { content: ''; display: block; height: 14px; width: 100%; max-width: 5
 #heroes button { flex: 1; display: grid; justify-items: center; gap: 4px; padding: 9px 6px 8px; min-width: 96px; border-color: var(--kayu-2); }
 #heroes button svg { width: 34px; height: 34px; }
 #heroes button[aria-checked=true] { border-color: var(--c); box-shadow: inset 0 -5px 0 var(--c); }
-#heroes .kunci { color: var(--tulang-redup); } #heroes .kunci svg { filter: grayscale(1); opacity: .35; } #heroes .lihat { border-color: var(--tulang-redup); }
 #heroes p { flex-basis: 100%; min-height: 58px; font-size: 16px; line-height: 1.5; margin-top: 3px; } #heroes p i { font-style: normal; color: var(--kuning); font-weight: 700; }
-#moves .siap { color: #ffd84a; } .panel .baru { color: var(--kuning); font-weight: 700; font-size: 19px; }
+#moves .siap { color: #ffd84a; }
+#heroes .kedua { flex-basis: 100%; display: flex; align-items: center; gap: 7px; font-weight: 700; } #heroes .kedua span { white-space: nowrap; margin-right: 3px; }
+#heroes .kedua button { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 6px 9px; } #heroes .kedua svg { width: 20px; height: 20px; }

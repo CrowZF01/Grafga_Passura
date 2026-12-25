@@ -20,18 +20,18 @@ const ENEMY_TYPES = {
     toad:     { name: 'Toad', hp: 70, speed: 82, damage: 14, radius: 18, tall: 1.3, color: '#4f9a6a', xp: 9, gold: [2, 3], ranged: true, shootRate: 3 },
     imp:      { name: 'Imp', hp: 46, speed: 158, damage: 26, radius: 13, tall: 1.4, color: '#ff6a2d', xp: 9, gold: [1, 3] },
 
-    boss_water:     { name: 'Ocean Lord', hp: 3000, speed: 80, damage: 20, radius: 46, tall: 4.3, color: '#2f9bff', xp: 150, gold: [40, 50], isBoss: true, bossElement: '2' },
-    boss_earth:     { name: 'Granite Giant', hp: 9000, speed: 72, damage: 28, radius: 54, tall: 4.8, color: '#c98a35', xp: 300, gold: [60, 75], isBoss: true, bossElement: '3' },
-    boss_lightning: { name: 'Thunder Rooster', hp: 27000, speed: 118, damage: 36, radius: 44, tall: 4.6, color: '#a56bff', xp: 480, gold: [80, 100], isBoss: true, bossElement: '4' },
-    boss_final:     { name: 'Carved King', hp: 62000, speed: 98, damage: 42, radius: 62, tall: 6.0, color: '#c0352b', xp: 700, gold: [150, 180], isBoss: true, final: true },
+    boss_water:     { name: 'Ocean Lord', hp: 6200, speed: 88, damage: 22, radius: 46, tall: 4.3, color: '#2f9bff', xp: 150, gold: [40, 50], isBoss: true, bossElement: '2' },
+    boss_earth:     { name: 'Granite Giant', hp: 21000, speed: 82, damage: 32, radius: 54, tall: 4.8, color: '#c98a35', xp: 300, gold: [60, 75], isBoss: true, bossElement: '3' },
+    boss_lightning: { name: 'Thunder Rooster', hp: 50000, speed: 126, damage: 40, radius: 44, tall: 4.6, color: '#a56bff', xp: 480, gold: [80, 100], isBoss: true, bossElement: '4' },
+    boss_final:     { name: 'Carved King', hp: 125000, speed: 106, damage: 46, radius: 62, tall: 6.0, color: '#c0352b', xp: 700, gold: [150, 180], isBoss: true, final: true },
 };
 
 function spawnEnemy(type, x, y, opts = {}) {
     const t = ENEMY_TYPES[type];
     if (!t || enemies.length > 260) return null;
     const D = DIFF(), wn = Math.max(1, wave.number), over = Math.max(0, wn - 15);
-    const hpMult = (t.isBoss ? 1 + over * 0.2 + over ** 2 * 0.012 : 1 + (wn - 1) * 0.15 + (wn - 1) ** 2 * 0.026) * (1 + player.pamali.reduce((s, id) => s + (PAMALI[id].mods.enemyHp || 0), 0)) * D.hp * (1 + player.rakus * 0.12);
-    const dmgMult = (t.isBoss ? 1 + over * 0.05 : 0.9 + (wn - 1) * 0.055) * D.dmg;
+    const hpMult = (t.isBoss ? 1 + over * 0.2 + over ** 2 * 0.012 : (1 + (wn - 1) * 0.15 + (wn - 1) ** 2 * 0.026) * (1 + over * 0.07)) * (1 + player.pamali.reduce((s, id) => s + (PAMALI[id].mods.enemyHp || 0), 0)) * D.hp * (1 + player.rakus * 0.12);
+    const dmgMult = (t.isBoss ? 1 + over * 0.05 : 0.9 + (wn - 1) * 0.055 + over * 0.035) * D.dmg;
     const isElite = !t.isBoss && (opts.isElite || (wn >= 3 && Math.random() < Math.min(0.25, 0.03 + wn * 0.012)));
     const el = isElite ? 1 : 0;
 
@@ -71,7 +71,7 @@ function hitEnemy(e, damage, color = '#ffffff', meta = {}) {
     // Penjaga Segel: kebal elemen murni yang sama, tahan terhadap campurannya
     if (e.shieldElement && key && key.includes(e.shieldElement)) {
         if ([...key].every(ch => ch === e.shieldElement)) {
-            if (!e.immuneT || gameTime - e.immuneT > 0.5) { spawnFloat(e.x, e.y, 'Immune', ELEMENTS[e.shieldElement].glow, 0.9, e.tall); e.immuneT = gameTime; }
+            if (!e.immuneT || gameTime - e.immuneT > 0.5) { spawnFloat(e.x, e.y, 'Immune', ELEMENTS[e.shieldElement].glow, 0.9, e.tall + e.h - groundH(e.x, e.y)); e.immuneT = gameTime; }
             return;
         }
         dmg *= 0.45;
@@ -100,7 +100,7 @@ function hitEnemy(e, damage, color = '#ffffff', meta = {}) {
     e.hp -= dmg;
     if (!e.isBoss && e.burnTimer > 0 && e.hp > 0 && e.hp < e.maxHp * sf('abu')) e.hp = 0;
     e.flash = 1;
-    if (!meta.isDot || dmg > 12) spawnFloat(e.x, e.y, `${Math.round(dmg)}`, crit ? '#ffe04a' : dmg >= 90 ? '#ff7a4d' : dmg >= 45 ? '#ffc07a' : '#ffffff', crit ? 1.5 : 0.95 + Math.min(0.4, dmg / 400), e.tall);
+    if (!meta.isDot || dmg > 12) spawnFloat(e.x, e.y, `${Math.round(dmg)}`, crit ? '#ffe04a' : dmg >= 90 ? '#ff7a4d' : dmg >= 45 ? '#ffc07a' : '#ffffff', crit ? 1.5 : 0.95 + Math.min(0.4, dmg / 400), e.tall + e.h - groundH(e.x, e.y));
     spawnBurst(e.x, e.y, crit ? '#ffe04a' : color, crit ? 8 : 4, 120, 4, 0.3);
     if (key && !meta.isDot) onSpellHit(e, meta, dmg);
     if (crit && key && key.includes('4') && sf('guntur') && gameTime - (player.gunturT || -9) > 0.25) {
@@ -140,7 +140,7 @@ function killEnemy(e, meta) {
         cardState.reroll++;
         const gift = bossGift(e.type);
         if (gift) spawnScroll(e.x, e.y, gift);
-        bossDefeated(e.type);
+        else if (!e.final && !wave.endless) { cardState.bonus = true; pendingLevelUps++; }
         if (!wave.endless && !e.final) { wave.calm = true; later(1.6, () => { wave.calm = false; openGate(); }); }
         for (const o of enemies) if (!o.dead && !o.isBoss && (!wave.endless || dist(o, e) < 380)) { o.hp = 0; later(rng(0.05, 0.5), () => killEnemy(o)); }
         return;
@@ -183,15 +183,13 @@ function updateEnemyProjectiles(dt) {
             continue;
         }
 
-        clearance = player.air > 1 ? 5 : 0.8;
-        const wall = isWall(p.x, p.y); clearance = 0;
-        if (wall) {
+        feet = groundH(p.x, p.y) + (player.air > 1 ? 5 : 0.8);
+        const n = isWall(p.x, p.y) && wallNormal(p.x, p.y); feet = -Infinity;
+        if (n) {
             if (p.bounces > 0) {
                 p.bounces--;
-                const prevX = p.x - Math.cos(p.angle) * p.speed * dt;
-                const prevY = p.y - Math.sin(p.angle) * p.speed * dt;
-                if (isWall(p.x, prevY)) p.angle = Math.PI - p.angle;
-                else p.angle = -p.angle;
+                const vx = Math.cos(p.angle), vy = Math.sin(p.angle), k = Math.min(0, vx * n.x + vy * n.y) * 2;
+                p.angle = Math.atan2(vy - k * n.y, vx - k * n.x); p.x = n.px; p.y = n.py;
                 spawnBurst(p.x, p.y, p.color, 5, 80, 3, 0.2);
             } else {
                 spawnBurst(p.x, p.y, p.color, 6, 60, 3, 0.3);
@@ -261,7 +259,7 @@ const BOSS_MOVES = {
 };
 const HZ = { air: ['water_geyser', '#0984e3', '#74b9ff'], tanah: ['earth_spike', '#b7791f', '#d69e2e'], petir: ['lightning_strike', '#9b59b6', '#a29bfe'] };
 const hazard = (e, el, x, y, r, delay, base) => spawnEnemyHazard(x, y, r, delay, 0.45, bossDmg(e, base), ...HZ[el]);
-const bossDmg = (e, base) => Math.round(base * (wave.endless ? 1 : { boss_water: 0.65, boss_earth: 0.78 }[e.type] || 1) * (e.bossDmgScale || 1) * (e.rage || 1));
+const bossDmg = (e, base) => Math.round(base * (wave.endless ? 1 : { boss_water: 0.9, boss_earth: 1.15, boss_final: 1.4 }[e.type] || 1.2) * (e.bossDmgScale || 1) * (e.rage || 1));
 // Titik yang akan dituju pemain sesaat lagi
 const ahead = t => ({ x: player.x + player.vx * t, y: player.y + player.vy * t });
 const volley = (e, n, a0, spread, speed, base, color, r, visual, bounces = 0) => { for (let k = 0; k < n; k++) spawnEnemyProjectile(e.x, e.y, a0 + (n > 1 ? (k / (n - 1) - 0.5) * spread : 0), speed, bossDmg(e, base), color, r, { visual, bounces, life: 4 }); };
@@ -320,7 +318,7 @@ function updateBoss(e, dt, d, direct, go, step) {
     const f = e.hp > e.maxHp * 0.66 ? 1 : e.hp > e.maxHp * 0.33 ? 2 : 3;
     if (f > e.phaseB) bossPhase(e, f);
     // Pertarungan yang berlarut-larut membuat bos makin buas
-    e.age += dt; e.rage = 1 + Math.max(0, Math.floor((e.age - 75) / 15)) * 0.12;
+    e.age += dt; e.rage = 1 + Math.max(0, Math.floor((e.age - 65) / 12)) * 0.12;
     // Raja Ukiran berganti elemen pelindung setelah fase pertama
     if (e.final && f > 1 && (e.elT = (e.elT || 0) - dt) <= 0) { e.elT = 9; e.shieldElement = pick(['1', '2', '3', '4'].filter(k => isElementUnlocked(k) && k !== e.shieldElement)); ringFx(e.x, e.y, 200, ELEMENTS[e.shieldElement].color, 0.5); }
 
@@ -345,13 +343,13 @@ function updateBoss(e, dt, d, direct, go, step) {
     }
     if (e.pull > 0) {
         e.pull -= dt;
-        if (d > 90 && d < 700 && player.dashTimer <= 0) { clearance = player.z - groundH(player.x, player.y) + 0.12; wallSlide(player, player.x - Math.cos(direct) * 128 * dt, player.y - Math.sin(direct) * 128 * dt, player.bodyRadius); clearance = 0; }
+        if (d > 90 && d < 700 && player.dashTimer <= 0) { feet = player.z + 0.12; wallSlide(player, player.x - Math.cos(direct) * 128 * dt, player.y - Math.sin(direct) * 128 * dt, player.bodyRadius); feet = -Infinity; }
         touchPlayer(e); return;
     }
     step(d < 130 ? go + Math.PI : go, e.speed * e.slowFactor * (d < 130 ? 0.4 : d > 240 ? 1.15 : 0.4) * (1 + (f - 1) * 0.18));
     touchPlayer(e);
     e.bossSkillTimer -= dt;
-    if (e.bossSkillTimer <= 0) { e.bossSkillTimer = [0, 2.5, 2.05, 1.6][f] * rng(0.9, 1.1) * (e.final ? 0.85 : e.type === 'boss_water' ? 1.15 : 1); castBossSkill(e, direct); }
+    if (e.bossSkillTimer <= 0) { e.bossSkillTimer = [0, 2.25, 1.8, 1.35][f] * rng(0.9, 1.1) * (e.final ? 0.85 : e.type === 'boss_water' ? 1.12 : 1); castBossSkill(e, direct); if (f > 1 && Math.random() < (f - 1) * 0.3) nanti(e, 0.45, () => { if (!e.leap && !e.dashN && !(e.chargePrep > 0) && !(e.spiral > 0) && !(e.pull > 0)) castBossSkill(e, toPlayer(e)); }); }
     e.castT = Math.max(0, (e.castT || 0) - dt * 1.8);
 }
 
@@ -404,7 +402,7 @@ function separate(e) {
         const c = gridMap.get((cx + i) * 1000 + cy + j);
         if (!c) continue;
         for (const o of c) {
-            if (o === e || o.dead) continue;
+            if (o === e || o.dead || (o.ghostT > 0 && !o.isBoss)) continue;
             const dx = e.x - o.x, dy = e.y - o.y, d = Math.hypot(dx, dy), m = e.radius + o.radius + 3;
             if (d < m && d > 0.01) {
                 const p = (m - d) / m * (o.isBoss ? 90 : 46) * (e.isBoss ? 0.1 : 1);
@@ -414,11 +412,12 @@ function separate(e) {
     }
 }
 
-function flyMove(e, x, y) { e.x = clamp(x, TILE * 4.5, WORLD_W - TILE * 4.5); e.y = clamp(y, TILE * 4.5, WORLD_H - TILE * 4.5); return true; }
+// Yang terbang melewati batu dan pagar, tetapi memutari pohon, rumah, dan pilar
+function flyMove(e, x, y) { feet = DI_ATAS_SEMUA; const ok = wallSlide(e, x, y, e.radius); feet = -Infinity; return ok; }
 
 function touchPlayer(e, mult = 1) {
     // Pemain yang melompat lebih tinggi dari musuh tidak tersentuh
-    const up = e.fly ? Math.abs(player.z - e.h) : player.air;
+    const up = Math.abs(player.z - e.h);
     if (player.invincible > 0 || up > Math.min(2.2, e.tall * 0.8)) return;
     if (dist(e, player) < player.bodyRadius + e.radius + 3) damagePlayer(e.damage * mult);
 }
@@ -449,14 +448,24 @@ function updateEnemies(dt) {
         }
 
         e.vx *= damp; e.vy *= damp;
+        const dorong = Math.hypot(e.vx, e.vy); if (dorong > 1300) { e.vx *= 1300 / dorong; e.vy *= 1300 / dorong; } // Dorongan bertumpuk tidak melempar musuh sejauh peta
         let g = groundH(e.x, e.y);
         if (e.fly && player.air > 1) g = Math.max(g, player.z - 0.3); // Yang terbang mengejar sampai ke atas batu
-        e.h = lerp(e.h, g, 1 - Math.exp(-dt * (e.fly ? 5 : 14)));
+        if (e.fly) e.h = lerp(e.h, g, 1 - Math.exp(-dt * 5)); else if (!(e.airT > 0)) { settle(e, dt); g = floorH(e.x, e.y, e.h); }
 
         if (e.frozen > 0) e.frozen -= dt;
+        // Terlempar ke udara oleh mantra Tanah dan angin
+        if (e.airT > 0) {
+            e.airT -= dt; e.stunTimer = Math.max(0, e.stunTimer - dt);
+            const q = Math.min(1, 1 - e.airT / e.airMax); e.airG = e.airG ?? e.h;
+            const f = floorH(e.x, e.y, Math.max(e.airG, e.h)); e.airF = f > (e.airF ?? f) ? f : Math.max(f, (e.airF ?? f) - 12 * dt); // Terseret keluar dari pijakan: turun, tidak melompat ke bawah
+            e.h = lerp(e.airG, e.airF, q) + Math.sin(q * Math.PI) * 3.4 * Math.sqrt(e.airMax);
+            if (e.airT <= 0) { e.h = e.airF; e.airG = e.airF = undefined; spawnBurst(e.x, e.y, '#d9c79c', 6, 110, 4, 0.3); if (e.airDmg) hitEnemy(e, e.airDmg, '#ffe2a0', { isDot: true }); }
+            continue;
+        }
         if (e.stunTimer > 0 && !e.leap) {
             e.stunTimer -= dt;
-            wallSlide(e, e.x + e.vx * dt, e.y + e.vy * dt, e.radius);
+            (e.fly ? flyMove : footSlide)(e, e.x + e.vx * dt, e.y + e.vy * dt);
             continue;
         }
         if (e.slowTimer > 0) e.slowTimer -= dt; else e.slowFactor = 1;
@@ -467,7 +476,7 @@ function updateEnemies(dt) {
         e.angle += angleDiff(e.angle, d < 420 ? direct : go) * (1 - Math.exp(-dt * 10));
         // Yang tertinggal berlari lebih cepat untuk menyusul, tidak pernah dipindahkan
         const spd = e.speed * e.slowFactor * Math.min(1, e.born * 1.5) * (1 + clamp((d - 620) / 500, 0, 1.3));
-        const step = (a, s) => (e.fly ? flyMove : wallSlide)(e, e.x + (Math.cos(a) * s + e.vx) * dt, e.y + (Math.sin(a) * s + e.vy) * dt, e.radius);
+        const step = (a, s) => { if (e.fly) flyMove(e, e.x + (Math.cos(a) * s + e.vx) * dt, e.y + (Math.sin(a) * s + e.vy) * dt); else walk(e, a, s, dt); };
         let anim = spd;
 
         if (e.isBoss) {
@@ -500,7 +509,8 @@ function updateEnemies(dt) {
                 e.chargeActive -= dt; anim = e.speed * 3;
                 e.angle = e.chargeAngle;
                 const nx = e.x + Math.cos(e.chargeAngle) * 520 * e.slowFactor * dt, ny = e.y + Math.sin(e.chargeAngle) * 520 * e.slowFactor * dt;
-                if (isWallBox(nx, ny, 16)) { e.chargeActive = 0; e.stunTimer = 0.8; doShake(2, 0.1); spawnBurst(e.x, e.y, '#d9c79c', 8, 120, 4, 0.3); }
+                feet = e.h + 0.15; const tabrak = isWallBox(nx, ny, 16); feet = -Infinity;
+                if (tabrak) { e.chargeActive = 0; e.stunTimer = 0.8; doShake(2, 0.1); spawnBurst(e.x, e.y, '#d9c79c', 8, 120, 4, 0.3); }
                 else { e.x = nx; e.y = ny; }
                 touchPlayer(e, 1.25);
             } else {
@@ -514,11 +524,11 @@ function updateEnemies(dt) {
                 e.fuse -= dt; anim = 0; e.flash = Math.sin(e.fuse * 40) > 0 ? 1 : 0;
                 if (e.fuse <= 0) {
                     SoundSystem.playExplosion(false); ringFx(e.x, e.y, 95, '#ff7a2d', 0.35); spawnBurst(e.x, e.y, '#ff7a2d', 18, 210, 6, 0.5); doShake(3, 0.15);
-                    if (d < 95 && player.air < 1.3) damagePlayer(e.damage);
+                    if (d < 95 && Math.abs(player.z - e.h) < 1.5) damagePlayer(e.damage);
                     for (const o of enemies) if (o !== e && !o.dead && !o.isBoss && dist(o, e) < 95) o.burnTimer = Math.max(o.burnTimer, 3);
                     killEnemy(e); continue;
                 }
-            } else if (d < 62) e.fuse = 0.6;
+            } else if (d < 62 && Math.abs(player.z - e.h) < 1.6) e.fuse = 0.6;
             else step(go + Math.sin(e.phase * 0.5 + e.id) * 0.3, spd);
         } else if (e.type === 'swarm') {
             step(go + Math.sin(e.phase * 0.7 + e.id) * 0.55, spd); touchPlayer(e);
@@ -526,7 +536,18 @@ function updateEnemies(dt) {
 
         e.phase += dt * (2.5 + anim * 0.075);
         const br = Math.min(17, e.radius);
-        if (!e.fly && isWallBox(e.x, e.y, br)) { const p = nearFree(e.x, e.y, br + 2); e.x = lerp(e.x, p.x, 0.25); e.y = lerp(e.y, p.y, 0.25); }
-        separate(e);
+        feet = e.h + 0.5; const jepit = !e.fly && isWallBox(e.x, e.y, br); feet = -Infinity;
+        if (jepit) { const p = nearFree(e.x, e.y, br + 2); e.x = lerp(e.x, p.x, 0.25); e.y = lerp(e.y, p.y, 0.25); }
+        // Dua musuh berpapasan di lorong sempit bisa saling mengunci: biarkan sesaat saling menembus
+        if (e.ghostT > 0) e.ghostT -= dt;
+        else {
+            separate(e);
+            if (!e.fly && d > 110 && !(e.climbT > 0) && !(e.ranged && d < 400)) {
+                const mv = Math.hypot(e.x - (e.ox ?? e.x), e.y - (e.oy ?? e.y));
+                e.diamT = mv < spd * dt * 0.25 ? (e.diamT || 0) + dt : 0;
+                if (e.diamT > 0.5) { e.diamT = 0; e.ghostT = 0.9; }
+            }
+        }
+        e.ox = e.x; e.oy = e.y;
     }
 }

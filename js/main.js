@@ -41,7 +41,7 @@ function loadMap(cfg) {
 function startGame() {
     clearWorld();
     bayangan = null;
-    resetWave(); resetPlayer(); resetCards(); newHeroes = []; buildHero(player.hero);
+    resetWave(); resetPlayer(); resetCards(); buildHero(player.hero);
     gameTime = 0; hitStop = 0;
     gameState = 'playing';
     loadMap(STAGES[0]);
@@ -95,16 +95,17 @@ function update(dt) {
 }
 
 function render(dt) {
-    updateCamera(dt); updateSun(); updateMood(dt);
+    updateCamera(dt); updateSun(); readView(); updateMood(dt);
     syncScenery(dt); drawPoi(); drawGate();
     drawEnemies();
     if (gameState !== 'start') { drawPickups(); drawEnemyShots(); drawSpells(); if (gameState === 'playing') drawAim(); }
     drawHero(dt); drawShadowSelf(); drawFx(); drawAmbient(dt); drawParticles(); drawFireflies();
     for (const k in SHAPES) SHAPES[k].flush();
     Glow.m.geometry.setDrawRange(0, Glow.n);
-    for (const [a, s] of [[Glow.p, 3], [Glow.c, 4]]) { a.clearUpdateRanges(); a.addUpdateRange(0, Glow.n * s); a.needsUpdate = true; }
-    Glow.n = 0;
+    pushRange(Glow.p, Glow.n * 3); pushRange(Glow.c, Glow.n * 4); Glow.n = 0;
     Ribbons.flush(); Decals.flush();
+    // Peta bayangan cukup diperbarui tiap dua frame
+    if (GFX.shadowNow || (GFX.odd = !GFX.odd)) { renderer.shadowMap.needsUpdate = true; GFX.shadowNow = false; }
     renderer.render(scene, cam);
 }
 
@@ -142,7 +143,7 @@ window.addXp = (n = 50) => addPlayerXp(n);
 (function boot() {
     try {
         resetWave(); generateMap(MENU_MAP); resetPlayer();
-        UI.init(); initEngine(); initActors(); initHero(); buildScenery(); UI.buildMinimap(); UI.screens();
+        UI.init(); initEngine(); initProps(); initActors(); initHero(); buildScenery(); UI.buildMinimap(); UI.screens();
         renderer.compile(scene, cam); // Siapkan semua shader di awal agar tidak tersendat saat bertarung
         requestAnimationFrame(t => { lastT = t; loop(t); });
     } catch (e) {

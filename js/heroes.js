@@ -1,47 +1,41 @@
 // ============================================================
 //  PASSURA 3D — js/heroes.js
-//  Empat penyihir: elemen awal, status, dan satu kemampuan (F).
-//  Tiga di antaranya terbuka dengan mengalahkan bos.
+//  Empat penyihir: elemen, status, dan satu kemampuan (F).
+//  Pemain memilih satu elemen lagi, jadi selalu mulai dengan dua.
 // ============================================================
 
 const HEROES = {
     ember:  { name: 'Ember',  el: '1', hp: 120, speed: 1,    note: 'Balanced.', skill: 'Firestorm', cd: 22, desc: 'Set every nearby enemy on fire.',
         look: { main: '#c23525', dark: '#7d1712', sash: '#1f6b45', cape: '#a92a20' } },
-    marina: { name: 'Marina', el: '2', hp: 110, speed: 1.04, note: 'A little faster.', skill: 'Tidal Guard', cd: 22, desc: 'Push enemies away and gain a 40 HP shield.', boss: 'boss_water',
+    marina: { name: 'Marina', el: '2', hp: 110, speed: 1.04, note: 'A little faster.', skill: 'Tidal Guard', cd: 22, desc: 'Push enemies away and gain a 40 HP shield.',
         look: { main: '#2a76b8', dark: '#143f70', sash: '#e8a92c', cape: '#1f5c96' } },
-    terra:  { name: 'Terra',  el: '3', hp: 150, speed: 0.92, note: 'Tough but slow.', skill: 'Earthbind', cd: 26, desc: 'Stun nearby enemies and take half damage for 4 seconds.', boss: 'boss_earth',
+    terra:  { name: 'Terra',  el: '3', hp: 150, speed: 0.92, note: 'Tough but slow.', skill: 'Earthbind', cd: 26, desc: 'Stun nearby enemies and take half damage for 4 seconds.',
         look: { main: '#7a5a34', dark: '#46311b', sash: '#a92a20', cape: '#5f6b32' } },
-    volt:   { name: 'Volt',   el: '4', hp: 95,  speed: 1.12, note: 'Fast but fragile.', skill: 'Blink', cd: 13, desc: 'Teleport forward and strike where you land.', boss: 'boss_lightning',
+    volt:   { name: 'Volt',   el: '4', hp: 95,  speed: 1.12, note: 'Fast but fragile.', skill: 'Blink', cd: 13, desc: 'Teleport forward and strike where you land.',
         look: { main: '#6a42b8', dark: '#352063', sash: '#f0b02c', cape: '#4a2c8c' } },
 };
 for (const k in HEROES) HEROES[k].id = k;
 
 // ─── Kemajuan yang tersimpan antar permainan ─────────────────
-const progress = { bos: {}, menang: {} };
+const progress = { menang: {} };
 try { Object.assign(progress, JSON.parse(localStorage.getItem('passura3d_prog') || '{}')); } catch (_) {}
 function saveProgress() { try { localStorage.setItem('passura3d_prog', JSON.stringify(progress)); } catch (_) {} }
-const heroOpen = id => !HEROES[id].boss || !!progress.bos[HEROES[id].boss];
-const HERO = () => HEROES[HEROES[settings.hero] && heroOpen(settings.hero) ? settings.hero : 'ember'];
-
-let newHeroes = []; // Yang terbuka di permainan ini, untuk layar akhir
-function bossDefeated(type) {
-    if (progress.bos[type]) return;
-    progress.bos[type] = true; saveProgress();
-    for (const h of Object.values(HEROES)) if (h.boss === type) { newHeroes.push(h); UI.heroGet(h); }
-}
+const HERO = () => HEROES[settings.hero] || HEROES.ember;
+// Elemen kedua pilihan pemain, tidak boleh sama dengan elemen penyihirnya
+const secondEl = () => { const h = HERO().el; return ELEMENTS[settings.second] && settings.second !== h ? settings.second : h === '2' ? '3' : '2'; };
 function heroWon() {
     const w = progress.menang[player.hero] || (progress.menang[player.hero] = {});
     w[settings.diff] = true; saveProgress();
 }
 
-// ─── Bos memberi elemennya, atau elemen lain bila sudah dimiliki ─
+// ─── Bos memberi elemen yang belum dimiliki, atau satu kartu Crafting ─
 function bossGift(type) {
     const b = ENEMY_TYPES[type].bossElement;
     return !b ? null : !isElementUnlocked(b) ? b : Object.keys(ELEMENTS).find(k => !isElementUnlocked(k)) || null;
 }
 // Kapan tiap elemen terbuka, untuk label di HUD
-function unlockTimes(first) {
-    const out = {}, own = new Set([first]);
+function unlockTimes(start) {
+    const out = {}, own = new Set(start);
     for (const e of SCHEDULE) if (e.boss && ENEMY_TYPES[e.boss].bossElement) {
         const b = ENEMY_TYPES[e.boss].bossElement, k = !own.has(b) ? b : Object.keys(ELEMENTS).find(q => !own.has(q));
         if (k) { own.add(k); out[k] = mmss(e.t); }

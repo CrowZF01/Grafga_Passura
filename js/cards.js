@@ -55,7 +55,7 @@ const MAX_UKIRAN_LV = 8;
 
 // ─── Sisipan: ditempel ke satu racikan ───────────────────────
 // base = kekuatan pada kartu Biasa (bagian dari damage racikan)
-const PROJ_MODES = new Set(['fireball', 'aqua_jets', 'stone_lance', 'ricochet_spark', 'cluster_bomb', 'magma_dripper', 'quicksand_trap', 'electric_tether', 'rolling_boulder', 'molten_juggernaut', 'plasma_shotgun', 'rock_avalanche']);
+const PROJ_MODES = new Set(['fireball', 'arc_bolt', 'cluster_bomb', 'boulder', 'avalanche']);
 const POOL_NAME = { '1': 'lava', '2': 'water', '3': 'mud', '4': 'electric' };
 const pullRange = v => 130 + 130 * v; // px game
 const SISIPAN = {
@@ -69,7 +69,7 @@ const SISIPAN = {
 };
 const MAX_SISIP = 2;
 // Mantra yang aman dilepas dari tubuh musuh
-const CARRY = ['1', '2', '3', '4', '11', '14', '24', '33', '44', '344', '234'];
+const CARRY = ['1', '2', '3', '4', '11', '12', '14', '22', '23', '24', '33', '34', '122', '334'];
 
 // ─── Aturan racik ────────────────────────────────────────────
 const ATURAN = {
@@ -139,40 +139,40 @@ const sifatText = (id, lv) => { const v = SIFAT[id].base * aktifMult(lv); return
 const MAHIR = [7, 20, 38, 62, 95, 140, 200];
 const EVO_SPELL_LV = 4;
 const EVOLUSI = {
-    '1':   { name: 'Triple Fireball', need: 'barre', multi: 3, spread: 0.2, aoe: 60, dmg: 0.6, desc: 'Fires 3 exploding fireballs.' },
-    '2':   { name: 'Double Shot', need: 'limbongan', multi: 2, spread: 0.42, mana: 7, desc: 'Fires twice and restores 7 mana.' },
-    '3':   { name: 'Spike Wall', need: 'salabi', multi: 4, spread: 0.17, desc: 'Fires 4 spikes side by side.' },
-    '4':   { name: 'Spark Swarm', need: 'doti', multi: 4, spread: 0.3, desc: 'Fires 4 sparks.' },
-    '11':  { name: 'Carpet Bomb', need: 'tangke', multi: 3, spread: 0.3, desc: 'Throws 3 cluster bombs.' },
-    '12':  { name: 'Healing Steam', need: 'lolo', multi: 1, heal: 6, dmg: 1.8, desc: '+80% damage and heals 6 HP per cast.' },
-    '13':  { name: 'Magma River', need: 'ulu', multi: 3, spread: 0.35, desc: 'Rolls 3 magma balls.' },
-    '22':  { name: 'Triple Wave', need: 'tedong', multi: 3, spread: 1.0, desc: 'Sends waves in 3 directions.' },
-    '33':  { name: 'Landslide', need: 'tutu', multi: 3, spread: 0.34, desc: 'Rolls 3 boulders.' },
-    '44':  { name: 'Double Strike', need: 'mokki', multi: 2, delay: 0.18, dmg: 1.35, desc: 'Strikes twice with +35% damage.' },
-    '111': { name: 'Twin Suns', need: 'londong', multi: 2, delay: 0.55, desc: 'Explodes twice.' },
-    '112': { name: 'Triple Tornado', need: 'sussuk', multi: 3, spread: 0.8, desc: 'Sends out 3 tornadoes.' },
-    '113': { name: 'Meteor Shower', need: 'dadu', multi: 3, delay: 0.16, scatter: 95, desc: 'Drops 3 meteors.' },
-    '122': { name: 'Geyser Field', need: 'lamban', multi: 3, spread: 0.45, desc: 'Opens 3 lines of geysers.' },
-    '14':  { name: 'Four Orbs', need: 'londong', multi: 2, spread: 0.3, desc: 'Fires 4 orbs.' },
-    '23':  { name: 'Mud Field', need: 'tangke', multi: 3, spread: 0.45, desc: 'Throws 3 mud globs.' },
-    '24':  { name: 'Triple Current', need: 'limbongan', multi: 3, spread: 0.3, desc: 'Fires 3 currents.' },
-    '34':  { name: 'Twin Totems', need: 'lamban', multi: 2, scatter: 130, desc: 'Places 2 totems.' },
-    '114': { name: 'Triple Beam', need: 'barre', multi: 3, spread: 0.16, desc: 'Fires 3 lasers.' },
-    '123': { name: 'Lava Rain', need: 'doti', multi: 2, spread: 0.6, desc: 'Throws 8 lava bombs.' },
-    '124': { name: 'Hurricane', need: 'mokki', multi: 2, delay: 0.3, desc: 'Sends out 4 blades.' },
-    '133': { name: 'Twin Infernos', need: 'salabi', multi: 2, spread: 0.34, desc: 'Rolls 2 burning boulders.' },
-    '134': { name: 'Chain Eruption', need: 'dadu', multi: 2, delay: 0.3, scatter: 110, desc: 'Erupts twice.' },
-    '144': { name: 'Double Flash', need: 'londong', multi: 2, delay: 0.2, desc: 'Fires 10 bolts.' },
-    '222': { name: 'Rising Tide', need: 'tedong', multi: 2, delay: 0.7, desc: 'Sends out 6 waves.' },
-    '223': { name: 'Triple Flood', need: 'lolo', multi: 3, spread: 0.45, desc: 'Fires 3 beams and 3 geysers.' },
-    '224': { name: 'Twin Storms', need: 'ulu', multi: 2, scatter: 140, desc: 'Calls 2 storm clouds.' },
-    '233': { name: 'Long Slide', need: 'tutu', multi: 2, delay: 0.35, desc: 'Rolls 6 boulders.' },
-    '234': { name: 'Blade Swarm', need: 'sussuk', multi: 2, delay: 0.2, desc: 'Fires 8 homing blades.' },
+    '1':   { name: 'Triple Fireball', need: 'barre', multi: 3, spread: 0.2, dmg: 0.75, desc: 'Fires 3 fireballs.' },
+    '2':   { name: 'Twin Blades', need: 'limbongan', multi: 2, spread: 0.6, dmg: 0.85, desc: 'Throws 2 blades.' },
+    '3':   { name: 'Spike Fan', need: 'salabi', multi: 3, spread: 0.42, dmg: 0.8, desc: 'Raises 3 rows of spikes.' },
+    '4':   { name: 'Double Bolt', need: 'doti', multi: 2, delay: 0.12, dmg: 0.85, desc: 'Strikes twice.' },
+    '11':  { name: 'Carpet Bomb', need: 'tangke', multi: 3, spread: 0.3, desc: 'Throws 3 bombs.' },
+    '12':  { name: 'Healing Fog', need: 'lolo', heal: 6, dmg: 1.8, desc: '+80% damage and heals 6 HP per cast.' },
+    '13':  { name: 'Twin Golems', need: 'ulu', multi: 2, spread: 0.9, desc: 'Summons 2 golems.' },
+    '14':  { name: 'Twin Orbs', need: 'londong', multi: 2, spread: 0.55, desc: 'Fires 2 orbs.' },
+    '22':  { name: 'Triple Wave', need: 'tedong', multi: 3, spread: 1.0, dmg: 0.85, desc: 'Sends waves in 3 directions.' },
+    '23':  { name: 'Twin Swamps', need: 'tangke', multi: 2, scatter: 190, desc: 'Opens 2 swamps.' },
+    '24':  { name: 'Twin Tornadoes', need: 'limbongan', multi: 2, spread: 0.5, desc: 'Sends out 2 tornadoes.' },
+    '33':  { name: 'Landslide', need: 'tutu', multi: 3, spread: 0.4, dmg: 0.85, desc: 'Rolls 3 boulders.' },
+    '34':  { name: 'Twin Totems', need: 'lamban', multi: 2, scatter: 170, desc: 'Places 2 totems.' },
+    '44':  { name: 'Thunder Step', need: 'mokki', dmg: 2, desc: 'The dash deals double damage.' },
+    '111': { name: 'Twin Suns', need: 'londong', multi: 2, scatter: 130, desc: 'Calls 2 beams.' },
+    '112': { name: 'Twin Fire Tornadoes', need: 'sussuk', multi: 2, spread: 0.8, desc: 'Sends out 2 fire tornadoes.' },
+    '113': { name: 'Meteor Shower', need: 'dadu', multi: 3, delay: 0.22, scatter: 140, dmg: 0.8, desc: 'Drops 3 meteors.' },
+    '114': { name: 'Triple Laser', need: 'barre', multi: 3, spread: 0.2, dmg: 0.8, desc: 'Fires 3 lasers.' },
+    '122': { name: 'Great Geysers', need: 'lamban', multi: 2, scatter: 210, desc: 'Opens 16 geysers.' },
+    '123': { name: 'Second Wave', need: 'doti', multi: 2, delay: 0.4, desc: 'Sweeps twice.' },
+    '124': { name: 'Hurricane', need: 'mokki', dmg: 2, desc: 'The typhoon deals double damage.' },
+    '133': { name: 'Twin Volcanoes', need: 'salabi', multi: 2, scatter: 200, desc: 'Raises 2 volcanoes.' },
+    '134': { name: 'Double Hammer', need: 'dadu', multi: 2, delay: 0.55, desc: 'The hammer falls twice.' },
+    '144': { name: 'Needle Storm', need: 'londong', multi: 2, delay: 0.25, desc: 'Fires 20 needles.' },
+    '222': { name: 'Deep Winter', need: 'tedong', dmg: 2, desc: 'Ice deals double damage.' },
+    '223': { name: 'Two Krakens', need: 'lolo', multi: 2, scatter: 240, desc: 'Calls 2 krakens.' },
+    '224': { name: 'Twin Storms', need: 'ulu', multi: 2, scatter: 170, desc: 'Calls 2 clouds.' },
+    '233': { name: 'Long Slide', need: 'tutu', multi: 2, delay: 0.6, desc: 'Rolls 18 boulders.' },
+    '234': { name: 'Elder Grove', need: 'sussuk', heal: 10, dmg: 1.8, desc: '+80% damage and heals 10 HP per cast.' },
     '244': { name: 'Storm Ring', need: 'mokki', dmg: 2, desc: 'The orbs deal double damage.' },
-    '333': { name: 'World Crack', need: 'salabi', multi: 3, spread: 0.5, desc: 'Opens 3 cracks.' },
-    '334': { name: 'Twin Fists', need: 'tedong', multi: 2, spread: 0.24, desc: 'Fires 2 fists.' },
-    '344': { name: 'Double Clap', need: 'lamban', multi: 2, delay: 0.45, desc: 'Claps twice.' },
-    '444': { name: 'Raging Storm', need: 'dadu', dmg: 1.9, desc: 'The storm deals 90% more damage.' },
+    '333': { name: 'World Crack', need: 'salabi', dmg: 1.9, desc: 'Earthquakes deal 90% more damage.' },
+    '334': { name: 'Double Crush', need: 'tedong', multi: 2, delay: 0.75, desc: 'The hands clap twice.' },
+    '344': { name: 'Twin Voids', need: 'lamban', multi: 2, scatter: 240, desc: 'Opens 2 black holes.' },
+    '444': { name: 'Raging Storm', need: 'dadu', dmg: 1.9, desc: 'Lightning deals 90% more damage.' },
 };
 
 const PAMALI = {
@@ -212,7 +212,7 @@ function rollRarity(minIdx = 0) {
 // ─── Penyusun kartu ──────────────────────────────────────────
 const cardState = {};
 function resetCards() {
-    Object.assign(cardState, { mode: 'level', agung: false, cards: [], paid: 0, reroll: 3, banish: 2, banished: new Set(), baru: null });
+    Object.assign(cardState, { mode: 'level', agung: false, cards: [], paid: 0, reroll: 3, banish: 2, banished: new Set(), baru: null, bonus: false });
     pity = 0; pendingLevelUps = 0;
 }
 function canCraft(k) { return k.split('').every(isElementUnlocked); }
@@ -274,9 +274,16 @@ function rollCards(agung) {
     // Elemen yang baru terbuka langsung memperkenalkan satu kartunya
     if (cardState.baru && !agung) add(mkSifat(pick(Object.keys(SIFAT).filter(id => SIFAT[id].el === cardState.baru))));
 
-    const fav = favoriteRecipes();
-    const use = { 1: 1, 2: 1, 3: 1, 4: 1 }; let sum = 4;
-    for (const k in p.spellUse) for (const c of k) { use[c] += p.spellUse[k]; sum += p.spellUse[k]; }
+    // Hitung kartu yang sudah dimiliki tiap elemen; yang paling tertinggal diberi satu tempat pasti
+    const own = { 1: 0, 2: 0, 3: 0, 4: 0 }, open = Object.keys(ELEMENTS).filter(isElementUnlocked);
+    for (const id in p.sifat) own[SIFAT[id].el] += p.sifat[id];
+    for (const k in p.sisip) for (const c of new Set(k)) own[c] += p.sisip[k].length / new Set(k).size;
+    const low = Math.min(...open.map(k => own[k])), lag = pick(open.filter(k => own[k] <= low + 0.4));
+    if (!agung && !cardState.baru) add(mkSifat(pick(Object.keys(SIFAT).filter(id => SIFAT[id].el === lag && (p.sifat[id] || 0) < MAX_LV_AKTIF && free('sifat', id))) || pick(Object.keys(SIFAT).filter(id => SIFAT[id].el === lag))));
+
+    // Upgrade mantra: tiga mantra andalan ditambah tiga mantra lain supaya ada alasan mencoba kombinasi baru
+    const top = favoriteRecipes().slice(0, 3), rest = Object.keys(RECIPES).filter(k => canCraft(k) && !top.includes(k)).sort(() => Math.random() - 0.5);
+    const cand = [...top, ...rest.slice(0, 3)];
     let guard = 0;
     while (out.length < count && guard++ < 60) {
         const pool = [];
@@ -291,20 +298,19 @@ function rollCards(agung) {
             if (lv < MAX_LV_AKTIF && free('gerak', id)) pool.push({ w: (lv ? 1.6 : 2.6) * (agung ? 0.8 : 1), f: () => mkAktif('gerak', id) });
         }
         if (!agung) {
-            // Kartu elemen lebih sering untuk elemen yang banyak dipakai, tetapi yang lain tetap muncul
-            if (out.filter(c => c.type === 'sifat').length < 2) for (const id in SIFAT) {
+            // Setiap tawaran berisi elemen yang berbeda-beda
+            const seen = new Set(out.filter(c => c.type === 'sifat').map(c => c.el));
+            if (seen.size < 2) for (const id in SIFAT) {
                 const S = SIFAT[id], lv = p.sifat[id] || 0;
-                if (lv < MAX_LV_AKTIF && free('sifat', id) && isElementUnlocked(S.el)) pool.push({ w: (1.3 + 2.4 * use[S.el] / sum) * (lv ? 0.75 : 1), f: () => mkSifat(id) });
+                if (lv < MAX_LV_AKTIF && free('sifat', id) && isElementUnlocked(S.el) && !seen.has(S.el)) pool.push({ w: 1.5 * (lv ? 0.8 : 1), f: () => mkSifat(id) });
             }
-            // Sisipan mengikuti racikan yang benar-benar dipakai pemain
-            const cand = (fav.length ? fav.slice(0, 5) : [HEROES[p.hero].el]);
             cand.forEach((k, i) => {
                 const own = p.sisip[k] || [];
                 for (const id in SISIPAN) {
                     const mine = own.some(s => s.id === id);
                     if (!mine && own.length >= MAX_SISIP) continue;
                     if (SISIPAN[id].ok && !SISIPAN[id].ok(k)) continue;
-                    if (free('sisipan', `${k}:${id}`)) pool.push({ w: [3.4, 2.4, 1.6, 1, 0.7][i] * (mine ? 0.7 : 1), f: () => mkSisipan(k, id) });
+                    if (free('sisipan', `${k}:${id}`)) if (!out.some(c => c.type === 'sisipan' && c.recipe === k)) pool.push({ w: (i < top.length ? [2.4, 1.9, 1.5][i] : 1.2) * (mine ? 0.7 : 1), f: () => mkSisipan(k, id) });
                 }
             });
             // Paling banyak satu kartu angka per penawaran
@@ -321,7 +327,7 @@ const isAgung = lv => lv % 5 === 0;
 function openLevelCards() {
     cardState.mode = 'level';
     cardState.forLevel = player.level - pendingLevelUps + 1;
-    cardState.agung = isAgung(cardState.forLevel);
+    cardState.agung = isAgung(cardState.forLevel) || cardState.bonus; // Bos tanpa elemen baru memberi kartu Crafting
     cardState.cards = rollCards(cardState.agung);
     enterCardScreen();
 }
@@ -360,7 +366,7 @@ function chooseCard(i) {
     recomputeStats();
     SoundSystem.playUpgradeSelect(RARITY_KEYS.indexOf(c.r) >= 3);
     if (cardState.mode === 'level') {
-        cardState.baru = null;
+        cardState.baru = null; if (cardState.agung) cardState.bonus = false;
         pity = cardState.cards.some(k => ['sisipan', 'ukiran'].includes(k.type) && RARITY_KEYS.indexOf(k.r) >= 3) ? 0 : pity + 1;
         pendingLevelUps--;
     }

@@ -29,7 +29,7 @@ const ELEMENTS = {
 };
 
 // ─── Pengaturan (tersimpan di browser pemain) ────────────────
-const settings = { quality: 'auto', sens: 1, shake: true, diff: 'normal', hero: 'ember' };
+const settings = { quality: 'auto', sens: 1, shake: true, diff: 'normal', hero: 'ember', second: '2' };
 try { Object.assign(settings, JSON.parse(localStorage.getItem('passura3d_set') || '{}')); } catch (_) {}
 function saveSettings() {
     try { localStorage.setItem('passura3d_set', JSON.stringify(settings)); } catch (_) {}

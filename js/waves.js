@@ -76,7 +76,7 @@ function popTarget() {
 // Tertutup rumah, pilar, pohon, atau bukit dari kamera
 function hidden(x, y) {
     const eye = player.z + 2.6, h = groundH(x, y) + 1.6;
-    for (let t = 0.12; t < 0.95; t += 0.045) { const X = lerp(player.x, x, t), Y = lerp(player.y, y, t), c = (X / TILE) | 0, r = (Y / TILE) | 0, top = MAP[r] && MAP[r][c] ? Math.min(TOP[r][c], 3.5) : 0; if (groundH(X, Y) + top > lerp(eye, h, t)) return true; }
+    for (let t = 0.12; t < 0.95; t += 0.045) { const X = lerp(player.x, x, t), Y = lerp(player.y, y, t), c = (X / TILE) | 0, r = (Y / TILE) | 0, top = MAP[r] && MAP[r][c] && TOP[r][c] !== THIN ? Math.min(TOP[r][c], 3.5) : 0; if (groundH(X, Y) + top > lerp(eye, h, t)) return true; }
     return false;
 }
 function getSpawnPos(near = 500, far = 820) {
@@ -116,14 +116,14 @@ function startRush() {
     doShake(4, 0.4);
     SoundSystem.playWaveStart(true);
 }
-const BOSS_TIP = { boss_earth: 'Its armor only breaks while it is wet.', boss_lightning: 'Keep moving.', boss_final: 'It resists the element around it.' };
+const BOSS_TIP = { boss_earth: 'Its armor only breaks while it is wet.', boss_final: 'It resists the element around it.' };
 function startBoss(type) {
     const t = ENEMY_TYPES[type], p = getSpawnPos(420, 620), b = spawnEnemy(type, p.x, p.y);
     if (b) b.bossSkillTimer = 2.6;
     doShake(7, 0.6);
     SoundSystem.playWaveStart(true);
     const gift = bossGift(type);
-    UI.banner(t.name, wave.endless ? '' : BOSS_TIP[type] || (gift ? `Beat it to unlock ${ELEMENTS[gift].name}.` : ''), t.color, 4, true);
+    UI.banner(t.name, wave.endless ? '' : BOSS_TIP[type] || (gift ? `Beat it to unlock ${ELEMENTS[gift].name}.` : 'Beat it for a Crafting card.'), t.color, 4, true);
 }
 
 // ─── Gerbang ke peta berikutnya ──────────────────────────────
@@ -212,7 +212,7 @@ function updateWave(dt) {
     }
 
     // Bertahan terlalu lama di puncak batu mengundang tawon
-    if (player.grounded && player.air > 1.1) { w.campT += dt; if (w.campT > 4) { w.campT = 1.6; for (let i = 0; i < 2 + w.number / 4; i++) { const p = getSpawnPos(360, 480); spawnEnemy('swarm', p.x, p.y); } } }
+    if (player.grounded && player.air > 1.1) { w.campT += dt; if (w.campT > 9) { w.campT = 5; for (let i = 0; i < 2 + w.number / 5; i++) { const p = getSpawnPos(360, 480); spawnEnemy('swarm', p.x, p.y); } } }
     else w.campT = Math.max(0, w.campT - dt * 2);
 
     w.restock -= dt;
