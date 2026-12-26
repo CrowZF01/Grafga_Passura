@@ -1,47 +1,64 @@
-# Passura 3D
+# Passura
 
-Game arena roguelike 3D di browser. Racik empat elemen menjadi 34 mantra dan bertahan dari ukiran hutan yang hidup.
+A 3D roguelike that runs in your browser. Mix four elements into 34 spells, survive 10 minutes, and beat the Carved King.
 
-## Menjalankan
-Buka `index.html` langsung di Chrome, Edge, atau Firefox. Tidak ada yang perlu dipasang.
+![Passura main menu](screenshots/menu.jpg)
 
-## Hosting di Vercel
-1. Push repo ini ke GitHub.
-2. Di Vercel: **Add New > Project**, pilih repo-nya.
-3. **Root Directory** dibiarkan kosong. **Framework Preset**: Other. Perintah build dikosongkan.
-4. Tekan **Deploy**. Setiap push berikutnya otomatis tayang.
+## How it plays
 
-## Kontrol
-| Tombol | Aksi |
+Press `1` `2` `3` `4` to add Fire, Water, Earth, or Lightning, up to three at a time. Then click to cast. Every mix is a different spell, and the order doesn't matter.
+
+| Fire Tornado (Fire, Fire, Water) | Wrath of Heaven (Lightning x3) | Ice Age (Water x3) |
+|---|---|---|
+| ![Fire Tornado](screenshots/spell-fire-tornado.jpg) | ![Wrath of Heaven](screenshots/spell-wrath-of-heaven.jpg) | ![Ice Age](screenshots/spell-ice-age.jpg) |
+
+Level up to pick cards that change how your spells work. Every spell can evolve into a stronger version.
+
+| Pick a card | Check your spells |
 |---|---|
-| W A S D + mouse | Bergerak dan memutar kamera (roda mouse: jarak kamera) |
-| 1 2 3 4 | Racik elemen, sampai tiga |
-| Klik kiri / kanan | Lontarkan ke titik bidik / ledakkan di sekeliling |
-| Spasi / Shift | Lompat / dash |
-| R / Q | Ulangi racikan terakhir / hapus elemen terakhir |
-| E | Buka peti, pakai altar, masuk gerbang |
-| F | Kemampuan penyihir |
-| Esc / M | Jeda / suara |
+| ![Card choice](screenshots/cards.jpg) | ![Spellbook](screenshots/spellbook.jpg) |
 
-## Isi permainan
-**Tempo.** Satu permainan 10 menit dengan jadwal tetap. Serbuan di 1:15, 3:45, 6:15, dan 8:45. Bos di 2:30 (Air), 5:00 (Tanah), 7:30 (Petir), dan 10:00 (Carved King). Setelah menang bisa lanjut Endless. Tiga tingkat kesulitan: Easy, Normal, Hard.
+## Four maps, four bosses
 
-**Teks di dalam game memakai bahasa Inggris.** Aturan penulisannya: satu kartu, satu kalimat, satu angka.
+Beat the boss to open the gate to the next map. After the Carved King, you can keep going in Endless, on one big map with all four lands.
 
-**Penyihir.** Semua terbuka sejak awal. Penyihir membawa satu elemen, lalu pemain memilih satu elemen lagi, jadi selalu mulai dengan dua.
+| Rice Terraces: Ocean Lord | Stone Cliffs: Granite Giant |
+|---|---|
+| ![Rice Terraces](screenshots/map-rice-terraces.jpg) | ![Stone Cliffs](screenshots/map-stone-cliffs.jpg) |
+| **The Village: Thunder Rooster** | **Ember Crater: Carved King** |
+| ![The Village](screenshots/map-village.jpg) | ![Ember Crater](screenshots/map-ember-crater.jpg) |
 
-| Penyihir | Elemen | HP | Kemampuan (F) |
+## Wizards
+
+You start with your wizard's element plus one more of your choice.
+
+| Wizard | Element | HP | Ability |
 |---|---|---|---|
-| Ember | Fire | 120 | Firestorm: membakar musuh di sekitar |
-| Marina | Water | 110 | Tidal Guard: mendorong musuh, shield 40 |
-| Terra | Earth | 150, lebih lambat | Earthbind: stun, damage diterima separuh selama 4 detik |
-| Volt | Lightning | 95, lebih cepat | Blink: teleport dan menyambar |
+| Ember | Fire | 120 | Firestorm: burns nearby enemies |
+| Marina | Water | 110 | Tidal Guard: pushes enemies back and gives a shield |
+| Terra | Earth | 150 | Earthbind: stuns enemies and halves the damage you take |
+| Volt | Lightning | 95 | Blink: teleports and strikes |
 
-Bos memberi elemen yang belum dimiliki. Bos tanpa elemen baru memberi satu kartu Crafting.
+## Controls
 
-**Mantra**
+| Key | Action |
+|---|---|
+| `W` `A` `S` `D` and mouse | Move and look |
+| `1` `2` `3` `4` | Add elements, up to 3 |
+| Left click | Cast where you aim |
+| Right click | Cast around you |
+| `Space` / `Shift` | Jump / dash |
+| `F` | Wizard ability |
+| `R` / `Q` | Repeat last spell / undo last element |
+| `E` | Open chests, use shrines, enter gates |
+| `Esc` / `M` | Pause / mute |
 
-| Racikan | Nama | Efek |
+## All 34 spells
+
+<details>
+<summary>Show the full list</summary>
+
+| Mix | Spell | What it does |
 |---|---|---|
 | Fire | Fireball | Explodes and burns enemies |
 | Water | Tide Blade | Cuts through everything, then comes back |
@@ -78,49 +95,14 @@ Bos memberi elemen yang belum dimiliki. Bos tanpa elemen baru memberi satu kartu
 | Earth + Lightning + Lightning | Black Hole | Swallows enemies, then collapses |
 | Lightning + Lightning + Lightning | Wrath of Heaven | Lightning strikes every enemy you can see |
 
-**Kartu naik level**
-- **Upgrade mantra**, maksimal dua per mantra: Backfire, Repeat, Shatter, Follow-up, Ricochet, Residue, Vortex.
-- **Combo** dua elemen: Steam Burst, Conductor, Meltdown, Sinkhole, Overheat, Grounded.
-- **Kartu elemen** (24, enam per elemen, sampai level 3): Fire membakar dan menyebar, Water membekukan dan melindungi, Earth menahan dan meremukkan, Lightning kritis dan cepat.
-- **Movement**: Dash Trail, Slam, Airborne, Decoy.
-- **Crafting**, muncul tiap 5 level: Leftovers, Mix It Up, Quick Hands, Purist, Trinity, Fourth Slot, Throwaway.
-- **Evolution** (34, semua mantra): mantra level 4 ditambah kartu stat pasangannya. Peti bos langsung mengevolusikan mantra yang siap.
-- **Curse**: satu keuntungan, satu kerugian, permanen.
+</details>
 
-Mantra naik level sendiri bila sering dipakai. Kartu stat (14, dalam 4 warna) terutama datang dari shrine; 3 dan 6 level pada satu warna membuka bonus.
+## Run it yourself
 
-**Map.** Empat peta, satu untuk tiap bos: Rice Terraces (Ocean Lord), Stone Cliffs (Granite Giant), The Village (Thunder Rooster), Ember Crater (Carved King). Setelah bos tumbang muncul gerbang ke peta berikutnya; tekan E atau tunggu 25 detik. Endless memakai satu peta besar yang menggabungkan keempatnya. Ukuran peta diatur lewat `size` di `STAGES` dan `ALL_LANDS` (`js/world.js`); jumlah benda mengikuti luasnya. Lava di Ember Crater melukai pemain. Bila pemain naik ke batu atau pijakan, musuh darat memanjat mengejarnya.
+Download or clone this repo, then open `index.html` in Chrome, Edge, or Firefox on a computer. There is nothing to install or build.
 
-**Bos.** Tiap bos punya lima jurus (Carved King delapan) dan tiga fase. Jam berhenti selama bos hidup. Granite Giant hanya menerima setengah damage selama tidak basah. Carved King kebal terhadap elemen yang mengitarinya.
+## Made with
 
-**Anti-spam.** Mengulang mantra yang sama membuat mananya makin mahal; merapal mantra lain mengembalikannya. Di Endless, musuh menahan 60% damage dari elemen yang paling banyak dipakai, dihitung ulang tiap 45 detik. Hanya mantra yang mengandung Water yang mendorong musuh.
-
-## Struktur
-| Berkas | Isi |
-|---|---|
-| `js/config.js` | Konstanta, input, matematika |
-| `js/world.js` | Pembuat keempat peta dan peta Endless |
-| `js/collide.js` | Tabrakan mengikuti bentuk tiap benda. Mengubah ukuran model? Ubah juga ukurannya di `buildColliders` |
-| `js/player.js` | Gerak, stat, XP, peti dan altar |
-| `js/heroes.js` | Empat penyihir dan kemampuannya |
-| `js/cards.js` | Semua kartu, evolusi, relik (angka keseimbangan ada di atas berkas) |
-| `js/effects.js` | Cara kerja sisipan, reaksi, gerak, dan kemahiran |
-| `js/spells.js` | Daftar 34 resep, aturan merapal, proyektil |
-| `js/magic.js` | Mekanik dan gambar tiap mantra |
-| `js/nav.js` | Pencarian jalan dan memanjat untuk musuh |
-| `js/enemies.js` | Musuh, bos, dan AI |
-| `js/waves.js` | Jadwal 10 menit, serbuan, gerbang antarpeta, tingkat kesulitan |
-| `js/audio.js` | Musik dan efek suara prosedural |
-| `js/gfx/` | Motif SVG, model low-poly, mesin render, efek |
-| `js/ui.js`, `style.css` | HUD, kartu, menu |
-
-Logika berjalan di bidang datar (satuan px); `js/gfx/` menerjemahkannya ke 3D.
-
-## Alat uji
-Di konsol browser (F12): `jumpToMinute(5)` dan `addXp(200)`.
-
-## Catatan budaya
-Motif bergambar merujuk pada ukiran Pa'ssura' Toraja ([detikSulsel](https://www.detik.com/sulsel/budaya/d-6512516/15-ukiran-toraja-penuh-makna-serta-artinya)). Bentuknya digambar ulang secara sederhana. Periksa dulu dengan orang yang paham adat Toraja bila game ini akan dipublikasikan luas.
-
-## Lisensi pihak ketiga
-three.js (MIT). Font Londrina Solid dan Alegreya Sans (SIL Open Font License).
+- Plain JavaScript and [three.js](https://threejs.org) (MIT)
+- Londrina Solid and Alegreya Sans fonts (SIL Open Font License)
+- Patterns inspired by [Pa'ssura' Toraja carvings](https://www.detik.com/sulsel/budaya/d-6512516/15-ukiran-toraja-penuh-makna-serta-artinya) from South Sulawesi, Indonesia, redrawn in a simple style
