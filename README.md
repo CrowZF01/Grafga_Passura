@@ -2,6 +2,8 @@
 
 A 3D roguelike that runs in your browser. Mix four elements into 34 spells, survive 10 minutes, and beat the Carved King.
 
+**[Play it now](https://passura-phi.vercel.app)** on a computer with a keyboard and mouse. There is nothing to install.
+
 ![Passura main menu](screenshots/menu.jpg)
 
 ## How it plays
@@ -100,6 +102,10 @@ You start with your wizard's element plus one more of your choice.
 ## Run it yourself
 
 Download or clone this repo, then open `index.html` in Chrome, Edge, or Firefox on a computer. There is nothing to install or build.
+
+## Where it comes from
+
+Passura began as a 2D game, a group project by Arvin, Devon and Felix. Felix Benedictus Setiawan ([@CrowZF01](https://github.com/CrowZF01)) then rebuilt it in 3D.
 
 ## Made with
 
