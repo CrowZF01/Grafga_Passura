@@ -4,7 +4,7 @@ A 3D roguelike that runs in your browser. Mix four elements into 34 spells, surv
 
 **[Play it now](https://passura-phi.vercel.app)** on a computer with a keyboard and mouse. There is nothing to install.
 
-![Passura main menu](screenshots/menu.jpg)
+![Passura main menu](screenshots/menu.webp)
 
 ## How it plays
 
@@ -12,13 +12,13 @@ Press `1` `2` `3` `4` to add Fire, Water, Earth, or Lightning, up to three at a 
 
 | Fire Tornado (Fire, Fire, Water) | Wrath of Heaven (Lightning x3) | Ice Age (Water x3) |
 |---|---|---|
-| ![Fire Tornado](screenshots/spell-fire-tornado.jpg) | ![Wrath of Heaven](screenshots/spell-wrath-of-heaven.jpg) | ![Ice Age](screenshots/spell-ice-age.jpg) |
+| ![Fire Tornado](screenshots/spell-fire-tornado.webp) | ![Wrath of Heaven](screenshots/spell-wrath-of-heaven.webp) | ![Ice Age](screenshots/spell-ice-age.webp) |
 
 Level up to pick cards that change how your spells work. Every spell can evolve into a stronger version.
 
 | Pick a card | Check your spells |
 |---|---|
-| ![Card choice](screenshots/cards.jpg) | ![Spellbook](screenshots/spellbook.jpg) |
+| ![Card choice](screenshots/cards.webp) | ![Spellbook](screenshots/spellbook.webp) |
 
 ## Four maps, four bosses
 
@@ -26,9 +26,9 @@ Beat the boss to open the gate to the next map. After the Carved King, you can k
 
 | Rice Terraces: Ocean Lord | Stone Cliffs: Granite Giant |
 |---|---|
-| ![Rice Terraces](screenshots/map-rice-terraces.jpg) | ![Stone Cliffs](screenshots/map-stone-cliffs.jpg) |
+| ![Rice Terraces](screenshots/map-rice-terraces.webp) | ![Stone Cliffs](screenshots/map-stone-cliffs.webp) |
 | **The Village: Thunder Rooster** | **Ember Crater: Carved King** |
-| ![The Village](screenshots/map-village.jpg) | ![Ember Crater](screenshots/map-ember-crater.jpg) |
+| ![The Village](screenshots/map-village.webp) | ![Ember Crater](screenshots/map-ember-crater.webp) |
 
 ## Wizards
 
