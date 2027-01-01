@@ -77,7 +77,7 @@ function updateDelayed(dt) {
 // ─── Input ───────────────────────────────────────────────────
 const keys = {};
 // mouse.x/y = titik bidik di dunia (diisi tiap frame oleh updateAim)
-const mouse = { x: 0, y: 0, leftPending: false, rightPending: false };
+const mouse = { x: 0, y: 0, leftPending: false };
 const look = { yaw: -Math.PI / 2, pitch: 0.24, dist: 8.4 };
 
 const isLocked = () => document.pointerLockElement === document.getElementById('game');
@@ -91,7 +91,7 @@ function lockPointer() {
 }
 function releaseKeys() {
     for (const k in keys) keys[k] = false;
-    mouse.leftPending = mouse.rightPending = false;
+    mouse.leftPending = false;
 }
 
 const ELEMENT_KEYS = { Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Numpad1: '1', Numpad2: '2', Numpad3: '3', Numpad4: '4' };
@@ -124,9 +124,8 @@ window.addEventListener('keydown', e => {
     else if (e.code === 'KeyE') interact();
     else if (e.code === 'KeyF') heroSkill();
     else if (e.code === 'KeyH') { settings.keys = !settings.keys; saveSettings(); UI.syncSettings(); }
-    else if (e.code === 'Backspace' || e.code === 'KeyQ') {
-        dropElement();
-    } else if (e.code === 'Escape' || e.code === 'KeyP') pauseGame();
+    else if (e.code === 'Backspace') dropElement(); // Untuk touchpad yang sulit klik kanan
+    else if (e.code === 'Escape' || e.code === 'KeyP') pauseGame();
 });
 window.addEventListener('keyup', e => { keys[e.code] = false; });
 window.addEventListener('blur', () => { releaseKeys(); if (gameState === 'playing') pauseGame(); });
@@ -146,7 +145,7 @@ window.addEventListener('mousedown', e => {
     if (gameState !== 'playing') return;
     if (!isLocked()) lockPointer();
     if (e.button === 0) mouse.leftPending = true;
-    if (e.button === 2) mouse.rightPending = true;
+    if (e.button === 2) dropElement();
 });
 window.addEventListener('wheel', e => {
     if (gameState === 'playing') look.dist = clamp(look.dist + Math.sign(e.deltaY) * 0.7, 5, 13);

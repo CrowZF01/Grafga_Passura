@@ -195,7 +195,7 @@ function castSpell(type) {
     // Sisipan yang bekerja saat merapal
     for (const s of p.sisip[key] || []) {
         if (s.id === 'balik') {
-            if (SELF_CENTERED_MODES.has(spell.mode) || type === 'right') later(0.3, () => castWithMods(spell, type, key, { ...opt, mult: mult * s.v, child: true }));
+            if (SELF_CENTERED_MODES.has(spell.mode)) later(0.3, () => castWithMods(spell, type, key, { ...opt, mult: mult * s.v, child: true }));
             else castWithMods(spell, type, key, { ...opt, mult: mult * s.v, turn: Math.PI, child: true });
         } else if (s.id === 'susul') later(0.5, () => castWithMods(spell, type, key, { ...opt, mult: mult * s.v, child: true }));
     }
@@ -384,7 +384,6 @@ function castAreaBurst(spell, spellKey) {
 
 // ─── Eksekusi: siapkan konteks, lalu serahkan ke magic.js ────
 function executeSpell(spell, castType, spellKey) {
-    if (castType === 'right' && !SELF_CENTERED_MODES.has(spell.mode)) { castAreaBurst(spell, spellKey); return; }
     const a = Math.atan2(mouse.y - player.y, mouse.x - player.x), w = player.bodyRadius + 16;
     doShake(1.5 + spellKey.length, 0.1);
     CASTS[spell.mode]({ sp: spell, key: spellKey, a, x: player.x + Math.cos(a) * w, y: player.y + Math.sin(a) * w, tx: mouse.x, ty: mouse.y, dmg: spell.damage * castMult, area: castArea, child: castChild });

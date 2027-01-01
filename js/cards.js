@@ -79,7 +79,7 @@ const ATURAN = {
     murni:  { name: 'Purist', desc: 'Spells made of one element deal +50% damage.' },
     campur: { name: 'Trinity', desc: 'Spells made of 3 different elements cast twice.', need: 3 },
     bumbu:  { name: 'Fourth Slot', desc: 'You can add a 4th element for +40% damage.' },
-    lempar: { name: 'Throwaway', desc: 'Q throws the element instead of deleting it. Costs no mana.' },
+    lempar: { name: 'Throwaway', desc: 'Right click throws the element instead of deleting it. Costs no mana.' },
 };
 
 // ─── Reaksi duo ──────────────────────────────────────────────

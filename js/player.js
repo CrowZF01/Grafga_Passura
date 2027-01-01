@@ -94,7 +94,7 @@ function repeatRecipe() {
     SoundSystem.playElementSelect(player.queue[player.queue.length - 1], player.queue.length);
 }
 
-// Q: hapus elemen terakhir. Dengan aturan Lempar Elemen, ia menjadi mantra gratis.
+// Klik kanan: hapus elemen terakhir. Dengan aturan Lempar Elemen, ia menjadi mantra gratis.
 function dropElement() {
     const p = player;
     if (!p.queue.length) return;
@@ -325,7 +325,6 @@ function updatePlayer(dt) {
     p.face += angleDiff(p.face, want) * (1 - Math.exp(-dt * 14));
 
     if (mouse.leftPending) { if (p.castCooldown <= 0) castSpell('left'); mouse.leftPending = false; }
-    if (mouse.rightPending) { if (p.castCooldown <= 0) castSpell('right'); mouse.rightPending = false; }
 
     updateRelics(dt);
 }

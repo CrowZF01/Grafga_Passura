@@ -48,10 +48,10 @@ You start with your wizard's element plus one more of your choice.
 | `W` `A` `S` `D` and mouse | Move and look |
 | `1` `2` `3` `4` | Add elements, up to 3 |
 | Left click | Cast where you aim |
-| Right click | Cast around you |
+| Right click | Undo last element |
 | `Space` / `Shift` | Jump / dash |
 | `F` | Wizard ability |
-| `R` / `Q` | Repeat last spell / undo last element |
+| `R` | Repeat last spell |
 | `E` | Open chests, use shrines, enter gates |
 | `H` | Show or hide the controls while playing |
 | `Esc` / `M` | Pause / mute |
