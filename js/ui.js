@@ -25,6 +25,7 @@ const UI = (() => {
         $('#btn-book').onclick = $('#btn-book2').onclick = openBook;
         $('#btn-opts').onclick = () => { const s = $('.menu-side'); s.hidden = !s.hidden; };
         $('#btn-book-close').onclick = () => { el.book.hidden = true; };
+        $('#pause .bagi').append($('.controls').cloneNode(true)); // Daftar kontrol yang sama dengan di menu
         buildOptions(); showRecord(); showHeroes();
     }
 
@@ -39,11 +40,11 @@ const UI = (() => {
         document.querySelectorAll('[data-opts]').forEach(box => {
             box.innerHTML = `<label>Graphics<select data-k="quality"><option value="auto">Auto</option><option value="tinggi">High</option><option value="sedang">Medium</option><option value="rendah">Low</option></select></label>
                 <label>Mouse sensitivity<input data-k="sens" type="range" min="0.3" max="2.5" step="0.05"></label>
-                <label class="cek"><input data-k="shake" type="checkbox"> Screen shake</label><label class="cek"><input data-k="sound" type="checkbox"> Sound (M)</label>`;
+                <label class="cek"><input data-k="shake" type="checkbox"> Screen shake</label><label class="cek"><input data-k="sound" type="checkbox"> Sound (M)</label><label class="cek"><input data-k="keys" type="checkbox"> Show controls while playing (H)</label>`;
             box.oninput = e => {
                 const k = e.target.dataset.k;
                 if (k === 'sound') { if (SoundSystem.isMuted() === e.target.checked) SoundSystem.toggleMute(); }
-                else { settings[k] = k === 'sens' ? +e.target.value : k === 'shake' ? e.target.checked : e.target.value; saveSettings(); }
+                else { settings[k] = k === 'sens' ? +e.target.value : e.target.type === 'checkbox' ? e.target.checked : e.target.value; saveSettings(); }
                 if (k === 'quality') { GFX.dyn = 1; GFX.autoLevel = 2; applyQuality(); }
                 syncSettings();
             };
@@ -51,6 +52,7 @@ const UI = (() => {
         syncSettings();
     }
     function syncSettings() {
+        $('#keys').className = settings.keys ? '' : 'tutup'; $('#keys p span').textContent = settings.keys ? 'Hide' : 'Controls';
         document.querySelectorAll('[data-k]').forEach(i => {
             const k = i.dataset.k;
             if (i.type === 'checkbox') i.checked = k === 'sound' ? !SoundSystem.isMuted() : settings[k]; else i.value = settings[k];

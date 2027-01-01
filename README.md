@@ -53,6 +53,7 @@ You start with your wizard's element plus one more of your choice.
 | `F` | Wizard ability |
 | `R` / `Q` | Repeat last spell / undo last element |
 | `E` | Open chests, use shrines, enter gates |
+| `H` | Show or hide the controls while playing |
 | `Esc` / `M` | Pause / mute |
 
 ## All 34 spells

@@ -31,7 +31,7 @@ button:focus-visible { outline: 3px solid var(--kuning); outline-offset: 2px; }
 button.primary { background: var(--kuning); color: var(--jelaga); border-color: var(--kuning); font: 400 25px/1 var(--judul); padding: 12px 28px; }
 button.primary:hover { background: #ffc94f; border-color: #ffc94f; }
 button:disabled { opacity: .4; cursor: default; }
-kbd { font: 700 13px/1 var(--isi); background: var(--tulang); color: var(--jelaga); padding: 3px 6px 4px; border-radius: 3px; }
+kbd { text-shadow: none; font: 700 13px/1 var(--isi); background: var(--tulang); color: var(--jelaga); padding: 3px 6px 4px; border-radius: 3px; }
 h1, h2 { font-family: var(--judul); font-weight: 400; line-height: .95; }
 
 /* ── HUD ─────────────────────────────────────────────────── */
@@ -83,6 +83,12 @@ h1, h2 { font-family: var(--judul); font-weight: 400; line-height: .95; }
 .slot.isi { background: var(--jelaga); animation: masuk .16s ease-out; }
 @keyframes masuk { from { transform: scale(1.35); } }
 #spell-name { font: 400 25px/1.1 var(--judul); min-height: 28px; } #spell-name small { font: 700 15px var(--isi); color: var(--tulang-redup); margin-left: 8px; }
+/* Daftar kontrol selama bermain; H untuk menutup */
+#keys { position: absolute; right: 20px; bottom: 22px; display: grid; justify-items: end; gap: 8px; font-weight: 700; font-size: 15px; line-height: 1; }
+#keys ul { list-style: none; display: grid; gap: 7px; background: #1d1410b8; padding: 12px 14px; border-radius: 4px; }
+#keys li { display: flex; align-items: center; gap: 3px; white-space: nowrap; } #keys li kbd:last-of-type { margin-right: 6px; }
+#keys.tutup ul { display: none; }
+
 #cds { display: flex; gap: 6px; min-height: 26px; }
 .cd { font: 700 14px/1 var(--isi); padding: 6px 9px; background: linear-gradient(90deg, #6b2a1c var(--p), #1d1410d9 var(--p)); border-radius: 3px; }
 .cd.siap { background: var(--kuning); color: var(--jelaga); text-shadow: none; }
@@ -129,6 +135,7 @@ h1::after { content: ''; display: block; height: 14px; width: 100%; max-width: 5
 #pause, #end, #book { display: grid; place-items: center; background: #140c08b8; padding: 20px; overflow: auto; }
 .panel { background: var(--jelaga); padding: 30px 34px; width: min(460px, 100%); border-top: 14px solid; border-image: var(--gerigi) 14; display: grid; gap: 22px; }
 .panel h2 { font-size: 44px; }
+#pause .panel { width: min(820px, 100%); } .bagi { display: grid; grid-template-columns: 1fr 1.15fr; gap: 30px; align-items: start; } .bagi .controls { display: grid; padding: 0; background: none; font-size: 16px; gap: 8px; }
 .panel.wide { width: min(760px, 100%); }
 
 /* ── Kartu ───────────────────────────────────────────────── */
@@ -172,8 +179,8 @@ h1::after { content: ''; display: block; height: 14px; width: 100%; max-width: 5
 .resep-baris b { font: 400 20px/1 var(--judul); } .resep-baris p { font-size: 14.5px; line-height: 1.25; color: var(--tulang-redup); } .resep-baris .evo { color: #ffd66b; } .resep-baris .sis { color: #a9d87a; }
 
 @media (max-height: 800px) { #cards h2 { font-size: 36px; } .art { width: 78px; height: 78px; } #cards { gap: 9px; } .card .atap { height: 54px; } .card .desc { font-size: 17px; } h1 { font-size: clamp(70px, 10vw, 120px); } }
-@media (max-width: 1080px) { .card { width: 212px; } #card-list { gap: 26px; } .menu-side { position: absolute; right: 16px; top: 16px; } .controls { display: none; } #menu { background: #140c08c0; } }
-@media (max-width: 760px) { #card-list { flex-wrap: wrap; justify-content: center; } .menu-right { display: none; } #menu { overflow: auto; align-items: flex-start; } #vitals { width: 42vw; bottom: 130px; } .stats { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 1080px) { #keys { font-size: 13px; } #keys ul { gap: 5px; padding: 9px 10px; } .card { width: 212px; } #card-list { gap: 26px; } .menu-side { position: absolute; right: 16px; top: 16px; } .controls { display: none; } #menu { background: #140c08c0; } }
+@media (max-width: 760px) { #keys { display: none; } .bagi { grid-template-columns: 1fr; } #card-list { flex-wrap: wrap; justify-content: center; } .menu-right { display: none; } #menu { overflow: auto; align-items: flex-start; } #vitals { width: 42vw; bottom: 130px; } .stats { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { .card, .pop, .slot.isi { animation: none; } .card { transition: none; } }
 
 /* ── Pindah peta ── */
